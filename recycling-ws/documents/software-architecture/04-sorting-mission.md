@@ -107,8 +107,8 @@ If gripper current is available, 0.30 A or more means grasped. Without current, 
 1. Finds the `role=bin_approach` marker and `kind=bin` zone for that type. Fails if missing.
 2. Switches to the `carry` pose and takes a cell route to the approach marker (checking the grasp every step while carrying).
 3. Closes in at 3 cm/s until the lidar's front point reads 0.17 m (`deliver.bin_stop_m`) (`cmd_vel_recycle`). Fails if it cannot find the front face within 0.25 m.
-4. Checks the grasp once more right before releasing. Moves the fingertip to **the bin center from the map marker** (converted to the body frame), at height = bin height + 6 cm → opens the gripper and lifts to cruise.
-5. Success if the release fingertip position (map) was within the bin zone box + 1 cm. Otherwise fail ("통 밖에 놓았다" — "placed outside the bin"). Backs off 30 cm.
+4. Checks the grasp once more right before releasing. Moves the fingertip to **the bin center** (converted to the body frame): the map marker, corrected by fitting the bin's back and side walls to the lidar scan (`open_box_fit.hpp`; size from the marker, search window and wall limits from `deliver.bin_fit_*`, off with `deliver.bin_fit: false`). If the fit is not certain — few wall points, only one blurry side, another spot that fits as well, or a beam that passes through a wall — the marker is used as is. A toss (`toss_in_bin`) aims at the same corrected center. Height = bin height + 6 cm → opens the gripper and lifts to cruise.
+5. Success if the release fingertip position (map) was within the (corrected) bin box + 1 cm. Otherwise fail ("통 밖에 놓았다" — "placed outside the bin"). Backs off 30 cm.
 
 If it enters at an angle and catches on the divider, it backs off 30 cm and tries once more; if it still cannot place it, it sets the object on the floor (0.24 m in front of the body, 5 cm high) and skips — releasing in mid-air made it roll away (`:1514-1532`).
 
@@ -168,6 +168,7 @@ viz buttons such as `줍기 (VLA)` (Pick (VLA)) and `줍기 (Claude)` (Pick (Cla
 | `pick.planner.mode` / `url` / `timeout_s` | script / `http://10.42.0.31:8769/opencode-go/vla` / 300 | AI plan |
 | `pick.planner.max_turn_deg` / `max_forward_m` | 15 / 0.06 | AI body adjustment limits |
 | `deliver.bin_stop_m` / `inside_margin_m` / `backoff_m` | 0.17 / 0.01 / 0.30 | Placing |
+| `deliver.bin_fit` / `bin_fit_shift_m` / `bin_fit_turn_deg` / `bin_fit_wall_m` / `bin_fit_min_points` | true / 0.20 / 16 / 0.015 / 8 | Measure the bin with the lidar before releasing (`open_box_fit.hpp`) |
 
 Other config files: arm poses `artifacts/configs/poses/manipulator.json`, model and server choices `artifacts/configs/ml/model.json`, aiming and VLA joint offsets `artifacts/configs/offset/<real|sim>_vla_gripper_offset.json`, detection filtering and gripper masks `artifacts/configs/detector/`.
 

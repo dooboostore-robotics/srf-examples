@@ -288,6 +288,7 @@ class MissionManagerNode final : public srf_engine::Node {
   //   tried = false 면 던지지 않았다 (팔이 통 위에 안 닿는다 · 통 마커 없음) — 부른 쪽이 다가가 놓는다
   bool toss_in_bin(Handle& handle, int generation, const std::string& category, const std::optional<srf_engine::msgs::MapZone>& bin, std::string& error,
                    bool& tried);
+  std::optional<srf_engine::msgs::MapZone> measured_bin(const std::optional<srf_engine::msgs::MapZone>& bin);  // 통 구역을 라이다로 다시 잰 자리로 (못 재면 그대로)
   // 통 위로 팔을 뻗어 놓고 든 뒤 조금 물러난다 (deliver 의 3 단계 · 회수통에 place 스킬). front_at: 통 앞면 (몸 기준)
   bool put_in_bin(Handle& handle, int generation, const std::string& category, const std::optional<srf_engine::msgs::MapZone>& bin,
                   const srf_engine::msgs::Point& front_at, std::string& error);

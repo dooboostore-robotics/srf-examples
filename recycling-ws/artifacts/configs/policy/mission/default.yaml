@@ -208,6 +208,11 @@ deliver:  # 회수통에 넣기
   inside_margin_m: 0.01
   backoff_m: 0.05  # 넣은 뒤 곧게 물러나기 — 턱에서 손만 뺀다 (나가는 건 진입점까지 경로 후진). 30 cm 는 bin_30 뒤 칸막이에 부딪혔다
   default_bin_height_m: 0.25
+  bin_fit: true  # 놓기 · 던지기 전에 통 자리를 라이다로 다시 잰다 (못 재면 마커 그대로)
+  bin_fit_shift_m: 0.20  # 마커 + 위치 추정이 이만큼까지 틀릴 수 있다
+  bin_fit_turn_deg: 16.0
+  bin_fit_wall_m: 0.015  # 벽에서 이 안이면 그 벽의 점 (라이다 거리 잡음보다 크게)
+  bin_fit_min_points: 8  # 벽에 맞은 점이 이보다 적으면 모른다
   toss_ratio: 0.5  # 던져 넣기 확률 — approach (통 바로 앞) 에서 3번 관절을 젖혔다가 쥔 채 통 위로 빠르게 휘둘러 놓는다. 0 = 늘 다가가 놓기 (실기는 0 권장)
   toss_windup: [-1.0, -1.2, 0.2]   # 젖힌 자세 [joint2, joint3, joint4] rad
   toss_swing: [0.2, -0.6, 0.0]    # 휘두른 끝 [joint2, joint3, joint4] — 앞 위로 뻗기 (통 위까지 안 닿아도 도중에 놓아 날린다)

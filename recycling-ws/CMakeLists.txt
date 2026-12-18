@@ -318,6 +318,7 @@ if(SRF_RECYCLING_WS_BUILD_TESTS)
     tests/test_mission_policy.cpp
     tests/test_skills.cpp
     tests/test_vla_pilot.cpp
+    tests/test_open_box_fit.cpp
     engine/nodes/mission/mission_manager_node.cpp
     engine/nodes/mission/skills/skills.cpp
     engine/nodes/mission/skills/track.cpp
