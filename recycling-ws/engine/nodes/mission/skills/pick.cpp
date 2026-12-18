@@ -43,6 +43,10 @@ bool MissionManagerNode::vla_pick(Handle& handle, int generation, const std::str
   publish_status("running", "pick_depth", name + " VLA 로 집는다");
   std::shared_ptr<srf_engine::ClientGoalHandle<srf_engine::msgs::String, srf_engine::msgs::String, srf_engine::msgs::String>> h;
   try {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      grip_command_ = std::numeric_limits<double>::quiet_NaN();  // 이제 VLA 가 그리퍼를 움직인다
+    }
     h = vla_->send_goal(srf_engine::msgs::String{goal.dump()});
   } catch (const std::exception& e) {
     error = std::string("VLA (vla_pick) 없음: ") + e.what();

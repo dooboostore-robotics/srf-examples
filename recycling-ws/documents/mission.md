@@ -79,7 +79,7 @@ Phase names are published as `phase` on `recycle/status` (`mission_manager.cpp:2
 
 | Judgement | Criterion (code) |
 |---|---|
-| Grasped | gripper current ≥ `pick.hold_current_a` (0.30 A). Without a current reading, a gripper that did not fully close means grasped; if it fully closed, it looks at the pick spot again and counts as empty if the object is still there (`mission_manager.cpp:1414-1456`, `:1963-1993`) |
+| Grasped | gripper current ≥ `pick.hold_current_a` (0.30 A), or the gripper was told to close and stopped for `pick.hold_still_s` (0.5 s) without closing fully (`hold_check.hpp`, limits `pick.hold_*`; soft items fall below the current limit while still held). Without a current reading, if it fully closed, it looks at the pick spot again and counts as empty if the object is still there (`mission_manager.cpp:1414-1456`, `:1963-1993`) |
 | Placed (one success) | at release, the fingertip (map) is within the bin zone box + 1 cm (`deliver.inside_margin_m`) (`mission_manager.cpp:2140-2151`) |
 | Dropped while carrying | grasp check at every step while driving → if the hand is empty, it sweeps the arm over the chassis and returns a failure (`mission_manager.cpp:1211-1221`) |
 | Mission `done` | all three types delivered and returned home, or two laps of the search route finished (reports the count delivered) |

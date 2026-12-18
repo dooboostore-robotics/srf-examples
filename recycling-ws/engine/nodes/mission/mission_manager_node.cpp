@@ -304,6 +304,7 @@ MissionManagerNode::MissionManagerNode(srf_engine::Context& context, std::string
     joints_ = q;
     joints_at_ = std::chrono::steady_clock::now();
     grip_current_ = current;
+    if (!(std::abs(q[4] - grip_rest_) <= pol_.pick.hold_still_move)) grip_rest_ = q[4], grip_rest_at_ = now();
   });
   markers_subscription_ = subscribe<srf_engine::msgs::MapMarkers>("map_markers", [this](const srf_engine::msgs::MapMarkers& m) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -1500,14 +1501,13 @@ std::optional<MissionManagerNode::Target> MissionManagerNode::refresh(const Targ
 }
 
 std::optional<bool> MissionManagerNode::holding(std::string& why) {
-  double grip = 0.0, current = std::numeric_limits<double>::quiet_NaN();
+  GripState g;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!joints_) return std::nullopt;
-    grip = (*joints_)[4];
-    current = grip_current_;
+    g = {(*joints_)[4], grip_current_, grip_command_, now() - grip_rest_at_};
   }
-  why = "그리퍼 " + std::to_string(grip * 1000.0).substr(0, 5) + " mm · 전류 " + (std::isnan(current) ? std::string("?") : std::to_string(current).substr(0, 5)) + " A";
+  why = "그리퍼 " + std::to_string(g.position * 1000.0).substr(0, 5) + " mm · 전류 " + (std::isnan(g.current) ? std::string("?") : std::to_string(g.current).substr(0, 5)) + " A";
   // 깊이 (손끝 둘레 5 cm 의 점 수) 는 기록만 한다 — 판정에 쓰면 열린 손 앞 물체를 쥔 것으로 봤다
   int points = -1;
   {
@@ -1520,11 +1520,12 @@ std::optional<bool> MissionManagerNode::holding(std::string& why) {
   } catch (const std::exception&) {
   }
   if (points >= 0) why += " · 깊이 점 " + std::to_string(points) + (tip_up > 0.08 ? " (손끝 바닥 위 " + std::to_string(static_cast<int>(tip_up * 100)) + " cm)" : "");  // 기록만
-  // 쥐었나는 그리퍼 부하 (전류) 로 (사용자 2026-12-14) — 깊이 점으로 "쥐고 있다" 를 더했더니 열린 손 앞 페트를 쥔 것으로 봐 VLA 를 닫기 전에 멈췄다.
-  //   들고 가다 전류가 잠깐 0 으로 튀는 것은 drive 가 빈손이 1 s 넘게 이어져야 떨어뜨린 것으로 본다. 전류를 모르면 끝까지 닫혔나로
-  if (!std::isnan(current)) return current >= pol_.pick.hold_current_a;
-  if (grip < pol_.pick.empty_grip) return std::nullopt;  // 끝까지 닫혔다 — 얇은 것을 쥐었을 수도 (눈으로 본다)
-  return true;
+  // 쥐었나는 그리퍼 부하 (전류) 로 (사용자 2026-12-14), 전류가 낮으면 벌림으로 한 번 더 (hold_check.hpp).
+  //   깊이 점으로 "쥐고 있다" 를 더했더니 열린 손 앞 페트를 쥔 것으로 봐 VLA 를 닫기 전에 멈췄다 — 벌림은 닫으라고 한 뒤에만 본다
+  //   들고 가다 전류가 잠깐 0 으로 튀는 것은 drive 가 빈손이 1 s 넘게 이어져야 떨어뜨린 것으로 본다
+  const auto held = is_holding(g, pol_.pick);
+  if (held.value_or(false) && !(g.current >= pol_.pick.hold_current_a)) why += " · 덜 닫힌 채 멈춤";
+  return held;
 }
 
 bool MissionManagerNode::still_on_floor(const std::string& category, const srf_engine::msgs::Point& spot) {
@@ -1978,6 +1979,10 @@ bool MissionManagerNode::toss_in_bin(Handle& handle, int generation, const std::
       }
       released = true;
       head_held_ = true;  // 다음 MoveIt 전에 mux 가 미션 입력을 놓을 때까지 기다리게
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        grip_command_ = pol_.pick.grip_open;  // arm() 을 거치지 않고 열었다 — 잡음 판정 (hold_check.hpp) 이 닫으라 한 것으로 보지 않게
+      }
       return false;  // 멈추지 않는다 — 궤적은 끝까지
     };
     // 휘두르는 동안만 moveit_planner 관절 속도 · 가속 한계를 올린다 (매개변수 서비스 — 바로 반영된다), 끝나면 되돌린다
@@ -2310,6 +2315,10 @@ bool MissionManagerNode::arm(Handle& handle, int generation, srf_manipulation::M
   if (head_held_) {  // 주행 중 미션이 쥔 고개를 mux 가 MoveIt 에 넘기게 (timeout 0.5) — 아니면 궤적 첫 0.5 s 가 묻히고 튄다
     sim_sleep(pol_.lockon.release_wait_s);
     head_held_ = false;
+  }
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    grip_command_ = goal.grip < -0.5 ? std::numeric_limits<double>::quiet_NaN() : goal.grip;  // 그대로 (-1) 면 지금 벌림이 목표다 — 벌림으로는 모른다
   }
   std::shared_ptr<srf_engine::ClientGoalHandle<srf_manipulation::MoveGroupGoal, srf_manipulation::MoveGroupFeedback, srf_manipulation::MoveGroupResult>> h;
   try {
