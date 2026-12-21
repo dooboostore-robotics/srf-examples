@@ -206,6 +206,11 @@ struct MissionPolicy {
     double inside_margin_m = 0.01;
     double backoff_m = 0.05;  // 넣은 뒤 몸 방향 그대로 물러나기 — 턱에서 손만 뺀다. 나가는 건 진입점까지 경로 후진 (30 cm 는 bin_30 뒤 칸막이에 부딪혔다, 사용자 2026-12-16)
     double default_bin_height_m = 0.25;
+    // 놓기 · 던지기 전에 통 자리를 라이다로 다시 잰다 (open_box_fit.hpp — 뒷벽 + 양 옆벽, 크기는 지도 마커). 못 재면 마커 그대로.
+    //   shift · turn: 마커 + 위치 추정이 이만큼까지 틀릴 수 있다. wall: 벽에 붙은 점으로 셀 거리 (라이다 거리 잡음보다 크게). min_points: 벽에 맞은 점이 이보다 적으면 모른다
+    bool bin_fit = true;
+    double bin_fit_shift_m = 0.20, bin_fit_turn_deg = 16.0, bin_fit_wall_m = 0.015;
+    int bin_fit_min_points = 8;
     // 던져 넣기 (사용자 2026-12-16): approach (통 바로 앞) 에서 다가가지 않고 3번 관절을 뒤로 젖혔다가, 쥔 채 통 가운데 위로 빠르게 휘둘러 멈춘 뒤 놓는다.
     //   휘두르는 도중에 놓지 않는 까닭: 그리퍼가 팔 궤적의 한 관절이라 궤적이 쥔 자리 (물체 표면) 에서 출발해 조이는 힘이 바로 풀려 먼저 놓쳤다 —
     //   도중에 놓으려면 그리퍼 전용 컨트롤러가 따로 있어야 한다. toss_ratio: 그렇게 할 확률 (0 = 늘 다가가 놓기)
@@ -410,6 +415,11 @@ void visit_policy(P& p, F&& f) {
   f("deliver.inside_margin_m", p.deliver.inside_margin_m);
   f("deliver.backoff_m", p.deliver.backoff_m);
   f("deliver.default_bin_height_m", p.deliver.default_bin_height_m);
+  f("deliver.bin_fit", p.deliver.bin_fit);
+  f("deliver.bin_fit_shift_m", p.deliver.bin_fit_shift_m);
+  f("deliver.bin_fit_turn_deg", p.deliver.bin_fit_turn_deg);
+  f("deliver.bin_fit_wall_m", p.deliver.bin_fit_wall_m);
+  f("deliver.bin_fit_min_points", p.deliver.bin_fit_min_points);
   f("deliver.toss_ratio", p.deliver.toss_ratio);
   f("deliver.toss_windup", p.deliver.toss_windup);
   f("deliver.toss_swing", p.deliver.toss_swing);

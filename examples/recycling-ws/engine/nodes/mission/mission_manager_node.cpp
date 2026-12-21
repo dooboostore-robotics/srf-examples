@@ -1,5 +1,6 @@
 #include <set>
 #include "mission_manager_node.hpp"
+#include "nodes/mission/open_box_fit.hpp"
 #include "nodes/model_config.hpp"
 
 #include <algorithm>
@@ -1803,6 +1804,51 @@ std::optional<srf_engine::msgs::Point> MissionManagerNode::bin_front(const std::
   }
 }
 
+std::optional<srf_engine::msgs::MapZone> MissionManagerNode::measured_bin(const std::optional<srf_engine::msgs::MapZone>& bin) {
+  // 지도 마커의 통 자리를 라이다로 다시 잰다 (open_box_fit.hpp) — 위치 추정이 어긋난 만큼 놓는 자리도 어긋나기 때문. 확실히 안 보이면 마커 그대로
+  //   통 크기는 마커 (size), 찾는 범위 · 벽 점 기준은 정책 deliver.bin_fit_* — 로봇 · 통을 여기에 정해 두지 않는다
+  if (!bin || !pol_.deliver.bin_fit) return bin;
+  std::optional<srf_engine::msgs::LaserScan> scan;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    scan = scan_;
+  }
+  if (!scan) return bin;
+  try {
+    const auto map_from_scan = tf_buffer_.lookup_transform("map", scan->header.frame_id).transform;
+    std::vector<srf_engine::msgs::Point> points;
+    for (std::size_t i = 0; i < scan->ranges.size(); ++i) {
+      const double r = scan->ranges[i], angle = scan->angle_min + static_cast<double>(i) * scan->angle_increment;
+      if (std::isfinite(r) && r > scan->range_min)
+        points.push_back(srf_engine::math::apply(map_from_scan, srf_engine::msgs::Point{r * std::cos(angle), r * std::sin(angle), 0.0}));
+    }
+    const srf_engine::msgs::Point lidar{map_from_scan.translation.x, map_from_scan.translation.y, 0.0};
+    // 입구는 통 깊이 (size.x) 방향 둘 중 로봇이 선 쪽이다
+    const double yaw = srf_engine::math::yaw_of(bin->pose.orientation);
+    const double ahead = std::cos(yaw) * (lidar.x - bin->pose.position.x) + std::sin(yaw) * (lidar.y - bin->pose.position.y);
+    const OpenBoxPose expected{bin->pose.position, ahead > 0.0 ? yaw : yaw + kPi};
+    OpenBoxFitOptions options;
+    options.max_shift = pol_.deliver.bin_fit_shift_m;
+    options.max_turn_deg = pol_.deliver.bin_fit_turn_deg;
+    options.on_wall = pol_.deliver.bin_fit_wall_m;
+    options.min_points = pol_.deliver.bin_fit_min_points;
+    const auto fit = fit_open_box(points, lidar, expected, {bin->size.x, bin->size.y}, options);
+    if (!fit) {
+      logger().info("MissionManager: [넣기] %s 라이다로는 통 자리를 확실히 못 쟀다 — 마커 그대로", bin->name.c_str());
+      return bin;
+    }
+    auto out = *bin;
+    out.pose.position = fit->pose.center;
+    out.pose.orientation = srf_engine::math::from_yaw(yaw + fit->pose.facing - expected.facing);
+    logger().info("MissionManager: [넣기] %s 라이다로 잰 통 자리: 마커에서 (%+.3f, %+.3f) m · %+.1f° (뒷벽 %d · 옆벽 %d/%d 점)", bin->name.c_str(),
+                  fit->pose.center.x - bin->pose.position.x, fit->pose.center.y - bin->pose.position.y, (fit->pose.facing - expected.facing) * 180 / kPi,
+                  fit->back, fit->left, fit->right);
+    return out;
+  } catch (const std::exception&) {
+    return bin;
+  }
+}
+
 std::optional<srf_engine::msgs::Point> MissionManagerNode::close_to_bin(Handle& handle, int generation, const std::string& category,
                                                                       const std::optional<srf_engine::msgs::MapZone>& bin, std::string& error) {
   // 통 앞면이 pol_.deliver.bin_stop_m 이 될 때까지 붙는다 (회수통은 치울 물체가 아니다 — 라이다 앞 점 그대로). 앞면 (몸 기준) 을 낸다
@@ -1827,10 +1873,11 @@ std::optional<srf_engine::msgs::Point> MissionManagerNode::close_to_bin(Handle& 
   return f;
 }
 
-bool MissionManagerNode::toss_in_bin(Handle& handle, int generation, const std::string& category, const std::optional<srf_engine::msgs::MapZone>& bin,
+bool MissionManagerNode::toss_in_bin(Handle& handle, int generation, const std::string& category, const std::optional<srf_engine::msgs::MapZone>& marker,
                                      std::string& error, bool& tried) {
   const auto& d = pol_.deliver;
   tried = false;
+  const auto bin = measured_bin(marker);  // 던질 자리 · 밖에 떨어졌나 보기 모두 이 자리로
   {
     std::string why;
     if (const auto held = holding(why); held && !*held) {
@@ -2046,10 +2093,11 @@ bool MissionManagerNode::toss_in_bin(Handle& handle, int generation, const std::
   return true;
 }
 
-bool MissionManagerNode::put_in_bin(Handle& handle, int generation, const std::string& category, const std::optional<srf_engine::msgs::MapZone>& bin,
+bool MissionManagerNode::put_in_bin(Handle& handle, int generation, const std::string& category, const std::optional<srf_engine::msgs::MapZone>& marker,
                                     const srf_engine::msgs::Point& front_at, std::string& error) {
   // 통 위로 (앞 턱 6 cm 안쪽, 통 높이 + 6 cm) → 놓는다 → 팔을 든다 → 조금 물러난다. front_at: 통 앞면 (몸 기준)
   const auto* f = &front_at;
+  const auto bin = measured_bin(marker);  // 놓을 자리 · "통 안" 판정 모두 이 자리로
   const double bin_height = bin ? bin->size.z : pol_.deliver.default_bin_height_m;
   double floor_z = 0.0;
   try {
@@ -2066,14 +2114,14 @@ bool MissionManagerNode::put_in_bin(Handle& handle, int generation, const std::s
   }
   publish_status("running", "recycle", category + " 회수통에 넣는다");
   srf_engine::msgs::Point over{f->x + pol_.deliver.over_margin_m, 0.0, floor_z + bin_height + pol_.deliver.over_margin_m};
-  if (bin) {  // 마커의 통 가운데를 몸 기준으로 (라이다 앞면은 확인만)
+  if (bin) {  // 통 가운데 (라이다로 쟀으면 그 자리, 아니면 마커) 를 몸 기준으로
     try {
       const auto t = tf_buffer_.lookup_transform("base_link", "map").transform;
       const double yaw = srf_engine::math::yaw_of(t.rotation);
       const double mx = bin->pose.position.x, my = bin->pose.position.y;
       over.x = t.translation.x + std::cos(yaw) * mx - std::sin(yaw) * my;
       over.y = t.translation.y + std::sin(yaw) * mx + std::cos(yaw) * my;
-      logger().info("MissionManager: [넣기] %s 통 가운데 (마커) = 몸 앞 (%.3f, %.3f), 라이다 앞면 %.3f", bin->name.c_str(), over.x, over.y, f->x);
+      logger().info("MissionManager: [넣기] %s 통 가운데 = 몸 앞 (%.3f, %.3f), 라이다 앞면 %.3f", bin->name.c_str(), over.x, over.y, f->x);
     } catch (const std::exception& e) {
       logger().warn("MissionManager: [넣기] 통 마커를 몸 기준으로 못 바꿨다 (%s) — 라이다 앞면으로", e.what());
     }
@@ -2089,7 +2137,7 @@ bool MissionManagerNode::put_in_bin(Handle& handle, int generation, const std::s
   } catch (const std::exception&) {
   }
   if (!release(handle, generation, error)) return false;
-  if (bin && dropped_at) {  // 놓은 손끝이 통 마커 상자 안이었나 (아니면 바닥에 떨군 것 — 그 종류는 계속 찾는다)
+  if (bin && dropped_at) {  // 놓은 손끝이 통 상자 안이었나 (아니면 바닥에 떨군 것 — 그 종류는 계속 찾는다)
     const double yaw = srf_engine::math::yaw_of(bin->pose.orientation);
     const double dx = dropped_at->x - bin->pose.position.x, dy = dropped_at->y - bin->pose.position.y;
     const double u = std::cos(yaw) * dx + std::sin(yaw) * dy, v = -std::sin(yaw) * dx + std::cos(yaw) * dy;

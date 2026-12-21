@@ -921,6 +921,34 @@ properties:
         default: 0.25
         minimum: 0
         maximum: 3
+      bin_fit:
+        type: boolean
+        default: true
+        description: "놓기 · 던지기 전에 통 자리를 라이다로 다시 잰다 (뒷벽 + 양 옆벽, 크기는 지도 마커). 못 재면 마커 그대로"
+      bin_fit_shift_m:
+        type: number
+        default: 0.20
+        minimum: 0.02
+        maximum: 1
+        description: "통 자리 재기: 마커 + 위치 추정이 이만큼까지 틀릴 수 있다 (m)"
+      bin_fit_turn_deg:
+        type: number
+        default: 16.0
+        minimum: 0
+        maximum: 90
+        description: "통 자리 재기: 마커 방향이 이만큼까지 틀릴 수 있다 (도)"
+      bin_fit_wall_m:
+        type: number
+        default: 0.015
+        minimum: 0.002
+        maximum: 0.1
+        description: "통 자리 재기: 벽에서 이 안이면 그 벽의 점 (라이다 거리 잡음보다 크게, m)"
+      bin_fit_min_points:
+        type: integer
+        default: 8
+        minimum: 3
+        maximum: 1000
+        description: "통 자리 재기: 벽에 맞은 점이 이보다 적으면 모른다"
       toss_ratio:
         type: number
         default: 0.5
