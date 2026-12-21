@@ -20,6 +20,7 @@
 #include "nodes/map_cells.hpp"
 #include "nodes/nav/nav_cell_planner_node.hpp"
 #include "nodes/mission/grasp.hpp"
+#include "nodes/mission/hold_check.hpp"
 #include "nodes/mission/mission_policy.hpp"
 #include "nodes/mission/skills/skills.hpp"
 #include "srf_engine/action.hpp"
@@ -271,7 +272,7 @@ class MissionManagerNode final : public srf_engine::Node {
   void set_watch(bool on);
   std::optional<Target> visible_target();                  // 로봇 둘레 (kSeeRange) 에 찾는 물체가 있으면
   std::optional<Target> refresh(const Target& t, double radius = 0.15);
-  std::optional<bool> holding(std::string& why);  // 쥐고 있나: 전류 (있으면) · 그리퍼 위치. 모르면 nullopt (끝까지 닫혔는데 전류가 없다)
+  std::optional<bool> holding(std::string& why);  // 쥐고 있나: 전류 · 그리퍼 벌림 (hold_check.hpp). 모르면 nullopt
   bool crowded(double radius);
   void room_to_turn(Handle& handle, int generation);  // 제자리 돌기 전: 지금 방향 앞뒤 12 cm 안에서 지도 벽과 가장 먼 곳으로 곧게 옮긴다  // 몸 (base_link) 둘레 radius 안에 지도 벽 · 라이다 점 (상자) 이 있나 — 제자리에서 돌면 몸 뒤 모서리가 0.24 m 원을 쓴다
   bool still_on_floor(const std::string& category, const srf_engine::msgs::Point& spot);  // 그 자리 (map, floor_match_m) 트랙이 집은 뒤에 다시 보였나 (object_detector/tracks)          // 같은 이름 마커의 새 자리 (없으면 nullopt)
@@ -325,6 +326,9 @@ class MissionManagerNode final : public srf_engine::Node {
   srf_engine::Subscription<srf_engine::msgs::JointState> joint_subscription_;
   std::optional<std::array<double, 5>> joints_;
   double grip_current_ = 0.0 / 0.0;  // 그리퍼 모터 전류 (A, joint_states effort) — 없으면 NaN
+  double grip_command_ = 0.0 / 0.0;  // 마지막 그리퍼 목표 — 모르면 NaN (mutex_, hold_check.hpp)
+  double grip_rest_ = 0.0 / 0.0;     // 그리퍼가 멈춘 자리와 그때 (로봇 시간)
+  double grip_rest_at_ = 0.0;
   std::atomic<bool> recycle_ending_{false};  // 분리수거가 끝나며 YOLO 를 끈다 (set_watch)
   std::atomic<bool> carrying_{false};     // 쥔 채 회수통으로 가는 중 — drive 가 걸음마다 쥐고 있나 본다  // joint1~4 · gripper_left_joint (쓸기 끝나면 이 자세로 돌아간다)
   std::atomic<bool> holding_base_{false};  // 치우는 중: 팔이 움직이는 동안도 cmd_vel_recycle 로 세워 둔다

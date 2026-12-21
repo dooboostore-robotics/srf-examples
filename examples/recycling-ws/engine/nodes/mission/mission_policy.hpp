@@ -151,6 +151,9 @@ struct MissionPolicy {
   struct Pick {
     double empty_grip = -0.008;          // 닫은 뒤 이보다 작으면 끝까지 닫혔다
     double hold_current_a = 0.30;        // 쥠 판단 전류
+    // 전류가 낮을 때 벌림으로 본다 (hold_check.hpp): 닫으라 한 뒤 hold_still_move 보다 덜 움직이며 hold_still_s 동안 멈췄고,
+    //   열림 (grip_open) 에서 hold_open_margin 넘게 닫혔고, 끝까지 (empty_grip) 는 안 닫혔으면 쥐었다. 단위는 grip_open 과 같다
+    double hold_still_move = 0.0005, hold_still_s = 0.5, hold_open_margin = 0.002;
     int hold_points_min = 25;            // 쥠 판단 깊이: 손끝 둘레 5 cm 의 깊이 점이 이만큼 이상 (object_detector/held — 형태 감지가 켜져 있을 때)
     // 누운 물체: 긴 축이 그리퍼 방향과 이 각 안이면 그대로 집는다 — 비스듬히 잡아도 집게 사이 폭은 짧은 변 / cos (6 cm 가 25° 에서 6.6 cm).
     //   10° 였을 때 -14° paper 를 "쥘 수 없다" 로 여섯 번 돌리다 포기했다 (사용자 2026-12-16 "어느 정도 각 나오면 주우라고")
@@ -349,6 +352,9 @@ void visit_policy(P& p, F&& f) {
   f("lockon.release_wait_s", p.lockon.release_wait_s);
   f("pick.empty_grip", p.pick.empty_grip);
   f("pick.hold_current_a", p.pick.hold_current_a);
+  f("pick.hold_still_move", p.pick.hold_still_move);
+  f("pick.hold_still_s", p.pick.hold_still_s);
+  f("pick.hold_open_margin", p.pick.hold_open_margin);
   f("pick.hold_points_min", p.pick.hold_points_min);
   f("pick.max_axis_off_deg", p.pick.max_axis_off_deg);
   f("pick.grip_open", p.pick.grip_open);

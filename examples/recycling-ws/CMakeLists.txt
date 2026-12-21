@@ -278,6 +278,7 @@ if(SRF_RECYCLING_WS_BUILD_TESTS)
     tests/test_nav_cell_planner.cpp
     engine/nodes/nav/nav_cell_planner_node.cpp
     tests/test_mission_manager.cpp
+    tests/test_hold_check.cpp
     tests/test_mission_policy.cpp
     tests/test_skills.cpp
     tests/test_vla_pilot.cpp

@@ -160,6 +160,7 @@ viz buttons such as `줍기 (VLA)` (Pick (VLA)) and `줍기 (Claude)` (Pick (Cla
 | `lockon.deadline_s` / `deadline_max_s` | 12 / 40 | Lock-on time |
 | `pick.grip_open` / `grip_closed` | 0.0175 / -0.010 | Gripper (m). 19 mm hits the end stop and overloads |
 | `pick.hold_current_a` | 0.30 | Grasp current |
+| `pick.hold_still_move` / `hold_still_s` / `hold_open_margin` | 0.0005 / 0.5 / 0.002 | Grasp by the opening when the current is low (`hold_check.hpp`) |
 | `pick.realign_mode` | move | Misaligned lying object: move the body (push = push with the arm) |
 | `pick.vla.enabled` / `attempts` / `fallback` | false / 3 / true | VLA picking |
 | `pick.vla.execute_steps` / `hz` / `timeout_s` | 2 / 10 / 40 | VLA re-query interval · rate · limit |

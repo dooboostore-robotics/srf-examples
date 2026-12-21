@@ -605,6 +605,24 @@ properties:
         minimum: 0
         maximum: 2
         description: "쥠 판단 전류"
+      hold_still_move:
+        type: number
+        default: 0.0005
+        minimum: 0
+        maximum: 0.01
+        description: "전류가 낮을 때 벌림으로 본다: 그리퍼가 이보다 덜 움직이면 멈춘 것 (grip_open 과 같은 단위)"
+      hold_still_s:
+        type: number
+        default: 0.5
+        minimum: 0
+        maximum: 10
+        description: "닫으라 한 뒤 덜 닫힌 채 이만큼 (초) 멈춰 있으면 쥐었다"
+      hold_open_margin:
+        type: number
+        default: 0.002
+        minimum: 0
+        maximum: 0.02
+        description: "열림 (grip_open) 에서 이 안이면 닫기가 아직 안 먹었다 (grip_open 과 같은 단위)"
       hold_points_min:
         type: integer
         default: 25
