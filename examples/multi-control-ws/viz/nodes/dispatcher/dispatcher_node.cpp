@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -144,13 +145,15 @@ void DispatcherNode::reset_robot(const std::string& name) {
   if (auto it = robots_.find(name); it != robots_.end()) it->second.state = "waiting", it->second.next_try = 0.0;
 }
 
-void DispatcherNode::setup(Robot& robot) {
+void DispatcherNode::setup(const Robot& robot, std::uint64_t app) {
   const std::string name = robot.spec.name;
   const std::string folder = artifacts_ + "/maps/" + mission_.map;
   const auto& graph = traffic_.graph();
   const int home = graph.find(robot.spec.home);
   if (home < 0) throw std::runtime_error("graph 에 출발점 " + robot.spec.home + " 이 없다");
-  const auto to = srf_engine::net::app_named(name);  // 아래 서비스는 이 로봇의 map_catalog 에게만
+  // 아래 서비스는 이 로봇의 map_catalog 에게만 — 이름이 아니라 App id 로: 같은 이름의 옛 App (꺼지는 중) 이 함께 붙어 있으면
+  //   이름으로 부른 지도가 그 App 으로 가고, 새 App 은 지도 없이 SLAM 으로 남았다
+  const auto to = srf_engine::net::app_id(app);
   const auto put = [&](const std::string& file, const std::vector<std::uint8_t>& data) {
     for (std::size_t offset = 0; offset == 0 || offset < data.size(); offset += kChunk) {
       const std::size_t size = std::min(kChunk, data.size() - offset);
@@ -227,29 +230,43 @@ void DispatcherNode::finish_run_locked() {
 
 void DispatcherNode::loop() {
   while (!stop_) {
-    std::vector<std::string> connected;
+    std::map<std::string, std::uint64_t> connected;  // 이름 → App id
+    std::set<std::uint64_t> alive;
     if (const auto* network = context().peer_network()) {
-      for (const auto& peer : network->peers()) connected.push_back(peer.name);
+      for (const auto& peer : network->peers()) connected[peer.name] = peer.id, alive.insert(peer.id);
     }
-    std::vector<std::string> todo, gone;
+    std::vector<std::string> gone, back;
+    std::vector<std::pair<std::string, std::uint64_t>> todo;
     std::vector<fleet::Job> due;
     {
       std::lock_guard<std::mutex> lock(mutex_);
       const double t = now_wall();
       for (auto& [name, robot] : robots_) {
-        const bool here = std::find(connected.begin(), connected.end(), name) != connected.end();
-        if (!here) {
-          if (robot.state != "waiting") robot.state = "waiting", robot.detail = "연결 끊김", gone.push_back(name);
+        const auto here = connected.find(name);
+        const bool same = alive.count(robot.app) != 0;  // 지도를 넣은 그 App 이 붙어 있다
+        if (here == connected.end() || (robot.state == "ready" && !same)) {  // 같은 이름의 다른 App 만 있다 (다시 켜졌다) = 그 App 은 끊겼다
+          if (robot.state != "waiting") robot.state = "waiting", robot.detail = "연결 끊김", robot.lost = true, gone.push_back(name);
           continue;
         }
-        if ((robot.state == "waiting" || robot.state == "error") && t >= robot.next_try) robot.state = "map", todo.push_back(name);
+        if (robot.lost && same) {  // 같은 App: 연결만 끊겼다 — 지도를 다시 넣지 않는다 (넣으면 위치가 출발점으로 튄다)
+          robot.lost = false, robot.state = "ready", robot.detail = "다시 붙음 — 끊긴 자리에서 이어간다", back.push_back(name);
+          continue;
+        }
+        robot.lost = false;
+        if ((robot.state == "waiting" || robot.state == "error") && t >= robot.next_try) robot.state = "map", todo.emplace_back(name, same ? robot.app : here->second);
       }
       due = due_jobs_locked();
       if (!gone.empty() && run_ && !run_->finished) run_->finished = true;  // 미션 중에 로봇이 빠지면 멈춘다
     }
-    for (const auto& name : gone) traffic_.remove(name);
+    for (const auto& name : gone) traffic_.hold(name);  // 멈춰 선 자리를 다른 로봇이 피하게 (예약을 그대로 둔다)
+    for (const auto& name : back) {
+      if (traffic_.resume(name)) continue;
+      std::lock_guard<std::mutex> lock(mutex_);  // 막아 둔 자리가 없다 (정점에 선 적이 없다): 처음처럼 지도부터
+      robots_[name].state = "waiting", robots_[name].next_try = 0.0;
+    }
     for (const auto& job : due) release(job);
-    for (const auto& name : todo) {  // 지도 배포 · 불러오기 (잠금 밖 — 서비스 호출이 몇 초 걸린다)
+    for (const auto& [name, app] : todo) {  // 지도 배포 · 불러오기 (잠금 밖 — 서비스 호출이 몇 초 걸린다)
+      traffic_.remove(name);  // 새 App (다시 켜졌다): 막아 둔 자리를 놓고 출발점부터 (로봇이 출발점에 없으면 위치가 틀린다 — 사람이 옮긴다)
       Robot copy;
       {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -257,7 +274,7 @@ void DispatcherNode::loop() {
       }
       std::string error;
       try {
-        setup(copy);
+        setup(copy, app);
       } catch (const std::exception& e) {
         error = e.what();
       }
@@ -265,6 +282,7 @@ void DispatcherNode::loop() {
       std::lock_guard<std::mutex> lock(mutex_);
       auto& robot = robots_[name];
       robot.state = error.empty() ? "ready" : "error";
+      if (error.empty()) robot.app = app;
       robot.detail = error.empty() ? "공유 지도 " + mission_.map + " · 출발점 " + copy.spec.home : error;
       robot.next_try = now_wall() + 5.0;
       std::printf("[dispatcher] %s: %s\n", name.c_str(), robot.detail.c_str());
@@ -282,6 +300,7 @@ srf_engine::Json DispatcherNode::status() const {
     const auto& robot = robots_.at(spec.name);
     srf_engine::Json r = srf_engine::Json::object();
     r["key"] = spec.key, r["name"] = spec.name, r["home"] = spec.home, r["state"] = robot.state, r["detail"] = robot.detail;
+    r["lost"] = robot.lost;
     r["traffic"] = traffic[spec.name];
     robots.push(std::move(r));
   }

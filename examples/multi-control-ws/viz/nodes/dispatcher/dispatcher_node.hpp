@@ -6,6 +6,7 @@
 //                 도착 시각을 재고, 끝나면 runs/<시각>/result.json 에 계획 · 실제 · 마지막 완료 시간을 남긴다
 //   걸음은 자기 스레드 (2 Hz) — 로봇에 보내는 서비스 호출 (지도 파일 · 불러오기) 이 viz 의 다른 일을 막지 않게.
 #include <atomic>
+#include <cstdint>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -40,6 +41,8 @@ class DispatcherNode final : public srf_engine::Node {
     std::string state = "waiting";  // waiting (안 붙음) → map (지도 넣는 중) → ready (지도 위 · 출발점) · error
     std::string detail;
     double next_try = 0.0;
+    bool lost = false;  // 붙어 있다가 끊겼다 (다시 붙으면 지운다) — 관제 화면이 붉은 테두리로 보인다
+    std::uint64_t app = 0;  // 지도를 넣은 App (id). 같은 App 이 다시 붙으면 연결만 끊겼던 것 — 지도 · 위치가 로봇에 그대로다
   };
   struct Run {
     fleet::Plan plan;
@@ -50,7 +53,7 @@ class DispatcherNode final : public srf_engine::Node {
     bool finished = false;
   };
   void loop();
-  void setup(Robot& robot);  // 지도 배포 + 불러오기 (자기 스레드)
+  void setup(const Robot& robot, std::uint64_t app);  // 그 App 에게 지도 배포 + 불러오기 (자기 스레드)
   std::vector<fleet::Job> due_jobs_locked();  // 보낼 시각이 된 주문 (잠금 안에서 고른다)
   void release(const fleet::Job& job);        // 교통 관제에 넘긴다 (잠금 밖)
   void finish_run_locked();
