@@ -4,6 +4,7 @@ import { element, button, buttonRow } from './util.js';
 //   로봇이 붙으면 배차가 공유 지도 (artifacts/viz/maps) 를 넣고 출발점에서 localization 을 켠다 → 준비.
 //   계획: keep (J17 을 처음 담당이 그대로) · reassign (가장 빨리 끝낼 로봇, 담당이 바뀌면 인계 초를 더한다). 시작하면 주문마다 정한 시각에 보낸다.
 //   교통: 로봇마다 그래프 경로를 정점 하나씩 — 다음 정점 · 공용 구간 (C · E · D · W) 을 다른 로봇이 쓰면 기다린다.
+//   미션 중에 로봇이 끊기면 그 로봇의 닿지 않은 주문을 다른 로봇에게 넘긴다 (주문 표: "받은 로봇 ← 끊긴 로봇", 받을 로봇을 기다리면 그 까닭).
 const STYLE = `
 .fleet table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
 .fleet th, .fleet td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -11,6 +12,13 @@ const STYLE = `
 .fleet .ok { color: var(--ok, #4c9); }
 .fleet .bad { color: var(--danger, #e66); }
 .fleet .wait { color: var(--warn, #db4); }
+.fleet tr.lost { outline: 2px solid var(--danger, #e66); outline-offset: -2px; }
+/* 붙어 있다가 끊긴 로봇 (5 초 넘게 소식이 없다) 은 화면 곳곳에서도 붉은 테두리 — Apps 카드 · 대상 고르기 목록 · 2D / 3D 로봇 표 · 왼쪽 로봇 목록.
+   srf-viz 코어와 Apps 플러그인이 그리는 끊김 표시 (.dot.off · .target-dot.off · .apps-card.stale) 를 :has 로 골라 칠한다 (srf-viz 는 건드리지 않는다) */
+.apps-card.stale { border: 2px solid var(--danger, #e66); }
+.target-row:has(> .target-dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; border-radius: 4px; }
+.view-robot:has(.dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; }
+.robot-panel > summary:has(> .dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; border-radius: 4px; }
 .fleet .muted { color: var(--muted); font-size: 12px; }
 .fleet .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
 .fleet select, .fleet input { font: inherit; padding: 2px 4px; }
@@ -48,7 +56,8 @@ export function init(host) {
   const planTitle = element('div', 'muted');
   const planTable = element('table');
   const runLine = element('div');
-  root.append(message, element('div', 'muted', '로봇'), robotsTable, planTitle, planTable, runLine);
+  const handNotes = element('div', 'muted');
+  root.append(message, element('div', 'muted', '로봇'), robotsTable, planTitle, planTable, handNotes, runLine);
 
   const params = () => ({ policy: policy.value, handoff: Number(handoff.value) || 0 });
   const say = (text, bad = false) => {
@@ -89,9 +98,9 @@ export function init(host) {
     header(robotsTable, ['로봇', '준비', '정점 → 다음', '맡은 주문', '교통']);
     for (const robot of robots || []) {
       const t = robot.traffic || {};
-      const tr = element('tr');
+      const tr = element('tr', robot.lost ? 'lost' : '');  // 붙어 있다가 끊긴 로봇: 붉은 테두리 (로봇은 받은 주행 목표를 스스로 거둔다 — bt_navigator cancel_on_sender_loss)
       cell(tr, `${robot.key} ${robot.name}`);
-      cell(tr, STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' ? 'bad' : 'wait').title = robot.detail || '';
+      cell(tr, robot.lost ? '연결 끊김' : STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' || robot.lost ? 'bad' : 'wait').title = robot.detail || '';
       cell(tr, t.at ? `${t.at}${t.heading ? ` → ${t.heading}` : ''}` : '-');
       cell(tr, t.order ? `${t.order} → ${t.goal}` : '-');
       cell(tr, t.waiting || (t.mutexes?.length ? `공용 ${t.mutexes.join(' ')}` : ''), t.waiting ? 'wait' : 'muted');
@@ -110,7 +119,11 @@ export function init(host) {
     for (const job of plan.jobs || []) {
       const tr = element('tr');
       cell(tr, job.order);
-      cell(tr, job.robot);
+      const handed = run?.handed?.[job.order];
+      const pending = run?.pending?.[job.order];
+      if (pending !== undefined) cell(tr, `${job.robot} (끊김 — 받을 로봇 기다림)`, 'bad').title = pending;
+      else if (handed) cell(tr, `${handed.to} ← ${handed.from}`, 'wait').title = `연결 끊긴 ${handed.from} 대신 +${Number(handed.at).toFixed(1)} 초에 넘겨받음`;
+      else cell(tr, job.robot);
       cell(tr, job.goal);
       const sent = run?.sent?.[job.order];
       const arrived = run?.arrived?.[job.order];
@@ -118,6 +131,11 @@ export function init(host) {
       cell(tr, `+${Number(job.predicted).toFixed(1)} · ${arrived !== undefined ? `+${Number(arrived).toFixed(1)}` : '-'}`, arrived !== undefined ? 'ok' : '');
       planTable.append(tr);
     }
+    const notes = [];
+    for (const [order, why] of Object.entries(run?.pending || {})) notes.push(`${order}: 받을 로봇 기다림 — ${why}`);
+    for (const [order, h] of Object.entries(run?.handed || {})) notes.push(`${order}: 연결 끊긴 ${h.from} 대신 ${h.to} 이 받음 (+${Number(h.at).toFixed(1)} 초)`);
+    handNotes.textContent = notes.join(' · ');
+    handNotes.className = Object.keys(run?.pending || {}).length ? 'bad' : 'muted';
   }
 
   async function refresh() {
