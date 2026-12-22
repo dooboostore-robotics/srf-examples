@@ -73,7 +73,7 @@ foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf open
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 # viz 중앙 서버 (관제): 배차 · 교통 관제 노드 (viz/nodes/ — 노드마다 폴더) + 웹. App 이름 viz, 파일 = artifacts/viz (공유 지도 · 그래프 · 미션)
-add_executable(multi_control_viz_web viz/web/main.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp)
+add_executable(multi_control_viz_web viz/web/main.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp viz/nodes/rts/rts_node.cpp viz/nodes/rts/gather.cpp viz/nodes/group/group_node.cpp viz/nodes/avoid/avoid_node.cpp)
 target_include_directories(multi_control_viz_web PRIVATE viz)
 target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
 target_compile_definitions(multi_control_viz_web PRIVATE MULTI_CONTROL_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www"

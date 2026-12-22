@@ -285,8 +285,9 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
     options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";
     options.network.token = token;  // 비우면 인증 없음
     options.network.announce = announce;
-    // SRF_VIZ_SERVER=<PC>:9100: 로봇이 viz-web 서버로 먼저 붙는다 (끊기면 1초마다 다시). multi-control-ws 의 run.sh 가 준다
-    if (const std::string server = srf_engine::env::get("SRF_VIZ_SERVER", ""); !server.empty()) options.network.servers.push_back(server);
+    // SRF_VIZ_SERVER=<PC>:9100: 로봇이 viz-web 서버로 먼저 붙는다 (끊기면 1초마다 다시). multi-control-ws 의 run.sh 가 준다.
+    //   쉼표로 여럿 ("PC1:9100,PC2:9100"): 관제 여러 곳이 같은 로봇을 본다
+    for (const auto& server : parse_names(srf_engine::env::get("SRF_VIZ_SERVER", ""))) options.network.servers.push_back(server);
     // 느린 Wi-Fi: 카메라 큰 프레임이 odom/명령을 막지 않게 조각내고 송신 버퍼를 제한한다.
     options.network.fragment_threshold = 32 * 1024;
     options.network.socket_send_buffer = 128 * 1024;
