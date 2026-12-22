@@ -40,6 +40,7 @@ class DispatcherNode final : public srf_engine::Node {
     std::string state = "waiting";  // waiting (안 붙음) → map (지도 넣는 중) → ready (지도 위 · 출발점) · error
     std::string detail;
     double next_try = 0.0;
+    bool lost = false;  // 붙어 있다가 끊겼다 (다시 붙으면 지운다) — 관제 화면이 붉은 테두리로 보인다
   };
   struct Run {
     fleet::Plan plan;

@@ -11,6 +11,13 @@ const STYLE = `
 .fleet .ok { color: var(--ok, #4c9); }
 .fleet .bad { color: var(--danger, #e66); }
 .fleet .wait { color: var(--warn, #db4); }
+.fleet tr.lost { outline: 2px solid var(--danger, #e66); outline-offset: -2px; }
+/* 붙어 있다가 끊긴 로봇 (5 초 넘게 소식이 없다) 은 화면 곳곳에서도 붉은 테두리 — Apps 카드 · 대상 고르기 목록 · 2D / 3D 로봇 표 · 왼쪽 로봇 목록.
+   srf-viz 코어와 Apps 플러그인이 그리는 끊김 표시 (.dot.off · .target-dot.off · .apps-card.stale) 를 :has 로 골라 칠한다 (srf-viz 는 건드리지 않는다) */
+.apps-card.stale { border: 2px solid var(--danger, #e66); }
+.target-row:has(> .target-dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; border-radius: 4px; }
+.view-robot:has(.dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; }
+.robot-panel > summary:has(> .dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; border-radius: 4px; }
 .fleet .muted { color: var(--muted); font-size: 12px; }
 .fleet .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
 .fleet select, .fleet input { font: inherit; padding: 2px 4px; }
@@ -89,9 +96,9 @@ export function init(host) {
     header(robotsTable, ['로봇', '준비', '정점 → 다음', '맡은 주문', '교통']);
     for (const robot of robots || []) {
       const t = robot.traffic || {};
-      const tr = element('tr');
+      const tr = element('tr', robot.lost ? 'lost' : '');  // 붙어 있다가 끊긴 로봇: 붉은 테두리 (로봇은 받은 주행 목표를 스스로 거둔다 — bt_navigator cancel_on_sender_loss)
       cell(tr, `${robot.key} ${robot.name}`);
-      cell(tr, STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' ? 'bad' : 'wait').title = robot.detail || '';
+      cell(tr, robot.lost ? '연결 끊김' : STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' || robot.lost ? 'bad' : 'wait').title = robot.detail || '';
       cell(tr, t.at ? `${t.at}${t.heading ? ` → ${t.heading}` : ''}` : '-');
       cell(tr, t.order ? `${t.order} → ${t.goal}` : '-');
       cell(tr, t.waiting || (t.mutexes?.length ? `공용 ${t.mutexes.join(' ')}` : ''), t.waiting ? 'wait' : 'muted');

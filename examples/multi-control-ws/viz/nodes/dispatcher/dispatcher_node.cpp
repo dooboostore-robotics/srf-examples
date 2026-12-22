@@ -239,9 +239,10 @@ void DispatcherNode::loop() {
       for (auto& [name, robot] : robots_) {
         const bool here = std::find(connected.begin(), connected.end(), name) != connected.end();
         if (!here) {
-          if (robot.state != "waiting") robot.state = "waiting", robot.detail = "연결 끊김", gone.push_back(name);
+          if (robot.state != "waiting") robot.state = "waiting", robot.detail = "연결 끊김", robot.lost = true, gone.push_back(name);
           continue;
         }
+        robot.lost = false;
         if ((robot.state == "waiting" || robot.state == "error") && t >= robot.next_try) robot.state = "map", todo.push_back(name);
       }
       due = due_jobs_locked();
@@ -282,6 +283,7 @@ srf_engine::Json DispatcherNode::status() const {
     const auto& robot = robots_.at(spec.name);
     srf_engine::Json r = srf_engine::Json::object();
     r["key"] = spec.key, r["name"] = spec.name, r["home"] = spec.home, r["state"] = robot.state, r["detail"] = robot.detail;
+    r["lost"] = robot.lost;
     r["traffic"] = traffic[spec.name];
     robots.push(std::move(r));
   }
