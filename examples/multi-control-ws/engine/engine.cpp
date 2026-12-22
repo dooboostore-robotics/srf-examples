@@ -160,19 +160,31 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
                 {"inflation_radius", o.flies ? 0.5 : 0.25}, {"cost_scaling_factor", 3.0},
                 // 드론의 2D 지도는 클라우드 (points) 만으로 만들어 막힌 칸만 안다 — 모르는 칸을 빈 칸으로 본다
                 {"track_unknown_space", !o.flies},
-                {"plugins", o.flies ? std::vector<std::string>{"static_layer", "voxel_layer", "keepout_filter", "inflation_layer", "speed_filter"}
-                                    : std::vector<std::string>{"static_layer", "keepout_filter", "inflation_layer", "speed_filter"}}};
+                // 바퀴 로봇도 voxel_layer: 관제가 보내는 다른 로봇 몸 자리 (fleet_obstacles, viz/nodes/avoid) 만 — planner 가 다시 찾을 때 로봇을 돌아간다
+                {"plugins", std::vector<std::string>{"static_layer", "voxel_layer", "keepout_filter", "inflation_layer", "speed_filter"}}};
   Params local{{"global_frame", std::string("odom")}, {"robot_base_frame", base}, {"rolling_window", true}, {"resolution", 0.05}, {"update_frequency", 10.0},
                {"robot_radius", radius}, {"footprint", footprint}, {"cost_scaling_factor", 1.0},
                {"width", o.flies ? 3.0 : 1.0}, {"height", o.flies ? 3.0 : 1.0}, {"inflation_radius", o.flies ? 0.3 : 0.1},
                // 바퀴 로봇 (recycling-ws 와 같다): 라이다가 있으면 장애물 층 없이 부풀림만 — 쌓인 3D 지도의 벽을 넣으면 좁은 길 (경기장 주차 칸) 에서
                //   RPP 가 "앞 경로가 벽에 닿는다" 로 거부했다. 장애물은 global costmap (지도) 으로 planner 가 돈다. 카메라만이면 지금 보는 뎁스 구름만
-               {"plugins", o.flies || lidar_ == nullptr ? std::vector<std::string>{"voxel_layer", "inflation_layer"} : std::vector<std::string>{"inflation_layer"}}};
+               //   관제가 보내는 다른 로봇 몸 자리 (fleet_obstacles) 는 넣는다 — 로봇만 있어 좁은 길의 벽 문제가 없고, RPP 가 앞 경로에 들어온 로봇 앞에서 선다
+               {"plugins", std::vector<std::string>{"voxel_layer", "inflation_layer"}}};
+  // 다른 로봇 (fleet_obstacles): 관제 (viz/nodes/avoid) 가 0.2 초마다 이 로봇에게만 map 좌표 구름 (높이 0.1 m) 으로 보낸다 — 매 장 바꿔 넣어 지금 자리만 남는다 (2D).
+  //   global 은 몸을 더 크게 그린 fleet_obstacles, local 은 fleet_obstacles_local — planner (몸 = 반경 0.11 원) 가 RPP (몸 = footprint) 가 못 지나는 틈으로 길을 안 내게 (avoid_node.cpp)
+  //   shortcut: 관제와 끊기면 마지막 구름이 남는다 (관제가 보낸 목표는 cancel_on_sender_loss 로 거두므로 그동안 이 로봇은 서 있다)
+  const Params fleet{{"min_obstacle_height", 0.05}, {"max_obstacle_height", 0.5}, {"z_voxels", std::int64_t{0}}};
   if (o.flies) {
     global.insert(voxels.begin(), voxels.end()), local.insert(voxels.begin(), voxels.end());
   } else if (lidar_ == nullptr) {  // 카메라만인 바퀴 로봇의 local (recycling-ws 와 같다): 지금 보는 뎁스 구름 — 매 장 바꿔 넣어 지금 보이는 것만 남는다 (2D)
-    local.insert({{"point_cloud_sources", std::vector<std::string>{"camera_points"}}, {"camera_points.topic", o.camera_points_topic},
-                  {"cloud_min_range", 0.3}, {"min_obstacle_height", 0.05}, {"max_obstacle_height", 0.5}, {"z_voxels", std::int64_t{0}}});
+    local.insert({{"point_cloud_sources", std::vector<std::string>{"camera_points", "fleet_obstacles"}}, {"camera_points.topic", o.camera_points_topic},
+                  {"cloud_min_range", 0.3}});  // shortcut: 이 값은 구름 원점 둘레라 fleet_obstacles (map 좌표) 는 지도 원점 0.3 m 안의 로봇이 빠진다 (경기장은 벽 모서리)
+  } else {
+    local.insert({"point_cloud_sources", std::vector<std::string>{"fleet_obstacles"}});
+  }
+  if (!o.flies) {
+    global.insert({"point_cloud_sources", std::vector<std::string>{"fleet_obstacles"}});
+    global.insert({"fleet_obstacles.topic", std::string("fleet_obstacles")}), local.insert({"fleet_obstacles.topic", std::string("fleet_obstacles_local")});
+    global.insert(fleet.begin(), fleet.end()), local.insert(fleet.begin(), fleet.end());
   }
   // costmap 은 planner · controller 가 참조한다 — 먼저 넣어 (~Engine 이 뒤부터 지운다) 늦게 지운다
   auto& global_costmap = static_cast<srf_nav::CostmapNode&>(*nodes_.emplace_back(std::make_unique<srf_nav::CostmapNode>(context, "global_costmap", global)));

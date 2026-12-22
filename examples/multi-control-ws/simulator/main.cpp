@@ -221,7 +221,7 @@ int main(int argc, char** argv) {
     bot->spec = specs[i];
     const bool flies = bot->spec.kind == "drone" || bot->spec.kind == "drone-lidar";
     const int port = port0 + static_cast<int>(i);
-    // 로봇의 App: 앱 이름 = 로봇 이름, 포트 따로. 실기 로봇처럼 viz 서버로 붙어 간다 (SRF_VIZ_SERVER=127.0.0.1:9100)
+    // 로봇의 App: 앱 이름 = 로봇 이름, 포트 따로. 실기 로봇처럼 viz 서버로 붙어 간다 (SRF_VIZ_SERVER=127.0.0.1:9100 — 쉼표로 여럿: 관제 여러 곳이 같은 로봇을 본다)
     Context::Options options;
     options.time_source = time_source;
     options.name = bot->spec.name;
@@ -230,7 +230,12 @@ int main(int argc, char** argv) {
     options.network.host = "0.0.0.0";
     options.network.port = static_cast<std::uint16_t>(port);
     options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (recycling-ws 와 같다)
-    if (const char* server = std::getenv("SRF_VIZ_SERVER"); server != nullptr && *server != '\0') options.network.servers.push_back(server);
+    if (const char* servers = std::getenv("SRF_VIZ_SERVER"); servers != nullptr) {
+      std::istringstream list(servers);
+      for (std::string server; std::getline(list, server, ',');) {
+        if (!server.empty()) options.network.servers.push_back(server);
+      }
+    }
     bot->app = std::make_unique<App>(nullptr, options);
     Context& context = bot->app->context();
 
