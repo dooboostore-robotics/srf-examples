@@ -157,7 +157,10 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
   Params voxels{{"point_cloud_sources", std::vector<std::string>{srf_engine::MAP_SURFACE_TOPIC_NAME}},
                 {"min_obstacle_height", o.points_min_height}, {"max_obstacle_height", 10.4}, {"z_voxels", std::int64_t{52}}, {"z_resolution", 0.2}};  // 드론 최대 고도 (10 m) 위까지 20 cm 층 — 3 m 까지만 두면 그 위에서는 "시작이 지도 (높이 층) 밖" 으로 계획이 실패한다
   Params global{{"global_frame", std::string("map")}, {"robot_base_frame", base}, {"resolution", 0.05}, {"robot_radius", radius}, {"footprint", footprint},
-                {"inflation_radius", o.flies ? 0.5 : 0.25}, {"cost_scaling_factor", 3.0},
+                // 바퀴 로봇 0.35 m: 0.25 (몸 모서리 0.238 바로 바깥) 면 planner 길이 벽 끝을 0.25 m 바깥 선에 붙어 돌고 RPP 가 굽은 길 안쪽을 깎아
+                //   몸 가운데가 벽 끝 0.14~0.15 m 까지 붙었다. 그러면 collision_monitor 가 앞으로 가기 (PolygonStop 옆 ±0.14) 도 제자리 돌기
+                //   (rotation_clearance 0.22) 도 막아 60 초 진행 검사로 실패했다 (경기장 가운데 벽 아래 끝). 0.35 면 같은 길이 0.19 m 넘게 떨어진다 (Claude 제안값)
+                {"inflation_radius", o.flies ? 0.5 : 0.35}, {"cost_scaling_factor", 3.0},
                 // 드론의 2D 지도는 클라우드 (points) 만으로 만들어 막힌 칸만 안다 — 모르는 칸을 빈 칸으로 본다
                 {"track_unknown_space", !o.flies},
                 {"plugins", o.flies ? std::vector<std::string>{"static_layer", "voxel_layer", "keepout_filter", "inflation_layer", "speed_filter"}
@@ -186,9 +189,10 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
   Params controller{{"controller_plugins", std::vector<std::string>{"FollowPath"}}, {"cmd_vel_topic", std::string("cmd_vel_nav")}, {"controller_frequency", 50.0},
                     {"progress_checker.movement_time_allowance", 60.0}, {"general_goal_checker.xy_goal_tolerance", 0.20},
                     {"general_goal_checker.yaw_goal_tolerance", 0.35}, {"max_linear_accel", 0.0}, {"max_angular_accel", 0.0}};
-  // RPP (recycling-ws 와 같은 값): 제자리 회전으로 출발 · 천천히 돈다 (빠른 회전은 localization 을 깬다). 드론도 같다 — 앞을 보고 간다 (옆 이동은 텔레옵만)
+  // RPP (앞보기 말고는 recycling-ws 와 같은 값): 제자리 회전으로 출발 · 천천히 돈다 (빠른 회전은 localization 을 깬다). 드론도 같다 — 앞을 보고 간다 (옆 이동은 텔레옵만)
+  //   앞보기 0.25 m (recycling-ws 는 0.35): 짧을수록 굽은 길 안쪽을 덜 깎는다. 0.35 면 벽 끝과 서 있는 로봇 사이 (0.44 m) 를 지날 때 벽 끝에 붙어 위와 같이 60 초 섰다 (Claude 제안값)
   controller.insert({{"FollowPath.plugin", std::string("nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController")},
-                     {"FollowPath.desired_linear_vel", 0.26}, {"FollowPath.lookahead_dist", 0.35}, {"FollowPath.use_collision_detection", true},
+                     {"FollowPath.desired_linear_vel", 0.26}, {"FollowPath.lookahead_dist", 0.25}, {"FollowPath.use_collision_detection", true},
                      {"FollowPath.allow_reversing", false}, {"FollowPath.use_rotate_to_heading", true}, {"FollowPath.rotate_to_heading_min_angle", 0.35},
                      {"FollowPath.rotate_to_heading_angular_vel", 0.6}, {"FollowPath.max_angular_accel", 1.0},
                      {"FollowPath.regulated_linear_scaling_min_radius", 0.3}, {"FollowPath.regulated_linear_scaling_min_speed", 0.10},
