@@ -34,6 +34,11 @@ class TrafficSchedulerNode final : public srf_engine::Node {
   void cancel_all();
   void remove(const std::string& robot);  // 연결이 끊긴 로봇을 잊는다 (잡은 정점 · 공용 구간을 놓는다 — 다시 붙으면 place 부터)  // 모든 로봇의 경로를 비우고 주행 목표를 취소한다
   [[nodiscard]] srf_engine::Json status() const;  // 로봇마다 정점 · 다음 정점 · 기다림 · 잡은 공용 구간
+  [[nodiscard]] bool driving(const std::string& robot) const;  // 이 로봇을 지금 몰고 있다 (가는 중이거나 남은 경로가 있다) — RTS 가 끼어들지 않게
+  // RTS (사람이 화면에서 모는 것) 와 맞추기: 그래프 밖으로 몰면 선 정점 · 공용 구간을 놓고 (다른 로봇이 빈 정점 앞에서 기다리지 않게),
+  //   목표가 정점 가까이 (tolerance) 면 그 정점에 다시 선다 — 그래프 밖에 있는 로봇에게 온 주문은 정점에 다시 설 때까지 기다린다 (assign 이 거절)
+  void leave(const std::string& robot);
+  void settle(const std::string& robot, double x, double y, double tolerance);
   [[nodiscard]] const fleet::Graph& graph() const { return graph_; }
 
  private:

@@ -2,6 +2,7 @@
 //   map_surface 는 3D 탭에 색 점으로 그린다 (srf-map 의 Map 플러그인 — map_surface.js)
 #include <cstdio>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -9,6 +10,7 @@
 
 #include "lds03_srf_web_plugin.hpp"
 #include "nodes/dispatcher/dispatcher_node.hpp"
+#include "nodes/rts/rts_node.hpp"
 #include "nodes/traffic_scheduler/traffic_scheduler_node.hpp"
 #include "srf_map/codecs.hpp"
 #include "srf_nav/codecs.hpp"
@@ -81,6 +83,51 @@ class FleetWebPlugin final : public srf_viz::web::VizWebPlugin {
   multi_control::DispatcherNode* dispatcher_;
 };
 
+// RTS 조작 (www/plugins/rts.js): 2D 지도에서 로봇 고르기 · 오른쪽 클릭 이동 · 경유지 · 정지 — 목표는 RtsNode 가 로봇마다 보낸다
+//   rts/stop_all (Esc): RTS 목표 모두 + Fleet 미션 정지 (Fleet 패널의 정지와 같다)
+class RtsWebPlugin final : public srf_viz::web::VizWebPlugin {
+ public:
+  RtsWebPlugin(multi_control::RtsNode* rts, multi_control::DispatcherNode* dispatcher)
+      : VizWebPlugin({"rts", "RTS", "/plugins/rts.js"}), rts_(rts), dispatcher_(dispatcher) {}
+  void configure(srf_viz::web::VizWebHost& host) override {
+    auto* rts = rts_;
+    auto* d = dispatcher_;
+    host.rpc().add("rts/go", [rts](const srf_engine::Json& p, const srf_viz::web::WebRpc::Notify&) {
+      std::map<std::string, std::vector<multi_control::RtsNode::Pose>> goals;
+      for (const auto& robot : p["robots"].as_array()) {
+        auto& poses = goals[robot["app"].as_string()];
+        for (const auto& pose : robot["poses"].as_array()) poses.push_back({pose["x"].as_double(), pose["y"].as_double(), pose["yaw"].as_double(0.0)});
+      }
+      srf_engine::Json refused = srf_engine::Json::object();
+      for (const auto& [tag, why] : rts->go(goals, p["append"].as_bool(false))) refused[tag] = why;
+      srf_engine::Json out = srf_engine::Json::object();
+      out["refused"] = std::move(refused);
+      return out;
+    });
+    host.rpc().add("rts/stop", [rts](const srf_engine::Json& p, const srf_viz::web::WebRpc::Notify&) {
+      std::vector<std::string> robots;
+      for (const auto& app : p["apps"].as_array()) robots.push_back(app.as_string());
+      rts->stop(robots);
+      srf_engine::Json out = srf_engine::Json::object();
+      out["ok"] = true;
+      return out;
+    });
+    host.rpc().add("rts/stop_all", [rts, d](const srf_engine::Json&, const srf_viz::web::WebRpc::Notify&) {
+      rts->stop_all();
+      if (d) d->stop();
+      srf_engine::Json out = srf_engine::Json::object();
+      out["ok"] = true;
+      out["fleet"] = d != nullptr;
+      return out;
+    });
+    host.rpc().add("rts/status", [rts](const srf_engine::Json&, const srf_viz::web::WebRpc::Notify&) { return rts->status(); });
+  }
+
+ private:
+  multi_control::RtsNode* rts_;
+  multi_control::DispatcherNode* dispatcher_;
+};
+
 int main(int argc, char** argv) {
   // --drone: 바퀴 로봇용 teleop 대신 드론용 teleop_drone (옆 · 위아래) 을 붙인다. 나머지 인자는 srf-viz 가 읽는다
   //   --artifacts DIR: App 파일의 뿌리 (기본 artifacts — 로봇 App 들과 나란히) — 이 App 의 폴더 = DIR/viz (공유 지도 · 그래프 · 미션 · 기록)
@@ -131,21 +178,28 @@ int main(int argc, char** argv) {
 
   // 관제 (중앙 서버) 노드 — App 이 만들고 가진다 (이 App 의 fleet/ 에 그래프 · 미션이 있을 때): 교통 관제 → 배차 (배차가 교통 관제를 쓴다. App 은 반대 차례로 지운다)
   multi_control::DispatcherNode* dispatcher = nullptr;
+  multi_control::RtsNode* rts = nullptr;
   srf_engine::App app(
-      [&dispatcher](srf_engine::Context& context) {
+      [&dispatcher, &rts](srf_engine::Context& context) {
         std::vector<std::unique_ptr<srf_engine::Node>> nodes;
+        multi_control::TrafficSchedulerNode* traffic_of_mission = nullptr;
         const std::string fleet_dir = context.artifacts_directory() + "/fleet";
         try {
           const auto mission = multi_control::fleet::Mission::load(fleet_dir + "/mission.json");
           auto traffic = std::make_unique<multi_control::TrafficSchedulerNode>(context, multi_control::fleet::Graph::load(fleet_dir + "/" + mission.graph));
           auto dispatch = std::make_unique<multi_control::DispatcherNode>(context, *traffic, mission, context.artifacts_directory());
           dispatcher = dispatch.get();
+          traffic_of_mission = traffic.get();
           nodes.push_back(std::move(traffic));
           nodes.push_back(std::move(dispatch));
           std::printf("[viz-web] 관제: 지도 %s · 로봇 %zu 대 (%s)\n", mission.map.c_str(), mission.robots.size(), fleet_dir.c_str());
         } catch (const std::exception& error) {
           std::fprintf(stderr, "[viz-web] 관제 없음: %s\n", error.what());
         }
+        // RTS 는 미션이 없어도 쓴다. 교통 관제보다 뒤에 만들어 먼저 지운다 (교통 관제를 부른다)
+        auto rts_node = std::make_unique<multi_control::RtsNode>(context, traffic_of_mission);
+        rts = rts_node.get();
+        nodes.push_back(std::move(rts_node));
         return nodes;
       },
       app_options);
@@ -157,6 +211,7 @@ int main(int argc, char** argv) {
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
   srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});
+  registry.add("rts", [r = rts, d = dispatcher] { return std::make_unique<RtsWebPlugin>(r, d); });  // 2D 지도 RTS 조작 — navigation 뒤: 목표 찍기 모드가 켜져 있으면 그 도구가 왼쪽 클릭을 먼저 받는다
   // teleop: 오른쪽 패널 (뷰를 보며 몬다) — 다른 패널처럼 맨 위 "App" 에서 고른 로봇에게 보낸다
   srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);
