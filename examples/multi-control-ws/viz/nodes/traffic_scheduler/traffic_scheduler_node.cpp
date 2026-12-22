@@ -1,5 +1,6 @@
 #include "nodes/traffic_scheduler/traffic_scheduler_node.hpp"
 
+#include <any>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -112,7 +113,16 @@ void TrafficSchedulerNode::step() {
   const double t = wall_now();
   for (auto& [name, robot] : robots_) {
     if (robot.heading >= 0) {  // 가는 중: 결과를 본다
-      const auto status = robot.handle ? robot.handle->status() : srf_engine::GoalStatus::Aborted;
+      auto status = robot.handle ? robot.handle->status() : srf_engine::GoalStatus::Aborted;
+      std::string error;
+      if (status == srf_engine::GoalStatus::Succeeded) {
+        // srf 액션은 서버가 결과를 돌려주기만 하면 Succeeded 다 — bt_navigator 의 실패 (경로 없음 · 막힘 · 복구 실패) 는 결과의 error_code 에 있다.
+        //   보지 않으면 못 간 구간을 간 것으로 쳐서 로봇이 서 있지 않은 정점을 잡고 다음 구간을 보낸다
+        const auto result = robot.handle->result(0.0);
+        if (const auto* nav = std::any_cast<srf_nav::NavigateToPoseResult>(&result.result); nav && nav->error_code != srf_nav::NavigateToPoseResult::NONE) {
+          status = srf_engine::GoalStatus::Aborted, error = nav->error_msg;
+        }
+      }
       if (status == srf_engine::GoalStatus::Succeeded) {
         robot.at = robot.heading, robot.heading = -1, robot.handle.reset();
         robot.mutexes = mutexes_for(robot.at, -1);  // 떠난 정점 · 차선의 공용 구간을 놓고, 선 정점의 것만 남긴다
@@ -124,7 +134,7 @@ void TrafficSchedulerNode::step() {
         }
       } else if (status == srf_engine::GoalStatus::Aborted || status == srf_engine::GoalStatus::Rejected || status == srf_engine::GoalStatus::Canceled) {
         robot.heading = -1, robot.handle.reset(), robot.retry_at = t + 1.0;  // 다시 보낸다 (잡은 것은 그대로)
-        robot.waiting = "주행 실패 — 다시 보낸다";
+        robot.waiting = error.empty() ? "주행 실패 — 다시 보낸다" : "주행 실패 (" + error + ") — 다시 보낸다";
       }
       continue;
     }
