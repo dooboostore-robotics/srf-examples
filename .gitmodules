@@ -66,3 +66,15 @@
 	path = libs/srf-point-cloud-reconstruction
 	url = https://github.com/dooboostore-robotics/srf-point-cloud-reconstruction.git
 	branch = main
+[submodule "libs/iphone-srf"]
+	path = libs/iphone-srf
+	url = https://github.com/dooboostore-robotics/iphone-srf.git
+	branch = main
+[submodule "libs/android-srf"]
+	path = libs/android-srf
+	url = https://github.com/dooboostore-robotics/android-srf.git
+	branch = main
+[submodule "libs/picam-srf"]
+	path = libs/picam-srf
+	url = https://github.com/dooboostore-robotics/picam-srf.git
+	branch = main

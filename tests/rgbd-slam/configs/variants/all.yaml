@@ -1,0 +1,5 @@
+# 변형: 선 + 면 + reloc5
+extends: ../cartographer.yaml
+refiner:
+  plugins: [srf_cartographer::PointToLineRefiner, srf_cartographer::PointToPlaneRefiner]
+relocalize_after_rejects: 5

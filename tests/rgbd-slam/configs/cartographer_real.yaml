@@ -1,0 +1,9 @@
+# cartographer_node 파라미터 — 실기 손 RealSense 하나
+extends: variants/w1000_novis.yaml
+loop:
+  plugin: srf_cartographer::VisualLoopCloser  # 영상으로 와 본 곳을 알아본다. 2026-12-22 실물 62 m 뒤: 끝 자리 0.98 m · 3.0° → 0.04 m · 0.5–1.1° (지도로 찾는 SubmapLoopCloser 는 못 찾았다)
+transform_timeout: 0.2  # ICP 가 그 장을 마칠 때까지: 안 기다렸더니 앞 장의 자세로 그리고, 영상 특징을 버려 와 본 곳을 자주 놓쳤다
+points_angle_increment: 0.0087  # 0.5° 방향마다 가장 가까운 점만 벽으로 (pointcloud_to_laserscan 방식). 2026-12-22 실물 걷기: 책상 윗면 · 먼 잡음이 벽으로 칠해져 막힌 칸 21988 → 1931
+fill_holes_3d: full      # 저장하는 면의 구멍을 다 닫는다 (채운 면은 따로 표시된다)
+fill_holes_2d: surface   # 저장하는 2D 지도의 모름을 그 면의 높이로 정한다. 보는 용도: 시뮬 교실에서 새로 바닥이라고 한 칸의 62–80 % 만 정말 비었다 — 로봇이 달리는 앱에는 켜지 않는다
+points_max_range: 6.0  # D435 는 먼 곳에 40 m 짜리 가짜 깊이를 낸다 — 지도에 줄이 그어졌다

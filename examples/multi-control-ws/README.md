@@ -7,7 +7,7 @@
 
 ```
 ./run-simulators.sh        # 시뮬레이터 하나에 robot1 :9000 · robot2 :9001 (월드 하나, 창) — ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200 로 바꾼다, --headless 면 창 없이
-./run-viz-web.sh           # http://localhost:8080/  (로봇 접속 :9100)
+./run-viz-web.sh           # http://localhost:8080/  (로봇 접속 :9100). 휴대폰에서도 보려면 BIND=0.0.0.0 ./run-viz-web.sh → 터미널에 나온 주소와 PIN 6 자리
 ./stop-simulator.sh
 ```
 
@@ -21,6 +21,33 @@ SRF_VIZ_SERVER=127.0.0.1:9100 ./build/multi_control_simulator --robots "t1:turtl
 종류: `turtlebot` · `turtlebot-camera` · `turtlebot-manipulator` · `drone` · `drone-lidar`. 로봇 하나는 예전처럼 `--robot 종류 --name 이름` 도 된다.
 
 `--world room|town|arena` (드론만이면 town, arena = 레슨 20 · 21 경기장) · `--port` · `--artifacts` (기본 `artifacts` — 로봇마다 그 아래 `<이름>/`, 지도는 `<이름>/maps`. viz 중앙 서버 (App 이름 `viz`) 는 `artifacts/viz`).
+
+### 폰 · 라즈베리파이 카메라 달기 (시뮬레이터)
+
+`--config configs/simulator.yaml` 을 주면 로봇마다 장치를 더 단다. 안 주면 아무것도 안 단다. 어느 로봇에 무엇을 달지는 [configs/simulator_devices.yaml](configs/simulator_devices.yaml) 에 적는다 (본보기: robot1 = 아이폰 + picam, robot2 = 안드로이드).
+
+```
+./run-simulators.sh --config configs/simulator.yaml
+```
+
+- 가짜 폰이 앱과 같은 프로토콜로 보내고, 진짜 드라이버 노드 (iphone-srf `sensor_stream` · android-srf `sensor_server`) 가 받아 `imu/data` 를 낸다. picam 은 `camera/image_raw/compressed`. 폰의 각도는 고정 TF `phone_link`.
+- 폰의 IMU 는 EKF 에 아직 안 넣는다 (OpenCR 의 `imu` 가 들어간다).
+- 웹 · Qt 는 iPhone · Android · Picam 의 메인 탭 (실시간 그래프 · 영상) 과 오른쪽 패널 (상태 · 설정), 터미널은 `y` · `x` · `e` 에서 값을 보고 토픽마다 켜고 끈다. 폰의 위치 (`gps/fix`) 는 켜야 나온다. 없는 장치는 LDS-03 처럼 "no data" 로 보인다.
+- 실기 로봇 (recycling-ws 엔진) 에는 아직 안 들어갔다.
+
+## 토큰
+
+토큰은 앱마다 자기 문이다. 토큰이 있는 앱은 그 토큰으로 확인된 것만 처리한다 (토픽 · 구독 · 서비스 · 액션 · 파라미터, 다른 앱을 거쳐 와도). 토큰이 없는 앱은 누구의 것이나 처리한다.
+
+- 만들기 (로봇마다 하나, viz 도 하나): `(umask 077; mkdir -p secrets; openssl rand -hex 32 > secrets/pak.token)`
+- viz 의 토큰: 로봇이 viz 에 붙을 때 준다. `./run-viz-web.sh --peer-token-file secrets/viz.token` 또는 viz 의 app.yaml `network.token_file`.
+- 로봇의 토큰: 관제 viz 가 로봇마다 알아야 한다. `artifacts/viz/configs/app.yaml` 의 `network.apps` (`pak: …/pak.token`) — 그 파일에 주석으로 본보기가 있다. viz 의 토큰만으로는 viz 가 로봇에 명령하지 못하고 지도 · 스캔도 받지 못한다.
+- 아직 막지 못하는 것: 카메라 영상 · 점 구름의 위조, 엿보기 (암호화하지 않는다). [자세히](../../libs/srf-engine/docs/peer-network.md#5-security)
+- 로봇 엔진 (recycling-ws) 은 아직 viz 의 토큰을 줄 자리가 없다. 토큰을 건 viz 에는 붙지 못한다.
+
+## 실기 로봇 설정
+
+로봇 엔진 (recycling-ws `srf_recycling_ws_real`, `./deploy-pi.sh <로봇>` 이 올린다) 는 로봇의 `run.sh` 가 `--config artifacts/<로봇>/configs/app.yaml` 로 넘긴 파일을 읽는다 (`srf_engine::AppConfig::load` — 엔진이 스스로 찾지 않는다). app.yaml 은 설정 파일 목록이다 (`configs: {realsense: realsense.yaml}`, 경로는 app.yaml 기준). 엔진은 `app.config("realsense")` 로 그 파일을 읽어 카메라 값으로 쓴다. 공통값 (424x240 · 30 fps · 10 Hz 발행 …) 은 `configs/realsense.yaml` 에 있고, 로봇 파일은 `extends: ../../../configs/realsense.yaml` 로 받아 시리얼만 둔다. 명령줄 `--camera-*` · 환경 변수가 파일보다 세다. app.yaml 의 `packages` 는 cartographer 자기 몸 거르기의 `package://` 메시 자리다. PC 의 viz (`run-viz-web.sh` · `run-viz-qt.sh`) 는 `--config artifacts/viz/configs/app.yaml` 로 로봇 URDF 메시를 찾는다 (웹: `/package/<패키지>/<경로>`). turtle11 은 카메라가 없어 설정이 없다.
 
 ## viz 에서 보이는 것
 

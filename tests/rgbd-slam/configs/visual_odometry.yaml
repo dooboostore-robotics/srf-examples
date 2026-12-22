@@ -1,0 +1,2 @@
+# visual_odometry 파라미터 — 색 영상만의 odom (--odometry rgb | rgb-imu)
+camera_height: 0  # 시작할 때 바닥에서 카메라까지 (m). 0 = 모른다: rgb 는 크기를 모른 채 간다 (odom 의 길이가 미터가 아니다). 손에 든 시뮬 몸은 1.3. rgb-imu 는 안 쓴다 (크기는 IMU 가 정한다)

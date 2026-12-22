@@ -1,0 +1,4 @@
+# 견줌용 B: icp_odometry_real.yaml (A) + 아래 둘
+extends: icp_odometry_real.yaml
+photometric: true
+level_to_planes: true

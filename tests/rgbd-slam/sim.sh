@@ -13,7 +13,7 @@ mkdir -p "$log"
 maps="$(mktemp -d)"
 
 # shellcheck disable=SC2086
-"$build/rgbd-slam/rgbd_slam_simulator" --port "$port" --maps "$maps" --headless ${SIM_ARGS:-} > "$log/simulator.log" 2>&1 &
+"$build/rgbd-slam/rgbd_slam_simulator" --port "$port" --maps "$maps" --headless --config "$here/configs/app.yaml" ${SIM_ARGS:-} > "$log/simulator.log" 2>&1 &
 pid=$!
 cleanup() {
   kill "$pid" 2> /dev/null || true

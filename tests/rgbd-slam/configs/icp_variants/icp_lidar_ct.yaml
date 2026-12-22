@@ -1,0 +1,2 @@
+# ICP 변형: configs/icp_odometry_lidar.yaml (CT-ICP, handheld_lidar 기록용)
+extends: ../icp_odometry_lidar.yaml

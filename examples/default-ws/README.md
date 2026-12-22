@@ -269,7 +269,10 @@ SRF_DEFAULT_WS_VIZ_PLUGINS=project_panel,my_plugin ./run-viz.sh
 ```bash
 ./run-viz-web.sh                 # http://localhost:8080/, robot pak.local:9000
 SRF_DEFAULT_WS_VIZ_HOST=10.2.150.138 ./run-viz-web.sh
+SRF_DEFAULT_WS_VIZ_WEB_BIND=0.0.0.0 ./run-viz-web.sh   # 휴대폰 등 다른 기기에서도: 터미널에 나온 주소를 열고 PIN 6 자리를 넣는다
 ```
+
+- 기본은 이 PC 에서만 열린다. PIN 은 켤 때마다 바뀌고 터미널에만 나온다 — [srf-viz docs/web.md](../../libs/srf-viz/docs/web.md#opening-it-from-another-device)
 
 - 프레임 포맷은 코어 `srf_engine::net`(`net_protocol.hpp`)을 그대로 쓴다.
   브라우저 ↔ 로컬 토픽 브리지는 viz-web 전용 `ContextLink`가, 명령은 JSON RPC
@@ -481,8 +484,8 @@ Viz의 **MoveIt** 도킹 패널/탭은 `default-ws/viz/qt/plugins/moveit_plugin.
 
 ### 보안 · 발견
 
-- `--token TOKEN` (또는 `SRF_DEFAULT_WS_TOKEN`): 같은 토큰을 가진 피어만 붙는다. PC 쪽도 같은 토큰을 준다: `srf ... --token TOKEN`, `run-viz-web.sh`/`viz`의 `--token`. 비우면(기본) 인증 없음.
-- 로봇은 UDP 9099로 위치를 알린다 (`--no-announce`로 끔). PC에서 `srf discover`로 찾고 `--robot auto`로 붙는다.
+- `--token-file FILE`: 이 파일의 토큰을 아는 피어만 붙는다. PC 쪽에도 그 토큰 파일을 준다: `srf ... --token-file FILE`, `run-viz-web.sh`/`viz`의 `--token-file`. 안 주면(기본) 인증 없음. 만들기: `mkdir -p secrets && (umask 077; openssl rand -hex 32 > secrets/token)` (`secrets/` 는 git 에 넣지 않는다).
+- 로봇은 UDP 9099로 위치를 알린다 (`--no-announce`로 끔). PC에서 `srf app list`로 찾고 `--robot auto`로 붙는다.
 
 ### 녹화 · 실시간 보기 (srf 명령)
 

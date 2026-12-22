@@ -27,6 +27,9 @@ libs/                     the libraries and tools these examples use, as git sub
   opencr-srf/             ROBOTIS OpenCR driver (wheels, arm, IMU) + board firmware
   lds03-srf/              ROBOTIS LDS-03 lidar driver
   realsense-srf/          Intel RealSense D400 camera driver
+  iphone-srf/             iPhone on USB: IMU, camera, depth (SensorStream app)
+  android-srf/            Android phone over USB or Wi-Fi: IMU (SensorServer app)
+  picam-srf/              Raspberry Pi camera (CSI, libcamera)
   data-studio/            robot learning data: detection labels (the labeler); imitation-learning episodes next
 examples/recycling-ws/      example: recycling-sorting robot
 examples/default-ws/        example: base TurtleBot3 workspace
@@ -44,19 +47,19 @@ Copy the blocks in order: they build the recycling robot (engine, simulator, web
 
 ### 1. System packages
 
-CMake 3.25 or newer, a C++20 compiler, git, pkg-config, zlib, libjpeg and Qt 6 (the simulator window). MuJoCo and the srf libraries come with the repo.
+CMake 3.25 or newer, a C++20 compiler, git, pkg-config, zlib, zstd, libjpeg and Qt 6 (the simulator window). MuJoCo and the srf libraries come with the repo.
 
 **macOS** — the Xcode Command Line Tools (compiler, git, zlib) and [Homebrew](https://brew.sh):
 
 ```bash
 xcode-select --install
-brew install cmake pkgconf qt jpeg-turbo
+brew install cmake pkgconf zstd qt jpeg-turbo
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake pkg-config git zlib1g-dev libjpeg-dev qt6-base-dev
+sudo apt update && sudo apt install -y build-essential cmake pkg-config git zlib1g-dev libzstd-dev libjpeg-dev qt6-base-dev
 sudo apt install -y qt6-multimedia-dev      # optional: the simulator's buzzer sound
 ```
 
@@ -111,17 +114,17 @@ Combine the libraries into a robot of your own: a driver node, a library node an
 
 ### 1. Make the project and add the libraries
 
-Prerequisites — CMake 3.25+, a C++20 compiler, git and zlib (no Qt, libjpeg or pkg-config needed for this one). **macOS**:
+Prerequisites — CMake 3.25+, a C++20 compiler, git, zlib and zstd (no Qt, libjpeg or pkg-config needed for this one). **macOS**:
 
 ```bash
 xcode-select --install
-brew install cmake
+brew install cmake zstd
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev
+sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev
 ```
 
 Then:
@@ -151,6 +154,9 @@ Pick what your robot needs:
 | [srf-viz](https://github.com/dooboostore-robotics/srf-viz) | Viewers: web (browser), terminal (SSH), Qt (needs Qt6) | `srf_viz::web` · `srf_viz::tui` · `srf_viz::qt` |
 | [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator) | MuJoCo simulator, worlds, a TurtleBot, truth view (Qt6) | `srf_simulator::srf_simulator` · `srf_simulator::assets` · `srf_simulator::qt` |
 | [srf](https://github.com/dooboostore-robotics/srf) | The `srf` command (topic · service · bag · discover) and in-process recording | `srf::bag` |
+| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | An iPhone on USB as an IMU, camera and depth sensor (SensorStream app). Not yet tried with a real iPhone | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [android-srf](https://github.com/dooboostore-robotics/android-srf) | An Android phone as an IMU (SensorServer app). Not yet tried with a real phone | `android_srf::android_srf` · `android_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [picam-srf](https://github.com/dooboostore-robotics/picam-srf) | The Raspberry Pi camera (CSI, libcamera) as a color camera. Not yet tried with a real Raspberry Pi | `picam_srf::picam_srf` · `picam_srf::device` · `picam_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [opencr-srf](https://github.com/dooboostore-robotics/opencr-srf) · [lds03-srf](https://github.com/dooboostore-robotics/lds03-srf) · [realsense-srf](https://github.com/dooboostore-robotics/realsense-srf) | Hardware drivers: ROBOTIS OpenCR board (wheels, arm, IMU), LDS-03 lidar, RealSense D400 camera (libjpeg; librealsense2 for the real camera) | `opencr_srf::opencr_srf` · `lds03_srf::lds03_srf` · `realsense_srf::realsense_srf` |
 
 No submodules? Each library can also come with CMake's FetchContent — replace the `add_subdirectory(libs/…)` lines of the next step with, for example:
@@ -348,7 +354,7 @@ lists `scan` (`sensor_msgs/LaserScan`), `odom`, `tf`, `tf_static`, `cmd_vel_tele
 ./build/libs/srf-viz/web/srf_viz_web --robot 127.0.0.1:9000 --port 8080
 ```
 
-Open <http://localhost:8080/>: the lidar ring (a round wall 1.5 m away) around the robot. Drive with W/A/S/D (or the Teleop panel's arrows) — the viewer publishes `cmd_vel_teleop`, the velocity smoother limits it to `cmd_vel`, and `BaseNode` turns and drives; with "follow robot" on the view follows it, so the ring stays around the robot while the `odom` frame falls behind.
+Open <http://localhost:8080/> (from a phone: add `--bind 0.0.0.0`, then open the address and enter the 6-digit PIN the terminal shows): the lidar ring (a round wall 1.5 m away) around the robot. Drive with W/A/S/D (or the Teleop panel's arrows) — the viewer publishes `cmd_vel_teleop`, the velocity smoother limits it to `cmd_vel`, and `BaseNode` turns and drives; with "follow robot" on the view follows it, so the ring stays around the robot while the `odom` frame falls behind.
 
 ### 5. Where to go next
 

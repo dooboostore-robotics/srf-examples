@@ -8,11 +8,15 @@
 #include <QApplication>
 #include <QTimer>
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <map>
+#include <numbers>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -20,25 +24,106 @@
 
 #include "realsense_sim_panel.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
+#include "android_srf/nodes/sensor_server/sensor_server_node.hpp"
+#include "android_srf/sim/simulated_sensor_server.hpp"
+#include "iphone_srf/nodes/sensor_stream/sensor_stream_node.hpp"
+#include "iphone_srf/sim/simulated_sensor_stream.hpp"
 #include "robots/robot.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/robots/drone/drone.hpp"
+#include <random>
+#include "srf_tf/tf_topics.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_simulator/scene/shared_scene.hpp"
+#include "srf_simulator/objects/wall_segment/wall_waviness.hpp"
 #include "srf_simulator/simulator.hpp"
+#include "srf_simulator/worlds/classroom_world.hpp"
+#include "srf_simulator/worlds/coworking_world.hpp"
+#include "srf_simulator/worlds/maze_world.hpp"
 #include "srf_simulator/worlds/office_world.hpp"
+#include "routes.hpp"
 #include "walker.hpp"
+#include "engine/engine_options_json.hpp"
+#include "srf/bag/recorder.hpp"
+#include "srf_engine/app_config.hpp"
+#include <unistd.h>
 
 #ifndef RGBD_SLAM_MAPS_DIR  // CMake 가 이 ws 의 절대 경로로 넣는다
 #define RGBD_SLAM_MAPS_DIR "artifacts/maps"
 #endif
 
 namespace {
+// 몸 하나에 카메라 여럿 (turtlebot2 · handheld2): 라이브러리 CameraMount 는 촬영 콜백을 하나만 받는다 — 진짜 마운트에 하나를 걸고 카메라마다 자리 (Slot) 를 준다.
+//   alternate: 촬영 틱마다 카메라를 번갈아 (실기처럼 서로 동기가 아니다 — 두 장의 시각이 한 틱 (33 ms) 어긋나 concatenate_data 의 움직임 보정을 쓴다, 카메라마다 15 Hz)
+//   아니면 같은 틱에 모두 (inter_cam_sync 로 묶은 카메라 — 같은 시각)
+class SharedCameraMount {
+ public:
+  class Slot final : public srf_simulator::mounts::CameraMount {
+   public:
+    Slot(SharedCameraMount& owner, std::size_t index) : owner_(owner), index_(index) {}
+    void set_camera_callback(std::function<void(double)> callback) override { owner_.set(index_, std::move(callback)); }
+    [[nodiscard]] srf_engine::msgs::Pose2D base_pose() const override { return owner_.mount_.base_pose(); }
+    [[nodiscard]] std::map<std::string, double> joint_positions() const override { return owner_.mount_.joint_positions(); }
+    [[nodiscard]] double base_height() const override { return owner_.mount_.base_height(); }
+    [[nodiscard]] std::array<double, 2> base_tilt() const override { return owner_.mount_.base_tilt(); }
+
+   private:
+    SharedCameraMount& owner_;
+    std::size_t index_;
+  };
+
+  SharedCameraMount(srf_simulator::mounts::CameraMount& mount, std::size_t cameras, bool alternate) : mount_(mount), alternate_(alternate), callbacks_(cameras) {
+    for (std::size_t i = 0; i < cameras; ++i) slots_.push_back(std::make_unique<Slot>(*this, i));
+    mount_.set_camera_callback([this](double time) { tick(time); });
+  }
+  ~SharedCameraMount() { mount_.set_camera_callback({}); }
+  [[nodiscard]] Slot& slot(std::size_t i) { return *slots_[i]; }
+
+ private:
+  void set(std::size_t i, std::function<void(double)> callback) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    callbacks_[i] = std::move(callback);
+  }
+  void tick(double time) {
+    std::vector<std::function<void(double)>> now;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (alternate_) now.push_back(callbacks_[next_++ % callbacks_.size()]);
+      else if (next_++ % (callbacks_.size() + 1) == 0) now = callbacks_;  // 같이 찍기: 틱 N+1 번에 한 번 (둘 = 10 Hz) — 렌더 (한 쌍 ~35 ms) 가 밀리면 카메라 하나가 장을 몰아서 버린다 (늦은 job 은 새것으로 바뀐다)
+    }
+    for (const auto& callback : now)
+      if (callback) callback(time);
+  }
+
+  srf_simulator::mounts::CameraMount& mount_;
+  bool alternate_;
+  std::mutex mutex_;
+  std::vector<std::function<void(double)>> callbacks_;
+  std::vector<std::unique_ptr<Slot>> slots_;
+  std::size_t next_ = 0;
+};
+
+// --phone: 몸에 묶은 가짜 폰 (드라이버의 sim/) 과 그것을 읽는 진짜 드라이버 노드. 폰의 참값은 sim/phone (Imu, 잰 때의 시뮬레이션 시각)
+struct Phone {
+  std::unique_ptr<srf_simulator::ISimPlugin> device;  // Simulator 보다 오래 산다
+  std::unique_ptr<srf_engine::Node> node;
+};
+template <class Device, class DriverNode, class Options>
+Phone make_phone(srf_engine::Node& ui, Options options, const srf_simulator::sensors::PhoneImuOptions& mount, const std::string& name,
+                 const std::function<std::map<std::string, srf_engine::ParamValue>(const Device&)>& address) {
+  options.phone.position = mount.position, options.phone.rpy = mount.rpy, options.phone.seed = mount.seed, options.phone.noisy = mount.noisy;
+  auto device = std::make_unique<Device>(options);
+  device->set_truth_callback([&ui](const srf_engine::msgs::Imu& truth) { ui.publish("sim/phone", truth, srf_engine::QOS_SENSOR_DATA); });
+  auto node = std::make_unique<DriverNode>(ui.context(), name, address(*device));
+  return {std::move(device), std::move(node)};
+}
+
 constexpr double kHoldHeight = 1.3;  // 손 높이 (바닥에서, m)
 constexpr double kVoxel = 0.1;       // 3D 지도 칸 (m) — 30 × 18 m 사무실이라 크게 (map_surface 메시지가 4 MiB 를 넘지 않게)
 }  // namespace
@@ -47,19 +132,73 @@ int main(int argc, char** argv) {
   using namespace srf_engine;
   const Args args(argc, argv);
   if (args.help()) {
-    std::printf("usage: rgbd_slam_simulator [--walk loop|once|off] [--speed-walk 0.6] [--walk-delay 5] [--port 9000] [--maps DIR]\n"
-                "         [--no-visual] [--seed 42] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
+    std::printf("usage: rgbd_slam_simulator [--body handheld|turtlebot|turtlebot2|handheld2|handheld4|handheld_lidar] [--no-motion-compensation] [--walk loop|once|off] [--speed-walk 0.6] [--tilt-deg 10] [--walk-delay 5] [--port 9000] [--maps DIR]\n"
+                "         [--no-visual] [--seed 42] [--wall-waviness 5] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
+                "         [--phone none|iphone|android] [--phone-rpy 0,0,0] [--wave 0]\n"
                 "  --walk: 사람이 office 를 한 바퀴 걷는다 (loop = 계속 돈다, once = 한 바퀴 뒤 멈춘다, off = 키보드 · Viz 텔레옵으로만). 기본 loop\n"
-                "  --no-visual: 시각 오도메트리를 끄고 depth 매칭만 (비교용)\n");
+                "  --phone: 몸에 묶은 가짜 폰의 IMU 를 진짜 드라이버 노드로 받아 imu/data 로 낸다 (--record 에도 담는다). --phone-rpy: 묶은 각도 (도, URDF 의 rpy 차례)\n"
+                "  --wave N: 손 몸이 걷기 전에 좌우 · 위아래 · 옆으로 N 번씩 흔든다 (폰이 묶인 각도 찾기 — rgbd_slam_phone_align)\n"
+                "  --odometry icp|rgb|rgb-imu: 손 몸의 odom 을 무엇으로 재나. icp = 깊이 (기본), rgb = 색 영상만 (크기 모름 — configs/visual_odometry.yaml 의 camera_height 를 주면 미터), rgb-imu = 색 영상 + 폰 (--phone 과 같이).\n"
+                "    rgb · rgb-imu 는 깊이를 쓰지 않아 2D · 3D 지도가 없다: odom 과 특징점 지도 (map_surface) 만\n"
+                "  --no-visual: 시각 오도메트리를 끄고 depth 매칭만 (비교용)\n"
+                "  --body turtlebot2: 터틀봇 + 앞 · 뒤 RealSense 둘 (서로 동기 아님 → concatenate_data 가 바퀴 odom 으로 움직임 보정)\n"
+                "  --body handheld2: 손에 든 RealSense 둘 (앞 + 왼쪽 60°, 같은 순간에 찍는다)\n"
+                "  --body handheld4: 손에 든 RealSense 넷 (0 · 90 · 180 · 270° = 360° depth 고리, 같은 순간에 찍는다 — 넷이면 6 Hz)\n"
+                "  --body handheld_lidar: 손에 든 3D 라이다 (Livox Mid-360 꼴 360° × -7 ~ 52°, 10 Hz · 2 만 광선, livox/lidar) — 카메라 없음, ICP odom + cartographer 가 그 구름만\n"
+                "    --lidar-pattern nonrepetitive|rings (기본 nonrepetitive) · --lidar-rays 20000 (한 장 광선) · --lidar-rings 32 (rings 만)\n"
+                "  --no-motion-compensation: 카메라 둘을 합칠 때 움직임 보정을 끈다 (비교용 — 돌 때 두 카메라가 어긋나는 것을 본다)\n"
+                "  --config configs/app.yaml: App 설정 — configs.cartographer 의 값이 cartographer_node 파라미터를 덮는다\n"
+                "  --allow-no-texture-points: 색 화각 (70°) 밖의 깊이 점 (90° 까지) 도 rgb 0 으로 구름에 넣는다 (realsense2_camera 의 pointcloud.allow_no_texture_points)\n"
+                "  --record FILE.mcap: SLAM 없이 (드라이버만) 재생에 필요한 토픽 (카메라 구름 · tf · tf_static · robot_description · sim/truth · 엔진 설정) 을 담는다 → rgbd_slam_replay\n"
+                "  --duration S: 시뮬레이션 S 초 뒤 끝낸다 (기록 파일을 닫고)\n"
+                "  --world office|coworking|maze|classroom: 월드와 그 월드의 걷는 길 (routes.hpp — 루프가 닫히고 제자리 360° · 뒤돌아보기가 든다). 기본 office\n"
+                "    classroom: 실물 녹화 (2026-12-22) 를 흉내낸 어수선한 방 — 0.8 m/s 로 한 바퀴 (60 초쯤), 카메라 수평, 맨벽 앞을 지난다\n"
+                "  --tilt-deg D: 손 몸의 카메라가 아래로 기운 각. 기본은 월드가 정한다 (classroom 0, 나머지 10)\n"
+                "  --seed N: 월드 (벽마다 굴곡 · 어긋남, 문이 달린 자리와 열린 각, 물건 모양) 와 센서 잡음이 같이 쓴다. 기본 42\n"
+                "  --wall-waviness MM: 벽 면의 굴곡 크기 (기준 평면에서 최대 ±MM). 기본 %.0f = 마감 벽의 평탄도 한계 (DIN 18202 표 3), 0 = 완전한 평면\n",
+                1000.0 * srf_simulator::WallWaviness::kFinishedWall);
     return 0;
   }
   const int port = args.get("--port", 9000);
+  const std::string body_name = args.get("--body", std::string("handheld"));
+  if (body_name != "handheld" && body_name != "turtlebot" && body_name != "turtlebot2" && body_name != "handheld2" && body_name != "handheld4" && body_name != "handheld_lidar") {
+    std::fprintf(stderr, "--body 는 handheld · turtlebot · turtlebot2 · handheld2 · handheld4 · handheld_lidar 중 하나다 (받은 것: %s)\n", body_name.c_str());
+    return 1;
+  }
+  const bool turtlebot = body_name == "turtlebot" || body_name == "turtlebot2";  // 터틀봇: 카메라가 0.3 m 높이 · 바퀴 odom 이 있다 (SLAM 은 여전히 점구름만)
   const std::string maps = args.get("--maps", std::string(RGBD_SLAM_MAPS_DIR));
   const auto seed = static_cast<std::uint32_t>(args.get("--seed", 42));
+  const double wall_waviness = args.get("--wall-waviness", 1000.0 * srf_simulator::WallWaviness::kFinishedWall) / 1000.0;  // m
+  if (!(wall_waviness >= 0.0 && wall_waviness <= 0.02)) {  // 미로 벽이 5 cm 두께라 앞뒤 면이 만나기 전까지
+    std::fprintf(stderr, "--wall-waviness 는 0 ~ 20 mm 다 (받은 것: %.1f)\n", 1000.0 * wall_waviness);
+    return 1;
+  }
   const bool noisy = !args.flag("--no-noise");
   const bool headless = args.flag("--headless");
+  const std::string phone_name = args.get("--phone", std::string("none"));
+  const std::string odometry = args.get("--odometry", std::string("icp"));
+  if ((odometry != "icp" && odometry != "rgb" && odometry != "rgb-imu") || (odometry != "icp" && body_name != "handheld") || (odometry == "rgb-imu" && phone_name == "none")) {
+    std::fprintf(stderr, "--odometry 는 icp · rgb · rgb-imu 중 하나다. rgb · rgb-imu 는 --body handheld 에서만, rgb-imu 는 --phone iphone|android 와 같이 쓴다\n");
+    return 1;
+  }
+  std::array<double, 3> phone_rpy{};  // rad
+  if (const std::string text = args.get("--phone-rpy", std::string("0,0,0")); (phone_name != "none" && phone_name != "iphone" && phone_name != "android") ||
+                                                                             std::sscanf(text.c_str(), "%lf,%lf,%lf", &phone_rpy[0], &phone_rpy[1], &phone_rpy[2]) != 3) {
+    std::fprintf(stderr, "--phone 은 none · iphone · android, --phone-rpy 는 도 셋 (예: 90,0,37) 이다\n");
+    return 1;
+  }
+  for (double& angle : phone_rpy) angle *= std::numbers::pi / 180.0;
   const double speed = args.get("--speed", 1.0);  // 배속 (창의 도구줄로도 바꾼다)
   const std::string walk_mode = args.get("--walk", std::string("loop"));
+  const std::string record_path = args.get("--record", std::string());
+  const double duration = args.get("--duration", 0.0);
+  const std::string config_path = args.get("--config", std::string());
+  const std::string world_name = args.get("--world", std::string("office"));
+  walk::WorldRoute route;
+  if (!walk::world_route(world_name, body_name == "turtlebot" || body_name == "turtlebot2", route)) {
+    std::fprintf(stderr, "--world 는 office · coworking · maze · classroom 중 하나다 (받은 것: %s)\n", world_name.c_str());
+    return 1;
+  }
   if (args.value("--screenshot")) qputenv("SRF_SIM_VIEW", "cpu");  // 창을 그림으로 저장할 때는 CPU 렌더러 (GPU 프레임버퍼는 grab 이 못 읽는다)
 
   std::unique_ptr<QApplication> application;
@@ -79,22 +218,50 @@ int main(int argc, char** argv) {
   options.network.name = options.name;
   options.network.host = "0.0.0.0";
   options.network.port = static_cast<std::uint16_t>(port);
+  options.network.token = net::token_argument(args);
   options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (recycling-ws 와 같다)
+  if (odometry == "rgb-imu") options.parameters["visual_odometry"] = {{"imu_gravity_removed", phone_name == "iphone"}, {"imu_time_offset", 0.010}};  // 가짜 폰의 값: 아이폰 앱은 중력을 빼고, 시각은 둘 다 10 ms 늦다
+  if (!config_path.empty() && record_path.empty()) {  // cartographer 파라미터 (--record 는 SLAM 을 안 띄운다): configs/cartographer.yaml (코드 값보다 세다)
+    const auto app_config = AppConfig::load(config_path);
+    if (const auto cartographer = app_config.config("cartographer")) options.parameters["cartographer_node"] = to_parameters(*cartographer);
+    // ICP odom 파라미터 — 몸 → 파일: handheld_lidar = icp_odometry_lidar (CT-ICP), RealSense 손 몸 = icp_odometry (지면 분리), turtlebot 은 바퀴 odom (ICP 없음)
+    const bool wheel_body = body_name == "turtlebot" || body_name == "turtlebot2";
+    if (!wheel_body)
+      if (const auto visual = app_config.config("visual_odometry"); visual && odometry != "icp")
+        for (const auto& [key, value] : to_parameters(*visual)) options.parameters["visual_odometry"][key] = value;
+    if (!wheel_body && odometry == "icp")
+      if (const auto icp = app_config.config(body_name == "handheld_lidar" ? "icp_odometry_lidar" : "icp_odometry")) options.parameters["icp_odometry"] = to_parameters(*icp);
+  }
+  if (args.flag("--allow-no-texture-points"))
+    for (const auto* camera : {"realsense", "camera_front", "camera_left", "camera_rear", "camera_right"}) options.parameters[camera]["pointcloud.allow_no_texture_points"] = true;
   App app(nullptr, options);
   Context& context = app.context();
 
-  srf_simulator::worlds::OfficeWorld world;
+  std::unique_ptr<srf_simulator::World> world_owner;
+  if (world_name == "coworking") world_owner = std::make_unique<srf_simulator::worlds::CoworkingWorld>(seed, wall_waviness);
+  else if (world_name == "maze") world_owner = std::make_unique<srf_simulator::worlds::MazeWorld>(10, seed, wall_waviness);  // 퍽 자리도 seed 로 고정
+  else if (world_name == "classroom") world_owner = std::make_unique<srf_simulator::worlds::ClassroomWorld>(seed, wall_waviness);
+  else world_owner = std::make_unique<srf_simulator::worlds::OfficeWorld>(seed, wall_waviness);
+  srf_simulator::World& world = *world_owner;
   // 지도 원점 = 출발 자리: 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비킨다
-  const RobotArgs robot_args{context, world, msgs::Pose2D{0.02, 0.02, 0.0}, noisy, args, kHoldHeight};
-  SimRobot bot = make_handheld(robot_args);
+  const RobotArgs robot_args{context, world, route.start, noisy, args, kHoldHeight, args.get("--tilt-deg", route.tilt_deg)};
+  SimRobot bot = body_name == "turtlebot"    ? make_turtlebot(robot_args)
+                 : body_name == "turtlebot2" ? make_turtlebot2(robot_args)
+                 : body_name == "handheld2"  ? make_handheld2(robot_args)
+                 : body_name == "handheld4"  ? make_handheld4(robot_args)
+                 : body_name == "handheld_lidar" ? make_handheld_lidar(robot_args)
+                                             : make_handheld(robot_args);
+  if (args.flag("--no-motion-compensation")) bot.engine.concatenate_fixed_frame = "";
   srf_simulator::SimulatorRobot* robot = bot.robot;
   if (bot.engine.robot_description.empty()) {
     std::fprintf(stderr, "URDF 를 읽지 못했다: %s\n", RGBD_SLAM_DESCRIPTION_DIR);
     return 1;
   }
   bot.engine.maps_directory = maps;
+  bot.engine.odometry = odometry;
+  bot.engine.camera_depth_period = 0.5 / 30.0;  // 실기 (rgbd_slam_real) 처럼 오는 장마다. 렌더가 밀리면 --speed 를 낮춘다 (밀린 장은 버린다)
   bot.engine.surface_voxel_size = kVoxel;
-  bot.engine.visual = !args.flag("--no-visual");
+  bot.engine.visual = !args.flag("--no-visual") && !bot.engine.lidar;  // 3D 라이다는 색이 없다
 
   // 사무실 빛: 천장 조명 아래 실내 (tests/simulator 와 같은 값) — 진실 화면 · 카메라가 같은 값을 쓴다
   srf_simulator::render::Lighting office_light;
@@ -109,28 +276,151 @@ int main(int argc, char** argv) {
   camera_options.noisy = noisy;
   camera_options.seed = seed;
   camera_options.lighting = office_light;
-  realsense_srf::sim::SimulatedRealSense camera(camera_options);
-  rgbd_slam::Engine engine(context, bot.engine, &camera);
+  if (noisy) camera_options.exposure = 0.03, camera_options.auto_exposure_target = 105.0;  // 실물 121005 · 130220: 실내 노출 약 30 ms · 밝기는 0.3 초쯤에 따라온다
+  camera_options.model.depth_width = 424, camera_options.model.depth_height = 240;  // 실기 손 몸 (rgbd_slam_real) 과 같게: 848×480 을 2 로 솎는다
+  // 구름을 만드는 화각 = 렌더하는 카메라의 화각 (640×360 기준 초점거리에서)
+  const auto fov_deg = [](double pixels, double focal) { return 2.0 * std::atan(pixels / 2.0 / focal) * 180.0 / std::numbers::pi; };
+  bot.engine.camera_color_hfov_deg = fov_deg(640.0, camera_options.model.color.fx);
+  bot.engine.camera_depth_hfov_deg = fov_deg(640.0, camera_options.model.depth.fx);
+  bot.engine.camera_depth_vfov_deg = fov_deg(360.0, camera_options.model.depth.fy);
+  // 카메라 여럿 (bot.engine.cameras): 카메라마다 자기 광학 프레임 · 일련번호, 몸의 카메라 마운트를 나눠 쓴다 (turtlebot2 는 번갈아, handheld2 는 같은 순간)
+  auto* body = static_cast<srf_simulator::robots::Drone*>(robot);
+  std::unique_ptr<SharedCameraMount> shared_mount;
+  if (!bot.engine.cameras.empty()) shared_mount = std::make_unique<SharedCameraMount>(*body, bot.engine.cameras.size(), body_name == "turtlebot2");
+  std::vector<std::unique_ptr<realsense_srf::sim::SimulatedRealSense>> cameras;
+  std::vector<realsense_srf::RealSenseCamera*> devices;
+  const std::size_t camera_count = bot.engine.lidar ? 0 : std::max<std::size_t>(1, bot.engine.cameras.size());  // 3D 라이다 몸은 RealSense 가 없다
+  for (std::size_t i = 0; i < camera_count; ++i) {
+    auto options = camera_options;
+    if (!bot.engine.cameras.empty()) {
+      options.color_link = options.depth_link = bot.engine.cameras[i] + "_color_optical_frame";
+      options.serial = "sim_" + bot.engine.cameras[i];  // diagnostics 에서 카메라를 가른다
+      options.seed = seed + static_cast<std::uint32_t>(i);
+    }
+    cameras.push_back(std::make_unique<realsense_srf::sim::SimulatedRealSense>(options));
+    devices.push_back(cameras.back().get());
+  }
+  realsense_srf::sim::SimulatedRealSense* camera = cameras.empty() ? nullptr : cameras[0].get();
+  // --record: SLAM 노드 없이 원재료만 담는다 (기록에 SLAM 의 tf 가 섞이지 않게). 엔진보다 먼저 켜야 tf_static · robot_description (latched) 도 담긴다
+  std::unique_ptr<srf::bag::Recorder> recorder;
+  if (!record_path.empty()) {
+    bot.engine.slam = false;
+    srf::bag::RecorderOptions record;
+    record.path = record_path;
+    record.compress = true;
+    record.topics = {srf_tf::TF_TOPIC_NAME, srf_tf::TF_STATIC_TOPIC_NAME, ROBOT_DESCRIPTION_TOPIC_NAME, "sim/truth", rgbd_slam::ENGINE_OPTIONS_TOPIC};
+    if (bot.engine.cameras.empty()) record.topics.insert(record.topics.end(), {bot.engine.camera_points_topic, bot.engine.camera_color_topic, "camera/color/camera_info"});  // 색 영상: visual_odometry 재생
+    for (const auto& c : bot.engine.cameras) record.topics.push_back(c + "/depth/color/points");
+    if (phone_name != "none") record.topics.insert(record.topics.end(), {"imu/data", "sim/phone"});
+    recorder = std::make_unique<srf::bag::Recorder>(record);
+    recorder->start(context);
+  }
+  rgbd_slam::Engine engine(context, bot.engine, devices);
+  if (recorder) {
+    auto recorded = bot.engine;
+    recorded.slam = true;  // 재생은 SLAM 을 띄운다
+    auto info = rgbd_slam::to_json(recorded);
+    info["body"] = body_name;
+    info["seed"] = static_cast<std::int64_t>(seed);
+    info["world"] = world_name;
+    info["wall_waviness_mm"] = 1000.0 * wall_waviness;
+    context.topics().publish(rgbd_slam::ENGINE_OPTIONS_TOPIC, msgs::String{info.dump()}, QOS_LATCHED);
+  }
 
   srf_simulator::SharedScene shared_scene;
-  shared_scene.holonomic = true;
+  shared_scene.holonomic = !turtlebot;
   shared_scene.view_distance = 14.0;
   shared_scene.lighting = office_light;
   Node ui(context, "sim_ui");  // 진실값 · 창의 조종을 낸다
 
+  srf_tf::StaticTransformBroadcaster phone_tf(ui);  // 실기에서는 rgbd_slam_phone_align 이 찾는 값 — 여기서는 안다
+  Phone phone;
+  if (phone_name != "none") {
+    srf_simulator::sensors::PhoneImuOptions mount;
+    mount.position = {0.0, 0.0, 0.08}, mount.rpy = phone_rpy, mount.seed = seed, mount.noisy = noisy;
+    using Address = std::map<std::string, ParamValue>;
+    if (phone_name == "iphone")
+      phone = make_phone<iphone_srf::sim::SimulatedSensorStream, iphone_srf::SensorStreamNode>(ui, iphone_srf::sim::SimulatedSensorStreamOptions{}, mount, "sensor_stream",
+                                                                                               [](const auto& device) { return Address{{"usbmuxd_socket", device.usbmuxd_socket()}}; });
+    else
+      phone = make_phone<android_srf::sim::SimulatedSensorServer, android_srf::SensorServerNode>(ui, android_srf::sim::SimulatedSensorServerOptions{}, mount, "sensor_server",
+                                                                                                 [](const auto& device) { return Address{{"port", device.port()}}; });
+    msgs::TransformStamped mounted;
+    mounted.header.frame_id = "base_link", mounted.child_frame_id = "imu_link";
+    mounted.transform.translation = {mount.position[0], mount.position[1], mount.position[2]};
+    mounted.transform.rotation = math::from_rpy(phone_rpy[0], phone_rpy[1], phone_rpy[2]);
+    phone_tf.send_transform(mounted);
+  }
+
   // 걷는 사람: 시뮬레이션 걸음마다 진실 자리로 다음 명령을 낸다 (--walk off 면 안 걷는다 — 키보드 · Viz 텔레옵)
   const bool walking = walk_mode != "off";
-  walk::Walker walker(walk::office_route(), args.get("--speed-walk", 0.6), walk_mode != "once", args.get("--walk-delay", 5.0));
-  auto* body = static_cast<srf_simulator::robots::Drone*>(robot);
+  // 터틀봇은 같은 길을 굴러간다 (흔들림 없이, 터틀봇 속도)
+  walk::Walker walker(route.route, args.get("--speed-walk", turtlebot ? 0.22 : route.speed), walk_mode != "once", args.get("--walk-delay", 5.0) + (turtlebot ? 0.0 : wave_seconds(args.get("--wave", 0))),
+                      turtlebot ? walk::Sway{0.0, 0.0, 0.0, 0.0, 0.0} : walk::Sway{}, route.reach);
+  struct { double x = 0, y = 0, t = 0; bool warned = false, finished = false; } progress;  // 걷기가 막혔나 (20 s 동안 10 cm 도 못 갔다) · 한 바퀴 끝
+  srf_tf::TransformBroadcaster odom_tf(ui);
+  // 바퀴 + IMU EKF odom (터틀봇, 실기 robot_localization 꼴): 거리는 바퀴 (+2 % 지름 오차 · 걸음마다 잡음), 방향은 자이로 (배율 +0.5 % · 바이어스 0.1°/s · 잡음)
+  struct { double x = 0, y = 0, yaw = 0, tx = 0, ty = 0, tyaw = 0; bool started = false; } odom;
+  std::mt19937 odom_rng(seed);
+  std::normal_distribution<double> odom_noise(0.0, 1.0);
   srf_simulator::Simulator simulator(context, world, *robot);
-  simulator.add_plugin(camera);
+  if (!shared_mount) {
+    if (camera != nullptr) simulator.add_plugin(*camera);
+  } else {
+    const auto* scene = dynamic_cast<const srf_simulator::render::SceneSource*>(&world);
+    for (std::size_t i = 0; i < cameras.size(); ++i) cameras[i]->attach(shared_mount->slot(i), scene, &world);
+  }
+  if (phone.device) simulator.add_plugin(*phone.device);
+  for (auto& sensor : bot.sensors) simulator.add_plugin(*sensor);  // 3D 라이다 (handheld_lidar): 걸음마다 자세를 받아 장마다 구름을 낸다
   int step = 0;
   simulator.runner().add_listener([&](srf_simulator::World& current) {  // 100 Hz 걸음
-    if (walking) body->set_command(walker.step(robot->pose.x, robot->pose.y, robot->pose.theta, current.time()));
+    if (walking) {
+      const auto command = walker.step(robot->pose.x, robot->pose.y, robot->pose.theta, current.time());
+      body->set_command(command);
+      const double now = current.time();
+      if (walker.spinning() || std::hypot(robot->pose.x - progress.x, robot->pose.y - progress.y) > 0.1) progress.x = robot->pose.x, progress.y = robot->pose.y, progress.t = now;
+      if (!walker.done() && now > args.get("--walk-delay", 5.0) + wave_seconds(args.get("--wave", 0)) + 1.0 && now - progress.t > 20.0 && !progress.warned) {
+        progress.warned = true;
+        std::printf("[rgbd_slam_sim] 걷기가 막혔다? t=%.1f 웨이포인트 %zu 앞 (%.2f, %.2f) 에서 20 s 동안 못 갔다\n", now, walker.target(), robot->pose.x, robot->pose.y);
+        std::fflush(stdout);
+      }
+      if ((walker.done() || walker.laps() > 0) && !progress.finished) {
+        progress.finished = true;
+        std::printf("[rgbd_slam_sim] 한 바퀴 끝 t=%.1f (%.2f, %.2f)\n", now, robot->pose.x, robot->pose.y);
+        std::fflush(stdout);
+      }
+    }
+    if (turtlebot && step % 2 == 0) {  // 바퀴 odom 50 Hz: odom → base_footprint
+      const double tx = robot->pose.x, ty = robot->pose.y, tyaw = robot->pose.theta;
+      if (odom.started) {
+        const double c = std::cos(odom.tyaw), s = std::sin(odom.tyaw);
+        const double forward = c * (tx - odom.tx) + s * (ty - odom.ty);  // 몸 앞으로 간 거리
+        const double turn = std::remainder(tyaw - odom.tyaw, 2.0 * 3.14159265358979323846);
+        const double ds = noisy ? forward * 1.02 + 0.002 * std::abs(forward) / 0.01 * 0.1 * odom_noise(odom_rng) : forward;
+        const double dt = 0.02, gyro_bias = 0.1 * 3.14159265358979323846 / 180.0;  // 50 Hz
+        const double dth = noisy ? turn * 1.005 + gyro_bias * dt + 0.0002 * odom_noise(odom_rng) : turn;
+        odom.x += ds * std::cos(odom.yaw + 0.5 * dth), odom.y += ds * std::sin(odom.yaw + 0.5 * dth), odom.yaw += dth;
+      }
+      odom.tx = tx, odom.ty = ty, odom.tyaw = tyaw, odom.started = true;
+      msgs::TransformStamped t;
+      t.header.frame_id = "odom", t.header.stamp = ui.now(), t.child_frame_id = "base_footprint";
+      t.transform.translation = {odom.x, odom.y, 0.0};
+      t.transform.rotation = {0.0, 0.0, std::sin(0.5 * odom.yaw), std::cos(0.5 * odom.yaw)};
+      odom_tf.send_transform(t);
+    }
+    if (duration > 0.0 && ui.now() >= duration) {  // --duration: 한 번만 끝내기를 부른다 (아래 정리 길로 — 기록 파일이 닫힌다)
+      static bool stopping = false;
+      if (!stopping) {
+        stopping = true;
+        if (headless) kill(getpid(), SIGTERM);
+        else QMetaObject::invokeMethod(application.get(), [] { QApplication::quit(); }, Qt::QueuedConnection);
+      }
+    }
     if (++step % 10 == 0) {  // 진실값 10 Hz
-      char text[200];
-      std::snprintf(text, sizeof(text), R"({"robot":{"x":%.4f,"y":%.4f,"z":%.4f,"yaw":%.5f},"walk":{"target":%zu,"laps":%d}})", robot->pose.x, robot->pose.y, robot->z, robot->pose.theta,
-                    walker.target(), walker.laps());
+      const auto truth = body->base_pose();  // 카메라가 달린 몸의 자세 (손 흔들림까지)
+      char text[400];
+      std::snprintf(text, sizeof(text), R"({"t":%.4f,"robot":{"x":%.4f,"y":%.4f,"z":%.4f,"yaw":%.5f,"roll":%.5f,"pitch":%.5f},"walk":{"target":%zu,"laps":%d,"spin":%s}})", ui.now(), truth.x, truth.y,
+                    body->base_height(), truth.theta, body->base_tilt()[0], body->base_tilt()[1], walker.target(), walker.laps(), walker.spinning() ? "true" : "false");  // t: 시뮬레이션 시각 (merge_check 가 구름 시각의 진실 자세를 보간한다)
       ui.publish("sim/truth", msgs::String{text});
     }
     const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -149,11 +439,12 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "[rgbd_slam_sim] engine 시작 실패\n");
     return 1;
   }
-  std::printf("[rgbd_slam_sim] 월드 office (3D 지도 칸 %.0f cm) · 걷기 %s\n", kVoxel * 100, walking ? walk_mode.c_str() : "off");
-  std::printf("[rgbd_slam_sim] 손에 든 RealSense (높이 %.1f m) · peer 0.0.0.0:%d · 지도 폴더 %s\n", kHoldHeight, port, maps.c_str());
-  std::printf("[rgbd_slam_sim] cartographer: points 만 (높이 %.2f ~ %.2f m 가 2D 지도로) · 시각 오도메트리 %s · odom 은 고정 (움직임을 모른다)\n", bot.engine.points_min_height,
+  std::printf("[rgbd_slam_sim] 월드 %s (seed %u · 벽 굴곡 ±%.1f mm · 3D 지도 칸 %.0f cm) · 걷기 %s\n", world_name.c_str(), seed, 1000.0 * wall_waviness, kVoxel * 100, walking ? walk_mode.c_str() : "off");
+  std::printf("[rgbd_slam_sim] %s (손 높이 %.1f m) · peer 0.0.0.0:%d · 지도 폴더 %s\n", bot.camera_title.c_str(), kHoldHeight, port, maps.c_str());
+  if (odometry != "icp") std::printf("[rgbd_slam_sim] odom: %s — 깊이 · 지도 없이 odom 과 특징점 지도 (map_surface) 만\n", odometry == "rgb" ? "색 영상만 (크기 모름)" : "색 영상 + 폰 IMU");
+  else std::printf("[rgbd_slam_sim] cartographer: points 만 (높이 %.2f ~ %.2f m 가 2D 지도로) · 시각 오도메트리 %s · odom 은 고정 (움직임을 모른다)\n", bot.engine.points_min_height,
               bot.engine.points_max_height, bot.engine.visual ? "켬" : "끔");
-  std::printf("[rgbd_slam_sim] noise: camera[%s]\n", camera.noise_summary().c_str());
+  std::printf("[rgbd_slam_sim] noise: camera[%s]\n", camera != nullptr ? camera->noise_summary().c_str() : "없음");
   std::fflush(stdout);
 
   if (headless) {
@@ -164,8 +455,11 @@ int main(int argc, char** argv) {
     window.setWindowTitle("rgbd-slam simulator — office");
     window.setAttribute(Qt::WA_ShowWithoutActivating);  // 켜질 때 포커스를 가져가지 않는다 (터미널에 치던 키가 창으로 가지 않게)
     window.set_simulation(&simulator.host());
-    realsense_srf::sim::RealSenseSimUiPlugin camera_tab(&camera);
-    window.add_plugin(camera_tab);
+    std::vector<std::unique_ptr<realsense_srf::sim::RealSenseSimUiPlugin>> camera_tabs;
+    for (auto& c : cameras) {
+      camera_tabs.push_back(std::make_unique<realsense_srf::sim::RealSenseSimUiPlugin>(c.get()));
+      window.add_plugin(*camera_tabs.back());
+    }
     window.resize(1500, 900);
     window.show();
     if (const auto path = args.value("--screenshot")) {  // 4 초 뒤 창을 그림으로 저장하고 끝낸다 (확인용)
@@ -178,6 +472,12 @@ int main(int argc, char** argv) {
   }
   engine.stop();  // 카메라도 멈춘다
   simulator.stop();
+  if (recorder) {
+    recorder->shutdown();
+    const auto s = recorder->stats();
+    std::printf("[rgbd_slam_sim] 기록 %s: 메시지 %llu · 버림 %llu · 코덱 없음 %llu · %.1f MB\n", record_path.c_str(), static_cast<unsigned long long>(s.recorded),
+                static_cast<unsigned long long>(s.dropped), static_cast<unsigned long long>(s.unsupported), static_cast<double>(s.bytes) / 1e6);
+  }
   app.shutdown();
   return 0;
 }

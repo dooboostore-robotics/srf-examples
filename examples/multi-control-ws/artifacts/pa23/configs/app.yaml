@@ -1,0 +1,7 @@
+# pa23 App 설정 — 설정 파일 목록 (로봇의 run.sh 가 엔진에 --config 로 넘기고, 엔진 run.cpp 가 AppConfig::load 로 읽는다. 경로는 이 파일 기준)
+configs:
+  realsense: realsense.yaml
+# package:// 메시 (cartographer 의 자기 몸 거르기). 로봇의 배치 (deploy-pi.sh: ~/multi-control-ws/engine/description) 기준
+#   shortcut: 순정 부품 (turtlebot3 · open_manipulator_x) 메시는 로봇에 안 보낸다 — 그 링크는 자기 몸 거르기에서 빠진다, 필요하면 deploy-pi.sh 가 srf-simulator 의 메시도 보낸다
+packages:
+  srf_recycling_ws_description: ../../../engine/description/srf_recycling_ws_description

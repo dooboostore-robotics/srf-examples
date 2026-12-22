@@ -1,0 +1,15 @@
+# multi-control 로봇 공통 RealSense D435 값 — 로봇마다 artifacts/<로봇>/configs/realsense.yaml 이 extends 로 받아 다른 값 (시리얼) 만 덮는다
+#   엔진 (recycling-ws run.cpp) 이 --config 로 받은 app.yaml 의 configs.realsense 로 읽는다 — 명령줄 --camera-* · 환경 변수가 있으면 그것이 이긴다
+#   deploy-pi.sh 가 로봇의 ~/multi-control-ws/configs/ 로 보낸다 (artifacts/<로봇>/configs/ 에서 ../../../configs 로 같은 자리)
+# 스트림 해상도 그대로 발행 (decimation 1). D435 depth 는 320x180 모드가 없어 가장 작은 424x240 — color 도 같게
+width: 424
+height: 240
+color_width: 424
+color_height: 240
+# 스트림 fps 는 D435 가 내는 값 (6/15/30) 이라 30 으로 받고, 발행은 10 Hz 로 자른다 (rate · depth_rate)
+fps: 30
+rate: 10
+depth_rate: 10
+color_decimation: 1
+depth_decimation: 1
+jpeg_quality: 70

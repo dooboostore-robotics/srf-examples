@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<!-- 손에 든 3D 라이다 (Livox Mid-360 꼴, 360° × -7° ~ 52°): base_link = 손 (바닥에서 1.3 m — base_footprint → base_link 는 엔진이 고정 TF 로 낸다).
+     라이다는 손 위 0.12 m (바닥에서 1.42 m) 에 앞으로 30° 숙였다 — 손잡이 위 Mid-360 스캐너들처럼 앞쪽 바닥 (-37°) 부터 뒤쪽 위 (82°) 까지 본다.
+     프레임 livox_frame (livox_ros_driver2 와 같은 이름, x 앞 · y 왼쪽 · z 위). 카메라 · IMU · 바퀴가 없다: odom 은 이 구름의 ICP. -->
+<robot name="rgbd_handheld_lidar">
+  <material name="dark"><color rgba="0.20 0.22 0.26 1.0"/></material>
+  <material name="grey"><color rgba="0.55 0.57 0.60 1.0"/></material>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.12 0.07 0.05"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.16" length="0.06"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="livox_joint" type="fixed">
+    <origin xyz="0.0 0 0.12" rpy="0 0.5236 0"/>
+    <parent link="base_link"/>
+    <child link="livox_frame"/>
+  </joint>
+  <link name="livox_frame">
+    <visual><geometry><cylinder radius="0.033" length="0.06"/></geometry><material name="grey"/></visual>
+  </link>
+</robot>

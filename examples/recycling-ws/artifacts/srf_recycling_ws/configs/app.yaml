@@ -1,0 +1,6 @@
+# 로봇 App (srf_recycling_ws_real) 설정 — 로봇의 run.sh (tools/cross/deploy-pi.sh 가 놓는다) 가 --config 로 넘긴다 (몰래 찾지 않는다)
+#   deploy-pi.sh 가 이 configs/ 를 로봇의 artifacts/<App 이름>/configs/ 로 보낸다. 상대 경로는 이 파일 기준 — 로봇 (~/…/engine/description) 과 이 저장소 배치가 같다
+# package:// 메시 (cartographer 의 자기 몸 거르기)
+#   shortcut: 순정 부품 (turtlebot3 · open_manipulator_x) 메시는 로봇에 안 보낸다 — 그 링크는 자기 몸 거르기에서 빠진다, 필요하면 deploy-pi.sh 가 srf-simulator 의 메시도 보낸다
+packages:
+  srf_recycling_ws_description: ../../../engine/description/srf_recycling_ws_description

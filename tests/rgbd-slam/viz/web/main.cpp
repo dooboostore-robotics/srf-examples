@@ -1,11 +1,17 @@
 // rgbd-slam ws 의 웹 Viz: 지도 · TF · SLAM 패널 (지도 저장 · 모드) · 텔레옵 + 3D 지도 (map_surface) · 카메라 (컬러 영상 · 포인트 클라우드).
 //   map_surface 는 3D 탭에 색 점으로 그린다 (srf-map 의 Map 플러그인 — map_surface.js)
 #include <cstdio>
+#include <exception>
+#include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
+#include "android_srf_web_plugin.hpp"
+#include "iphone_srf_web_plugin.hpp"
 #include "realsense_srf_web_plugin.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/net/net_protocol.hpp"
 #include "srf_engine/qos.hpp"
@@ -17,7 +23,40 @@
 #include "srf_viz/web/viz_web_cli.hpp"
 #include "srf_viz/web/viz_web_plugins.hpp"
 
+namespace {
+// 테스트 패널 (www/plugins/handheld.js): 실기 (rgbd_slam_real) 의 시작 · 끝 서비스를 부른다. 시뮬레이터에는 그 서비스가 없다 — --handheld 일 때만 붙인다
+class HandheldWebPlugin final : public srf_viz::web::VizWebPlugin {
+ public:
+  HandheldWebPlugin() : VizWebPlugin({"handheld", "SLAM Test", "/plugins/handheld.js"}) {}
+  void configure(srf_viz::web::VizWebHost& host) override {
+    host.add_topic({"handheld/session", srf_engine::net::Kind::String, srf_engine::QOS_LATCHED});
+    host.add_topic({"handheld/rates", srf_engine::net::Kind::String, srf_engine::QOS_DEFAULT});
+    host.add_topic({"handheld/phone_align", srf_engine::net::Kind::String, srf_engine::QOS_LATCHED});
+    for (const std::string service : {"handheld/start", "handheld/stop"})
+      host.rpc().add(service, [&context = host.context(), service](const srf_engine::Json&, const srf_viz::web::WebRpc::Notify&) {
+        auto out = srf_engine::Json::object();
+        try {
+          const auto reply = context.services().call<srf_engine::msgs::TriggerRequest, srf_engine::msgs::TriggerResponse>(service, srf_engine::msgs::TriggerRequest{});
+          out["ok"] = reply.success;
+        } catch (const std::exception& error) {
+          out["error"] = error.what();
+        }
+        return out;
+      });
+  }
+};
+}  // namespace
+
 int main(int argc, char** argv) {
+  // --handheld: 실기 손 카메라의 시작 · 끝 패널. 나머지 인자는 srf-viz 가 읽는다
+  bool handheld = false;
+  std::vector<char*> rest;
+  for (int i = 0; i < argc; ++i) {
+    if (std::string(argv[i]) == "--handheld") handheld = true;
+    else rest.push_back(argv[i]);
+  }
+  argc = static_cast<int>(rest.size());
+  argv = rest.data();
   srf_viz::web::VizWebOptions options;
   options.overlay_root = RGBD_SLAM_VIZ_WEB_ROOT;
   bool help = false;
@@ -29,18 +68,27 @@ int main(int argc, char** argv) {
   if (help) return 0;
 
   srf_viz::web::VizWebPluginRegistry registry;
+  if (handheld) registry.add("handheld", [] { return std::make_unique<HandheldWebPlugin>(); });
+  iphone_srf::viz::register_web_plugin(registry);  // 카메라에 묶은 폰 (rgbd_slam_real --phone · 시뮬레이터 --phone iphone|android)
+  android_srf::viz::register_web_plugin(registry);
   srf_map::viz::register_web_plugins(registry, {"map"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_nav::viz::register_web_plugins(registry, {"slam"});  // SLAM 패널: 모드 (mapping · localization) · 지도 저장 · 불러오기
-  srf_viz::web::register_web_plugins(registry, {"teleop_drone", "diagnostics"});
+  srf_nav::viz::register_web_plugins(registry, {"slam"});  // SLAM 패널: 모드 (mapping · localization) · 지도 저장 · 불러오기  srf_viz::web::register_web_plugins(registry, {"teleop_drone", "diagnostics"});
   realsense_srf::viz::register_web_plugin(registry);  // Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 
   srf_engine::net::PeerNetworkOptions network;
+  network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다
   network.name = "rgbd_slam_viz_web";
-  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port);
-  network.token = options.token;
-  srf_engine::App app(nullptr, network);
+  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.token);
+  srf_engine::Context::Options app_options;
+  app_options.network = std::move(network);
+  if (!options.config.empty()) {
+    const auto config = srf_engine::AppConfig::load(options.config);
+    app_options.packages = config.packages();     // --config: URDF 메시 (/package/…)
+    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
+  }
+  srf_engine::App app(nullptr, app_options);
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());
   if (!web.initialize(error)) {
     std::fprintf(stderr, "[viz-web] %s\n", error.c_str());

@@ -11,4 +11,4 @@ build="${BUILD_DIR:-$here/build}"
 args=()
 for robot in ${ROBOTS:-}; do args+=(--robot "$robot"); done
 [[ ${#args[@]} -eq 0 && " $* " != *" --robot "* ]] && args+=(--robot 127.0.0.1:9000)
-exec "$build/multi_control_viz_qt" ${args[@]+"${args[@]}"} "$@"
+exec "$build/multi_control_viz_qt" --config "$here/artifacts/viz/configs/app.yaml" ${args[@]+"${args[@]}"} "$@"

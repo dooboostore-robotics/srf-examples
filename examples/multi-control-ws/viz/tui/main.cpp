@@ -4,12 +4,15 @@
 #include <memory>
 
 #include "features/default_tui_plugins.hpp"
+#include "tui/android_plugin.hpp"
 #include "tui/frames_plugin.hpp"
+#include "tui/iphone_plugin.hpp"
 #include "tui/lds03_plugin.hpp"
 #include "tui/markers_plugin.hpp"
 #include "tui/navigation_plugin.hpp"
 #include "tui/odometry_plugin.hpp"
 #include "tui/opencr_plugin.hpp"
+#include "tui/picam_plugin.hpp"
 #include "tui/realsense_plugin.hpp"
 #include "tui/resources_plugin.hpp"
 #include "tui/slam_plugin.hpp"
@@ -37,6 +40,9 @@ int main(int argc, char** argv) {
   registry.add("opencr", [] { return std::make_unique<opencr_srf::viz::OpenCrTuiPlugin>(); });
   registry.add("lds03", [] { return std::make_unique<lds03_srf::viz::Lds03TuiPlugin>(); });
   registry.add("realsense", [] { return std::make_unique<realsense_srf::viz::RealSenseTuiPlugin>(); });
+  registry.add("iphone", [] { return std::make_unique<iphone_srf::viz::IphoneTuiPlugin>(); });
+  registry.add("android", [] { return std::make_unique<android_srf::viz::AndroidTuiPlugin>(); });
+  registry.add("picam", [] { return std::make_unique<picam_srf::viz::PicamTuiPlugin>(); });
   if (parsed.options.plugins.empty()) {  // 이 ws 엔 드론도 있다 — 기본 목록에 드론 조종 (u) 을 더한다
     parsed.options.plugins = registry.default_ids();
     parsed.options.plugins.push_back("teleop_drone");

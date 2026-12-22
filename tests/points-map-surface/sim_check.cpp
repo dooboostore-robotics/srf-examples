@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
   if (args.flag("--drift")) {
     using namespace msgs::rcl_interfaces;
     SetParametersRequest request;
-    for (const auto& [flag, name] : {std::pair{"--tw", "translation_delta_cost_weight"}, std::pair{"--rw", "rotation_delta_cost_weight"}}) {
+    for (const auto& [flag, name] : {std::pair{"--tw", "matcher.translation_delta_cost_weight"}, std::pair{"--rw", "matcher.rotation_delta_cost_weight"}}) {
       if (!args.value(flag)) continue;
       msgs::rcl_interfaces::Parameter parameter;
       parameter.name = name;

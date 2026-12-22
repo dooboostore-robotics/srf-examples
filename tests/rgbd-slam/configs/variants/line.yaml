@@ -1,0 +1,4 @@
+# 변형: 점 → 선 refiner
+extends: ../cartographer.yaml
+refiner:
+  plugins: [srf_cartographer::PointToLineRefiner]

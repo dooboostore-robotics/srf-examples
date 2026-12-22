@@ -1,8 +1,11 @@
 # 실행 중 생기는 것: 로봇 App 마다 artifacts/<로봇 이름>/ (SLAM 으로 저장한 지도 …) · artifacts/logs
 artifacts/*/*
-# 로봇마다 설정 (configs/ — 예: realsense/config.yaml) 은 이 PC 가 원본이다 (deploy-pi.sh 가 로봇으로 보낸다)
+# 로봇마다 설정 (configs/app.yaml = 설정 파일 목록, configs/realsense.yaml — 공통값 ../configs/realsense.yaml 을 extends) 은 이 PC 가 원본이다 (deploy-pi.sh 가 로봇으로 보낸다)
 !artifacts/*/configs/
 # viz 중앙 서버 (App 이름 viz) 가 배포하는 원본 (공유 지도 · 그래프 · 미션) 은 남긴다. 미션 기록은 뺀다
 !artifacts/viz/*
 artifacts/viz/runs/
 firmware/*/build/
+
+# 토큰 파일 (openssl rand -hex 32, 권한 600)
+secrets/

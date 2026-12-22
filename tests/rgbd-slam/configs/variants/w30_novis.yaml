@@ -1,0 +1,6 @@
+# 변형: 매칭 점 600 · 예상 자리 비용 30 · 시각 오도메트리 끔
+extends: pts600.yaml
+matcher:
+  translation_delta_cost_weight: 30.0
+  rotation_delta_cost_weight: 30.0
+visual_topic: ""

@@ -1,0 +1,4 @@
+# ICP 변형: lego + 잡음을 뺀 풀이 다시 맞추기 + 색 (Colored ICP) — 카메라 1 대가 맨벽 · 복도에서 튀지 않게. color_noise 를 아는 빌드가 있어야 한다
+extends: icp_lego.yaml
+solution_remapping: true
+color_noise: 0.03  # 밝기 (0 – 1) 의 σ

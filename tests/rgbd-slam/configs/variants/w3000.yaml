@@ -1,0 +1,5 @@
+# 변형: 매칭 점 600 · 예상 자리 비용 3000 (장마다 매칭은 거의 끄고 loop 만 고친다 — RTAB-Map 방식) · 시각 오도메트리 켬
+extends: pts600.yaml
+matcher:
+  translation_delta_cost_weight: 3000.0
+  rotation_delta_cost_weight: 3000.0

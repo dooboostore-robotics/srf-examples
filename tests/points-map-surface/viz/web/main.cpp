@@ -9,6 +9,7 @@
 #include "opencr_srf_web_plugin.hpp"
 #include "realsense_srf_web_plugin.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/net/net_protocol.hpp"
 #include "srf_engine/qos.hpp"
@@ -44,17 +45,23 @@ int main(int argc, char** argv) {
   srf_map::viz::register_web_plugins(registry, {"map"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시
-  srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
+  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시  srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);  // 하드웨어 드라이버 패널 (recycling-ws 와 같다)
   lds03_srf::viz::register_web_plugin(registry);
   realsense_srf::viz::register_web_plugin(registry);  // Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 
   srf_engine::net::PeerNetworkOptions network;
+  network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다
   network.name = "points_map_surface_viz_web";
-  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port);
-  network.token = options.token;
-  srf_engine::App app(nullptr, network);
+  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.token);
+  srf_engine::Context::Options app_options;
+  app_options.network = std::move(network);
+  if (!options.config.empty()) {
+    const auto config = srf_engine::AppConfig::load(options.config);
+    app_options.packages = config.packages();     // --config: URDF 메시 (/package/…)
+    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
+  }
+  srf_engine::App app(nullptr, app_options);
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());
   if (!web.initialize(error)) {
     std::fprintf(stderr, "[viz-web] %s\n", error.c_str());

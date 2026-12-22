@@ -12,8 +12,6 @@ else
   SRF_DEFAULT_WS_BUILD_DIR="${SRF_DEFAULT_WS_BUILD_DIR:-$SRF_DEFAULT_WS_DIR/build}"
 fi
 export SRF_DEFAULT_WS_ROOT SRF_DEFAULT_WS_DIR SRF_BUILD_DIR SRF_DEFAULT_WS_BUILD_DIR
-# Qt viewer 가 URDF 의 package:// 메시를 찾는 곳 (srf-viz 의 SRF_MESH_PATH, ':' 로 여러 개)
-export SRF_MESH_PATH="${SRF_MESH_PATH:-$SRF_DEFAULT_WS_DIR/engine/description:$SRF_DEFAULT_WS_DIR/simulator/robot}"
 
 # Wait until a local TCP port accepts connections. macOS bash 3.2 has no /dev/tcp.
 wait_tcp() {

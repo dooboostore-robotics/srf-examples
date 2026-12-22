@@ -3,7 +3,9 @@
 #   ./build.sh              전부
 #   ./build.sh simulator    rgbd_slam_simulator (Qt)
 #   ./build.sh viz-web      rgbd_slam_viz_web
-#   ./build.sh tests        rgbd_slam (ctest) + rgbd_slam_walk_check
+#   ./build.sh real         rgbd_slam_real + rgbd_slam_phone_align (실기 D435 — librealsense2 가 있어야 한다. LIBREALSENSE_ROOT=<설치 폴더> 로 자리를 준다)
+#   ./build.sh tests        rgbd_slam (ctest) + rgbd_slam_walk_check + rgbd_slam_merge_check
+#   ./build.sh replay       rgbd_slam_replay (재생 벤치 — bench.sh) + rgbd_slam_visual_replay (색 영상만의 odom — visual-real.sh)
 #   JOBS=N  빌드 병렬 수 (기본 nproc)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,10 +13,12 @@ build="$here/../build"
 case "${1:-all}" in
   simulator) targets="rgbd_slam_simulator" ;;
   viz-web) targets="rgbd_slam_viz_web" ;;
-  tests) targets="rgbd_slam rgbd_slam_walk_check" ;;
-  all) targets="rgbd_slam_simulator rgbd_slam_viz_web rgbd_slam rgbd_slam_walk_check" ;;
-  *) echo "usage: ./build.sh [simulator|viz-web|tests|all]" >&2; exit 2 ;;
+  real) targets="rgbd_slam_real rgbd_slam_phone_align" ;;
+  tests) targets="rgbd_slam rgbd_slam_walk_check rgbd_slam_merge_check" ;;
+  replay) targets="rgbd_slam_replay rgbd_slam_visual_replay" ;;
+  all) targets="rgbd_slam_simulator rgbd_slam_viz_web rgbd_slam rgbd_slam_walk_check rgbd_slam_merge_check rgbd_slam_replay rgbd_slam_visual_replay rgbd_slam_phone_align" ;;
+  *) echo "usage: ./build.sh [simulator|viz-web|real|tests|replay|all]" >&2; exit 2 ;;
 esac
-cmake -S "$here/.." -B "$build" -DCMAKE_BUILD_TYPE=Release > /dev/null
+cmake -S "$here/.." -B "$build" -DCMAKE_BUILD_TYPE=Release ${LIBREALSENSE_ROOT:+-DREALSENSE_SRF_LIBREALSENSE_ROOT="$LIBREALSENSE_ROOT"} > /dev/null
 # shellcheck disable=SC2086
 cmake --build "$build" -j"${JOBS:-$(nproc)}" --target $targets

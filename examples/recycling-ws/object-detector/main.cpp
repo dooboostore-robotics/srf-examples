@@ -37,6 +37,7 @@
 #include "scene_view_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_engine/util/env.hpp"
 #include "srf_simulator/scene/gpu_scene_view.hpp"
@@ -56,13 +57,14 @@ void request_stop(int) { g_stop.store(true); }
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
-    std::cout << "usage: srf_recycling_ws_object_detector [--robot HOST:PORT] [--token TOKEN] [--sim] [--detect-url URL] [--port 9001]\n"
+    std::cout << "usage: srf_recycling_ws_object_detector [--robot HOST:PORT] [--token TOKEN] [--sim] [--detect-url URL] [--port 9001] [--config APP_YAML]\n"
                  "  물체 검출 (object_detector — YOLO 종류 · shape_* 마커) 과 3D 재구성 (srf-point-cloud-reconstruction) 을 로봇 밖 PC 에서 한다\n"
                  "  --robot      로봇 (기본: SRF_ROBOT, 없으면 127.0.0.1:9000)\n"
                  "  --sim        로봇이 시뮬레이터다: 거르기 · 그리퍼 마스크를 sim_ 파일로, 검출을 실기에 맞춰 늦추고 버린다\n"
                  "               (SRF_SIM_DETECT_LATENCY 0.55 s · SRF_SIM_DETECT_DROP 0.30 · SRF_SIM_DETECT_FLIP 0.08)\n"
                  "  --detect-url 검출기 서버 (기본: SRF_RECYCLING_WS_DETECT_URL, 없으면 http://127.0.0.1:8768/detect)\n"
                  "  --port       이 프로그램도 다른 프로그램을 받는다 (기본 0 = 안 받음 — 로봇에만 붙는다)\n"
+                 "  --config     App 설정 (app.yaml) — packages: 재구성의 자기 몸 거르기 package:// 메시. 없으면 메시를 못 찾는다\n"
                  "  --headless   창 없이 (오래 도는 시험 · QT_QPA_PLATFORM=offscreen) — 상태 줄을 10 s 마다 표준 출력에\n";
     return 0;
   }
@@ -72,6 +74,7 @@ int main(int argc, char** argv) {
   const bool headless = args.flag("--headless");
   const std::string detect_url = args.get("--detect-url", srf_engine::env::get("SRF_RECYCLING_WS_DETECT_URL", "http://127.0.0.1:8768/detect"));
   const int port = args.get("--port", 0);
+  const std::string config = args.get("--config", std::string());
   for (const auto& list : {args.unknown(), args.positional()}) {
     if (!list.empty()) {
       std::cerr << "알 수 없는 인자: " << list.front() << " (--help)\n";
@@ -91,6 +94,9 @@ int main(int argc, char** argv) {
     network.host = "0.0.0.0";
     network.port = static_cast<std::uint16_t>(port);
   }
+  srf_engine::Context::Options options;
+  options.network = std::move(network);
+  if (!config.empty()) options.packages = srf_engine::AppConfig::load(config).packages();  // package:// 메시 (재구성의 자기 몸 거르기)
   // 물체 검출기: 엔진에 있던 것 그대로 (사용자 2026-12-15 — 로봇에서 PC 로). 로봇의 가공 깊이 (depth_processor) 를 받는다
   srf_recycling_ws::ObjectDetectorNode::Options detector;
   detector.detect_url = detect_url;
@@ -116,11 +122,10 @@ int main(int argc, char** argv) {
   srf_engine::App app(
       [&node_ptr, &reconstruction_ptr, &detector_ptr, &detector, sim, cloud_topic](srf_engine::Context& context) {
         std::vector<std::unique_ptr<srf_engine::Node>> nodes;
-        // 자기 몸 거르기: robot_description 의 package:// 메시를 이 PC 의 description 폴더에서 찾는다 (<description>/<패키지>/…)
+        // 자기 몸 거르기: robot_description 의 package:// 메시는 --config 의 packages (context.packages()) 로 찾는다
         auto reconstruction = std::make_unique<srf_point_cloud_reconstruction::PointCloudReconstructionNode>(
             context, "point_cloud_reconstruction",
             std::map<std::string, srf_engine::ParamValue>{
-                {"package_path", std::filesystem::path(SRF_RECYCLING_WS_URDF_PATH).parent_path().parent_path().parent_path().string()},
                 // 실기: 팔 끝 카메라 자세 오차 (바닥이 2 m 에서 ~8 cm 뜬다 · 2026-12-16 녹화) 로 다시 본 표면이 "꿰뚫음" 으로 지워진다 — 판정 문턱을 넓힌다 (0.005 → 0.01: 남는 표면 51 → 57 %)
                 {"depth_noise", sim ? 0.005 : 0.01}, {"floor_fit", !sim},
                 {"cloud_topic", cloud_topic}});
@@ -137,7 +142,7 @@ int main(int argc, char** argv) {
         nodes.push_back(std::move(object_detector));
         return nodes;
       },
-      network);
+      options);
   auto& node = *node_ptr;
   auto& reconstruction = *reconstruction_ptr;
   // 표면은 점 대신 색 있는 메시로 (같은 프로세스 — 메시 메시지 타입이 아직 없다)

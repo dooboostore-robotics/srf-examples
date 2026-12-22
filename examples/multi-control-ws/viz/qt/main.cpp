@@ -7,10 +7,14 @@
 #include <utility>
 #include <vector>
 
+#include "android_srf_qt_plugin.hpp"
+#include "iphone_srf_qt_plugin.hpp"
 #include "lds03_srf_qt_plugin.hpp"
 #include "opencr_srf_qt_plugin.hpp"
+#include "picam_srf_qt_plugin.hpp"
 #include "realsense_srf_qt_plugin.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_localization_qt_plugins.hpp"
 #include "srf_map_qt_plugins.hpp"
 #include "srf_nav_qt_plugins.hpp"
@@ -35,7 +39,7 @@ int main(int argc, char** argv) {
   srf_viz::qt::VizCliDefaults defaults;
   defaults.fixed_frame = "map";
   defaults.tab = "map";
-  defaults.plugins = "slam,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,diagnostics,apps,resources";
+  defaults.plugins = "slam,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,iphone,android,picam,diagnostics,apps,resources";
   defaults.usage_extra = "[--robot HOST:PORT]...  (여러 번 = 로봇 여러 대)";
 
   srf_viz::qt::VizOptions options;
@@ -57,12 +61,22 @@ int main(int argc, char** argv) {
   opencr_srf::viz::register_qt_plugin(registry);
   lds03_srf::viz::register_qt_plugin(registry);
   realsense_srf::viz::register_qt_plugin(registry);
+  iphone_srf::viz::register_qt_plugin(registry);
+  android_srf::viz::register_qt_plugin(registry);
+  picam_srf::viz::register_qt_plugin(registry);
 
   auto network = srf_viz::qt::peer_network_options(options);
   network.name = "viz_qt";
   network.relay = false;  // 로봇끼리 토픽을 넘기지 않는다 (viz-web 과 같다 — 한 로봇의 cmd_vel 이 다른 로봇을 몰았다)
-  for (const auto& robot : robots) network.servers.push_back(robot.find(':') == std::string::npos ? robot + ":9000" : robot);
-  srf_engine::App app(nullptr, network);
+  for (const auto& robot : robots) network.servers.emplace_back(robot.find(':') == std::string::npos ? robot + ":9000" : robot, options.token);
+  srf_engine::Context::Options app_options;
+  app_options.network = std::move(network);
+  if (!options.config.empty()) {
+    const auto config = srf_engine::AppConfig::load(options.config);
+    app_options.packages = config.packages();     // --config: 로봇 URDF 메시
+    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
+  }
+  srf_engine::App app(nullptr, app_options);
   srf_viz::qt::Viz viz(app.context(), std::move(options), std::move(registry));
   if (!viz.initialize(error)) {
     std::fprintf(stderr, "[viz-qt] %s\n", error.c_str());

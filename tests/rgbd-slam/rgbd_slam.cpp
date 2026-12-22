@@ -1,7 +1,18 @@
 // 걷는 사람 (simulator/walker.hpp) 의 확인: 웨이포인트를 차례로 지나고, 한 바퀴를 돌고, 속도 명령이 한계 안이다. 시뮬레이터 · 엔진 없이 점 하나를 적분한다.
+//   그리고 사무실 월드의 열린 문짝이 어느 seed 에서도 걷는 길 (routes.hpp) 을 막지 않는지
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
+#include <string>
+#include <vector>
 
+#include "floor_pose.hpp"
+#include "robots/hand_tremor.hpp"
+#include "routes.hpp"
+#include "srf_simulator/robots/drone/drone.hpp"
+#include "srf_simulator/worlds/classroom_world.hpp"
+#include "srf_simulator/worlds/office_world.hpp"
 #include "test_framework.hpp"
 #include "walker.hpp"
 
@@ -34,4 +45,135 @@ SRF_TEST(walker_stops_near_the_start_after_one_lap) {
   }
   CHECK(once.done());
   CHECK(std::hypot(x - 0.3, y - 0.3) < 1.0);
+}
+
+// 손 흔들림: 같은 seed 면 같고, 크기가 잰 값대로이며 (가만히 · 돌 때), 느리다 (장 사이에 튀지 않는다)
+SRF_TEST(hand_tremor_repeats_with_the_seed_and_grows_with_turning) {
+  for (const double turn : {0.0, 1.17}) {
+    HandTremor a(7), b(7), c(8);
+    std::array<double, 6> square{};
+    double jump = 0.0, previous = 0.0;
+    constexpr int kSteps = 200000;
+    for (int i = 0; i < kSteps; ++i) {
+      a.step(turn, 0.0, 0.01), b.step(turn, 0.0, 0.01), c.step(turn, 0.0, 0.01);
+      for (std::size_t k = 0; k < 6; ++k) square[k] += a.offset[k] * a.offset[k] / kSteps;
+      jump = std::max(jump, std::abs(a.offset[3] - previous)), previous = a.offset[3];
+    }
+    CHECK(a.offset == b.offset);
+    CHECK(a.offset != c.offset);
+    const double side = HandTremor::kPosition + HandTremor::kSidePerTurn * turn, angle = HandTremor::kAngle + HandTremor::kAnglePerTurn * turn;
+    for (const std::size_t k : {0U, 1U}) CHECK_NEAR(side, std::sqrt(square[k]), 0.1 * side);
+    for (const std::size_t k : {3U, 4U, 5U}) CHECK_NEAR(angle, std::sqrt(square[k]), 0.1 * angle);
+    CHECK(jump < 0.5 * angle);
+  }
+}
+
+// 문짝 (physics 의 door_leaf_* 상자) 과 걷는 몸 (Drone, 반지름 0.16 m) 사이 여유: 손에 든 것 · 바퀴 로봇이 도는 한 바퀴의 모든 자리에서
+SRF_TEST(office_doors_leave_the_route_clear_for_every_seed) {
+  std::vector<std::array<double, 2>> path;
+  for (const bool wheeled : {false, true}) {
+    const auto route = walk::office_world_route(wheeled);
+    walk::Walker walker(route.route, wheeled ? 0.22 : 0.6, false, 0.0, wheeled ? walk::Sway{0.0, 0.0, 0.0, 0.0, 0.0} : walk::Sway{}, route.reach);
+    double x = route.start.x, y = route.start.y, yaw = route.start.theta, t = 0.0;
+    for (; t < 3000.0 && !walker.done(); t += 0.01) {
+      const auto c = walker.step(x, y, yaw, t);
+      x += (c.linear.x * std::cos(yaw) - c.linear.y * std::sin(yaw)) * 0.01, y += (c.linear.x * std::sin(yaw) + c.linear.y * std::cos(yaw)) * 0.01;
+      yaw += c.angular.z * 0.01;
+      if (path.empty() || std::hypot(x - path.back()[0], y - path.back()[1]) > 0.01) path.push_back({x, y});
+    }
+    CHECK(walker.done());
+  }
+  double nearest = 1e9;
+  int leaves = 0;
+  for (unsigned seed = 0; seed < 50; ++seed) {
+    srf_simulator::worlds::OfficeWorld office(seed);
+    office.step(0.01);  // 문짝의 물리 몸이 붙는다
+    const mjModel* m = office.physics()->model();
+    const mjData* d = office.physics()->data();
+    for (int g = 0; g < m->ngeom; ++g) {
+      const char* body = mj_id2name(m, mjOBJ_BODY, m->geom_bodyid[g]);
+      if (body == nullptr || std::string(body).rfind("door_leaf_", 0) != 0) continue;
+      ++leaves;
+      const double *at = d->geom_xpos + 3 * g, *r = d->geom_xmat + 9 * g, *half = m->geom_size + 3 * g;
+      for (const auto& p : path) {  // 상자까지의 평면 거리
+        const double dx = p[0] - at[0], dy = p[1] - at[1];
+        const double u = std::max(0.0, std::abs(r[0] * dx + r[3] * dy) - half[0]), v = std::max(0.0, std::abs(r[1] * dx + r[4] * dy) - half[1]);
+        nearest = std::min(nearest, std::hypot(u, v) - srf_simulator::robots::Drone::kBodyRadius);
+      }
+    }
+  }
+  std::printf("       문짝 %d 개 (seed 50 개), 몸과 가장 가까운 틈 %.2f m\n", leaves, nearest);
+  CHECK(leaves > 150);
+  CHECK(nearest > 0.05);
+}
+
+// 교실: 손 높이 (1.3 m) 에 걸리는 상자 (벽 · 사물함 · 책장 · 문짝) 가 어느 seed 에서도 한 바퀴를 막지 않고, 놓인 물건이 튀지 않는다
+SRF_TEST(classroom_leaves_the_route_clear_and_its_objects_rest) {
+  const auto route = walk::classroom_world_route(false);
+  walk::Walker walker(route.route, route.speed, false, 0.0, walk::Sway{}, route.reach);
+  std::vector<std::array<double, 2>> path;
+  double x = route.start.x, y = route.start.y, yaw = route.start.theta, t = 0.0;
+  for (; t < 300.0 && !walker.done(); t += 0.01) {
+    const auto c = walker.step(x, y, yaw, t);
+    x += (c.linear.x * std::cos(yaw) - c.linear.y * std::sin(yaw)) * 0.01, y += (c.linear.x * std::sin(yaw) + c.linear.y * std::cos(yaw)) * 0.01;
+    yaw += c.angular.z * 0.01;
+    if (path.empty() || std::hypot(x - path.back()[0], y - path.back()[1]) > 0.02) path.push_back({x, y});
+  }
+  CHECK(walker.done());
+  double nearest = 1e9, moved = 0.0;
+  for (unsigned seed = 0; seed < 12; ++seed) {
+    srf_simulator::worlds::ClassroomWorld room(seed);
+    room.step(0.002);
+    std::vector<std::array<double, 3>> placed;
+    for (const auto& o : room.objects()) placed.push_back({o->pose.x, o->pose.y, o->z});
+    for (int i = 0; i < 500; ++i) room.step(0.002);
+    for (std::size_t i = 0; i < placed.size(); ++i) {
+      const auto& o = *room.objects()[i];
+      const double d = std::hypot(o.pose.x - placed[i][0], o.pose.y - placed[i][1]);
+      if (d > moved) moved = d;
+      if (d > 0.08) std::printf("       seed %u: %s (%.2f, %.2f) 가 %.2f m 움직였다\n", seed, o.kind().c_str(), placed[i][0], placed[i][1], d);
+    }
+    const mjModel* m = room.physics()->model();
+    const mjData* d = room.physics()->data();
+    for (int g = 0; g < m->ngeom; ++g) {
+      const double *at = d->geom_xpos + 3 * g, *r = d->geom_xmat + 9 * g, *half = m->geom_size + 3 * g;
+      if (m->geom_type[g] != mjGEOM_BOX || at[2] - half[2] > 1.4 || at[2] + half[2] < 1.25) continue;
+      for (const auto& p : path) {
+        const double dx = p[0] - at[0], dy = p[1] - at[1];
+        const double u = std::max(0.0, std::abs(r[0] * dx + r[3] * dy) - half[0]), v = std::max(0.0, std::abs(r[1] * dx + r[4] * dy) - half[1]);
+        nearest = std::min(nearest, std::hypot(u, v) - srf_simulator::robots::Drone::kBodyRadius);
+      }
+    }
+  }
+  std::printf("       한 바퀴 %.0f s, 몸과 가장 가까운 틈 %.2f m, 물건이 가장 많이 움직인 거리 %.3f m\n", t, nearest, moved);
+  CHECK(nearest > 0.3);
+  CHECK(moved < 0.08);  // 책상 위 소품이 자리를 잡는 만큼
+}
+
+SRF_TEST(floor_pose_is_measured_from_one_depth_image_with_a_desk_and_a_wall) {
+  // 높이 1.2 m · 아래로 15° · 옆으로 4° 로 든 카메라가 본 바닥 + 책상 (0.75 m) + 3 m 앞 벽을 광선으로 그린다
+  constexpr double kRad = 3.14159265358979323846 / 180.0, kHeight = 1.2, kPitch = 15.0 * kRad, kRoll = 4.0 * kRad;
+  constexpr int kWidth = 424, kRows = 240;
+  const double tx = std::tan(45.0 * kRad), ty = std::tan(29.3 * kRad);
+  std::vector<std::uint16_t> depth(kWidth * kRows, 0);
+  for (int v = 0; v < kRows; ++v)
+    for (int u = 0; u < kWidth; ++u) {
+      const double y = -tx * (2.0 * (u + 0.5) / kWidth - 1.0), z = -ty * (2.0 * (v + 0.5) / kRows - 1.0);  // camera_link 의 광선 (x = 1)
+      const double y1 = y * std::cos(kRoll) - z * std::sin(kRoll), z1 = y * std::sin(kRoll) + z * std::cos(kRoll);                // Rx(roll)
+      const double wx = std::cos(kPitch) + z1 * std::sin(kPitch), wz = -std::sin(kPitch) + z1 * std::cos(kPitch);                  // Ry(pitch)
+      double t = 3.0 / wx;  // 벽
+      if (wz < 0.0) t = std::min(t, -kHeight / wz);  // 바닥
+      if (wz < 0.0) {
+        const double desk = (0.75 - kHeight) / wz;
+        if (desk * wx > 0.8 && desk * wx < 1.5 && desk * y1 > 0.1 && desk * y1 < 1.2) t = std::min(t, desk);
+      }
+      depth[static_cast<std::size_t>(v * kWidth + u)] = static_cast<std::uint16_t>(t * 1000.0);
+    }
+  const auto found = rgbd_slam::measure_floor(depth, kWidth, kRows, 90.0, 58.6);
+  CHECK(found.has_value());
+  std::printf("       높이 %.3f m · 아래로 %.2f° · 옆으로 %.2f°\n", found->height, found->pitch / kRad, found->roll / kRad);
+  CHECK(std::abs(found->height - kHeight) < 0.02);
+  CHECK(std::abs(found->pitch - kPitch) < 0.01);
+  CHECK(std::abs(found->roll - kRoll) < 0.01);
+  CHECK(!rgbd_slam::measure_floor(std::vector<std::uint16_t>(kWidth * kRows, 1500), kWidth, kRows, 90.0, 58.6));  // 맨벽만 보이면 바닥이 없다
 }

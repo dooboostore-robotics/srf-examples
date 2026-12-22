@@ -4,10 +4,13 @@
 // 실기든 시뮬레이터든 같은 노드가 돈다 — 시뮬레이터는 대역 장치 (simulator/hardwares/) 를 넣는다.
 //   장치   OpenCR (바퀴 · IMU · 팔) → OpenCrNode + controller_manager (joint_state_broadcaster · diff_drive_controller) + EKF (odom → base_footprint)
 //          LDS (2D 라이다) → Lds03Node (scan)          RealSense → RealSenseNode (color · depth · 컬러 포인트 클라우드)
+//          폰의 IMU (options.phone) → SensorStreamNode · SensorServerNode (imu/data)     라즈베리파이 카메라 → PicamNode (camera/image_raw/compressed)
 //          없는 장치는 nullptr (드론: OpenCR · LDS 없음 — odom TF 는 비행 컨트롤러가 낸다)
 //   스택   twist_mux (cmd_vel_teleop · cmd_vel_nav → cmd_vel_mux) → velocity_smoother (→ collision_monitor, 2D 라이다가 있으면) → cmd_vel · diagnostic_aggregator · robot_state_publisher · point_cloud_reconstruction (카메라 클라우드 → points · map_surface)
 //          · cartographer (scan · points → map · map → odom) · map_server · map_saver · map_catalog
 //          · 주행 (srf-nav, recycling-ws 와 같은 짜임): global · local costmap · planner_server · controller_server · behavior_server · bt_navigator
+#include <array>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -15,6 +18,7 @@
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
+#include "srf_engine/parameter.hpp"
 
 namespace opencr_srf {
 class OpenCrDevice;
@@ -25,10 +29,18 @@ class LdsDevice;
 namespace realsense_srf {
 class RealSenseCamera;
 }
+namespace picam_srf {
+class PicamCamera;
+}
 
 namespace multi_control {
 
 struct EngineOptions {
+  // 몸에 붙인 폰의 IMU: "iphone" (SensorStream 앱) · "android" (SensorServer 앱), 비면 없다. EKF 에는 아직 안 넣는다 (OpenCR 의 imu 가 들어간다)
+  std::string phone;
+  std::map<std::string, srf_engine::ParamValue> phone_parameters;  // 그 드라이버 노드의 파라미터 (usbmuxd_socket · host · port …)
+  std::array<double, 3> phone_rpy{};                               // 붙인 각도 (rad, base_footprint 에서) → 고정 TF phone_link
+  std::map<std::string, srf_engine::ParamValue> picam_parameters;
   std::string robot_description;  // URDF 본문
   std::string maps_directory = "maps";
   double wheel_radius = 0.033;
@@ -63,7 +75,7 @@ struct EngineOptions {
 class Engine {
  public:
   Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, lds03_srf::LdsDevice* lidar, const EngineOptions& options,
-         realsense_srf::RealSenseCamera* camera = nullptr);
+         realsense_srf::RealSenseCamera* camera = nullptr, picam_srf::PicamCamera* picam = nullptr);
   ~Engine();
 
   bool start();  // 센서 · 제어 매니저를 돌린다 (드라이버 노드가 장치를 읽고 쓰기 시작한다)

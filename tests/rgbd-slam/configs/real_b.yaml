@@ -1,0 +1,4 @@
+# 견줌용 B: real.yaml (A) 과 ICP 의 두 스위치만 다르다 (./run-real.sh --variant b)
+extends: real.yaml
+configs:
+  icp_odometry: icp_odometry_real_b.yaml

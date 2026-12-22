@@ -1,2 +1,5 @@
 # 실행 중 생기는 것 (SLAM 으로 저장한 지도 …)
 artifacts/
+
+# 토큰 파일 (openssl rand -hex 32, 권한 600)
+secrets/

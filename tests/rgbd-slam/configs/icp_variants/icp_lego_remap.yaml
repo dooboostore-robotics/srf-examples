@@ -1,0 +1,3 @@
+# ICP 변형: lego + solution_remapping (헤시안에서 예상 잡음을 빼고 남은 정보와 등속 예측을 섞는다 — 맨벽 방향의 흔들림이 속도로 쌓이지 않게)
+extends: icp_lego.yaml
+solution_remapping: true

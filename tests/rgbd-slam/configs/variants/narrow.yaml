@@ -1,0 +1,4 @@
+# 변형: 좁은 창 — ICP odom 이 예상 자리를 준다 (engine 의 손에 든 몸 창 0.5 m · 0.5 rad 는 odom 이 없던 때 값) (engine.hpp 의 새 기본과 같다 — 옛 녹화는 0.5 를 담고 있어 이 파일로 덮는다)
+extends: ../cartographer.yaml
+linear_search_window: 0.1
+angular_search_window: 0.1047

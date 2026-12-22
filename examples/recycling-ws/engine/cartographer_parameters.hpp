@@ -15,7 +15,6 @@ struct CartographerSetup {
   std::string points_topic;          // 카메라 점 구름 (빈 것 = 안 씀)
   std::string visual_topic = "off";  // 영상 움직임 (visual odometry) 구름, "off" = 끔
   bool map_surface = false;          // 받은 구름을 쌓아 map_surface (3D 지도) 로 낸다
-  std::string package_path;          // URDF 의 package:// 를 찾는 폴더 (자기 몸 거르기)
 };
 
 inline std::map<std::string, srf_engine::ParamValue> cartographer_parameters(const CartographerSetup& s) {
@@ -29,8 +28,7 @@ inline std::map<std::string, srf_engine::ParamValue> cartographer_parameters(con
             {"points_min_range", 0.3},
             {"points_max_range", 3.0},  // D435 는 먼 곳 · 유리 · 반사 바닥에서 튄다: 벽 너머까지 빈칸 줄무늬가 그려졌다 (실기 2026-12-18)
             //   자기 몸 (팔 · 그리퍼 · 몸통) 은 URDF 충돌 모양으로 뺀다 — 재구성 노드가 하던 것 (같은 코드: srf_tf/robot_body.hpp)
-            {"points_self_filter_padding", 0.02},
-            {"package_path", s.package_path},
+            {"points_self_filter_padding", 0.02},  // package:// 메시는 App 의 context.packages() (--config 의 packages) 로 찾는다
             //   자기 몸은 TF 프레임에 붙인 상자로 뺀다 (재구성 노드의 자기 몸 거르기 대신): 그리퍼 (손끝 둘레) · 몸통. 실행 중에 viz 의 파라미터로 고치거나 더할 수 있다
             {"points_exclude_boxes", std::string("end_effector_link:0,0,0,0.20,0.16,0.10;base_link:0,0,0.13,0.40,0.36,0.22")},  // 몸통 상자의 밑은 바닥 위 (바닥까지 덮으면 발밑 바닥이 빠진다)
             {"scan_topic", s.lidar ? s.scan_topic : std::string()},
@@ -53,8 +51,8 @@ inline std::map<std::string, srf_engine::ParamValue> cartographer_parameters(con
             // 예상 위치에서 벗어난 만큼 점수를 깎는다. odom이 정확한데도 스캔 매칭이
             // 사람/물품에 끌려 map→odom을 끌고 가지 않게 강하게 둔다 (1.0 → 4.0).
             //   카메라만: 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 → 50 (tests/points-map-surface 의 sim_check --drift: 0 → 1.56 m · 50 → 0.05 m)
-            {"translation_delta_cost_weight", s.lidar ? 4.0 : 50.0},
-            {"rotation_delta_cost_weight", s.lidar ? 4.0 : 50.0},
+            {"matcher.translation_delta_cost_weight", s.lidar ? 4.0 : 50.0},
+            {"matcher.rotation_delta_cost_weight", s.lidar ? 4.0 : 50.0},
             {"map_publish_period_sec", 2.0},
             {"tf_publish_period_sec", 0.02},
             {"tf_smoothing", 0.35}};

@@ -1,0 +1,6 @@
+# rgbd-slam App 설정 — 시뮬레이터 (--config) 가 읽는다. 노드 파라미터 파일 목록 (app.yaml 기준 상대 경로)
+configs:
+  cartographer: cartographer.yaml  # cartographer_node 파라미터 (몸마다 다른 값은 코드 — 아래 파일 머리 참고)
+  icp_odometry: icp_odometry.yaml  # icp_odometry 파라미터 — RealSense 손 몸
+  visual_odometry: visual_odometry.yaml  # visual_odometry 파라미터 — --odometry rgb | rgb-imu
+  icp_odometry_lidar: icp_odometry_lidar.yaml  # icp_odometry 파라미터 — 3D 라이다 몸 (handheld_lidar)

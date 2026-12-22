@@ -1,0 +1,17 @@
+# viz 중앙 서버 App (multi_control_viz_web · multi_control_viz_qt) 설정 — run-viz-web.sh · run-viz-qt.sh 가 --config 로 넘긴다 (몰래 찾지 않는다)
+#   packages: 로봇들이 robot_description 으로 보낸 URDF 의 package:// 메시를 이 PC 에서 찾는 곳 (웹: /package/<패키지>/<경로>). 상대 경로는 이 파일 기준
+packages:
+  srf_recycling_ws_description: ../../../../recycling-ws/engine/description/srf_recycling_ws_description  # 실기 로봇 (pak · pa23 · sikpi — recycling-ws 엔진)
+  turtlebot3_description: ../../../../../libs/srf-simulator/data/robots/robotis/turtlebot3_description
+  open_manipulator_x_description: ../../../../../libs/srf-simulator/data/robots/robotis/open_manipulator_x_description
+
+
+# 토큰 (쓸 때 주석을 푼다). 토큰은 앱마다 자기 문이다: 토큰이 있는 앱은 그 토큰으로 확인된 것만 처리한다 (토픽 · 구독 · 서비스 · 액션 · 파라미터)
+#   만드는 법: (umask 077; mkdir -p secrets; openssl rand -hex 32 > secrets/pak.token) — 로봇마다 하나, viz 도 하나. secrets/ 는 git 에 올리지 않는다
+#   로봇에 토큰을 두면 관제 viz 는 그 로봇의 토큰을 알아야 명령하고 지도 · 스캔을 받는다. 로봇이 이 viz 에 붙을 때 쓰는 토큰 (아래 token_file) 으로는 안 된다
+# network:
+#   token_file: ../../../secrets/viz.token      # 이 viz 의 문: 로봇이 붙을 때 준다
+#   apps:                                       # 로봇마다 그 로봇의 토큰
+#     pak: ../../../secrets/pak.token
+#     pa23: ../../../secrets/pa23.token
+#     "#e2a643": ../../../secrets/one.token     # id 로 적을 때는 따옴표가 꼭 있어야 한다 (YAML 은 #e2a643 을 주석으로 읽는다). id 는 다시 켜면 바뀐다

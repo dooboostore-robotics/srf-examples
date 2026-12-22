@@ -15,6 +15,7 @@
 #include "nodes/mission/mission_manager_node.hpp"
 #include "srf_engine/action.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_manipulation/msgs.hpp"
@@ -309,7 +310,10 @@ int main(int argc, char** argv) {
     network.port = options.peer_port;
     network.announce = false;
   }
-  srf_engine::App app(nullptr, network);
+  srf_engine::Context::Options app_options;
+  app_options.network = std::move(network);
+  if (!options.config.empty()) app_options.packages = srf_engine::AppConfig::load(options.config).packages();  // --config: /package/… 로봇 메시
+  srf_engine::App app(nullptr, app_options);
   srf_manipulation::register_codecs();  // moveit/* · arm/reset RPC 가 로봇으로 보낸다
   opencr_srf::register_buzzer_codecs();  // buzzer RPC
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());

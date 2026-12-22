@@ -12,3 +12,6 @@ dist/
 # IDE
 /.idea/
 /temp/
+
+# 토큰 파일 (모든 ws)
+secrets/

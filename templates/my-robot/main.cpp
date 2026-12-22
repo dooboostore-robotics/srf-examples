@@ -101,6 +101,7 @@ int main() {
   network.name = "my_robot";
   network.host = "0.0.0.0";  // listen here for viewers and the srf command
   network.port = 9000;
+  // network.token = srf_engine::net::read_token_file("secrets/token");  // only peers that know it may attach
 
   srf_engine::App app(
       [&lidar](srf_engine::Context& context) {

@@ -1,0 +1,4 @@
+build/
+
+# token files (openssl rand -hex 32, mode 600)
+secrets/

@@ -1,0 +1,5 @@
+# 변형: 좁은 창 + 매칭 점 600 개 + 예상 자리 (odom) 에서 멀어지는 비용 10 — 점수에 exp(-w·d²), 창 끝 (0.1 m · 6°) 에서 10 % 깎는다
+extends: pts600.yaml
+matcher:
+  translation_delta_cost_weight: 10.0
+  rotation_delta_cost_weight: 10.0

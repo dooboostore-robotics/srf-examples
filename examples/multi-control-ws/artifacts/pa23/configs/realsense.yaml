@@ -1,0 +1,4 @@
+# pa23 의 RealSense D435 — 공통값은 multi-control-ws/configs/realsense.yaml, 여기는 이 로봇만 다른 값
+extends: ../../../configs/realsense.yaml
+# 시리얼: RealSense 장치 시리얼 (USB 시리얼과 다르다 — 비워 두면 엔진이 찾은 첫 장치의 시리얼을 로그에 찍는다)
+serial: "261822072247"

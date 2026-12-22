@@ -316,7 +316,6 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
       reconstruction_ = std::make_unique<srf_point_cloud_reconstruction::PointCloudReconstructionNode>(
           context_, "point_cloud_reconstruction",
           std::map<std::string, srf_engine::ParamValue>{
-              {"package_path", std::filesystem::path(options_.urdf_path).parent_path().parent_path().parent_path().string()},
               {"slam_status_topic", std::string("slam_status")}, {"voxel_size", 0.03}, {"truncation", 0.09}});
     }
     const std::string visual_topic = srf_engine::env::get("SRF_RECYCLING_WS_VISUAL_TOPIC", lidar_ == nullptr && camera_ != nullptr ? "camera/depth/color/points" : "off");
@@ -328,8 +327,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
           context_, "cartographer_node",
           cartographer_parameters({.mode = options_.slam ? "mapping" : "idle", .lidar = lidar_ != nullptr, .scan_topic = options_.scan_topic,
                                    .points_topic = srf_engine::env::get("SRF_RECYCLING_WS_POINTS_TOPIC", slam_camera_ ? "camera/depth/color/points" : ""),
-                                   .visual_topic = visual_topic, .map_surface = slam_camera_ && !reconstruction_,
-                                   .package_path = std::filesystem::path(options_.urdf_path).parent_path().parent_path().parent_path().string()}));
+                                   .visual_topic = visual_topic, .map_surface = slam_camera_ && !reconstruction_}));
     }
     map_server_ = std::make_unique<srf_map::MapServerNode>(
         context_, "map_server",

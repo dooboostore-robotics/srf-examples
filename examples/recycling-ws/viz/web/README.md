@@ -39,7 +39,6 @@ with the detection server as well: `./run-simulator-vizweb-ai.sh` (stop with `./
 | `viz/web/main.cpp` | Plugin registration · relayed topics · RPCs (below) |
 | `viz/web/CMakeLists.txt` | Hooks into the srf build via `-DSRF_VIZ_WEB_PROJECT_DIR=<this folder>` (`build_viz_web` in `build.sh`) |
 | `viz/web/www/plugins/*.js` | Project plugins. Looked up before the srf core `www` |
-| `viz/web/www/meshes` | Link to `engine/description/srf_recycling_ws_description/meshes` (3D robot model) |
 
 ## Screen — center tabs (views)
 

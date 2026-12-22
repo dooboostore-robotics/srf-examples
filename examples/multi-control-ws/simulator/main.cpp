@@ -18,29 +18,39 @@
 #include <pthread.h>
 #include <signal.h>
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
 #include <vector>
 
+#include "android_srf/sim/simulated_sensor_server.hpp"
 #include "engine/robot_name.hpp"
 #include "hardwares/lidar3d/simulator_lidar3d.hpp"
+#include "iphone_srf/sim/simulated_sensor_stream.hpp"
+#include "picam_srf/sim/simulated_picam.hpp"
 #include "realsense_sim_panel.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
 #include "robots/robot.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
+#include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
+#include "srf_engine/util/json.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_simulator/scene/shared_scene.hpp"
@@ -142,12 +152,35 @@ class Lidar3dWorker {
   std::thread thread_;
 };
 
+// --config 의 devices.yaml 에서 이 로봇 칸: 몸에 붙인 폰 (iphone · android 중 하나) 과 라즈베리파이 카메라 (picam). 값 = 드라이버 노드의 파라미터, 없으면 안 단다
+struct ExtraDevices {
+  std::string phone;
+  std::map<std::string, ParamValue> phone_parameters, picam_parameters;
+  std::array<double, 3> phone_rpy{};  // rad
+  bool picam = false;
+};
+ExtraDevices extra_devices(const Json& robot) {
+  ExtraDevices out;
+  for (const std::string name : {"iphone", "android"}) {
+    if (!robot[name].is_object()) continue;
+    if (!out.phone.empty()) throw std::runtime_error("devices: iphone 과 android 는 둘 중 하나만");  // 같은 토픽 imu/data
+    out.phone = name, out.phone_parameters = to_parameters(robot[name]);
+  }
+  const auto& rpy = robot["phone_rpy"].as_array();
+  for (std::size_t i = 0; i < 3 && i < rpy.size(); ++i) out.phone_rpy[i] = rpy[i].as_double() * math::kPi / 180.0;
+  out.picam = robot["picam"].is_object();
+  if (out.picam) out.picam_parameters = to_parameters(robot["picam"]);
+  return out;
+}
+
 // 시뮬레이터에 올린 로봇 하나: 그 로봇의 App · 몸 · 장치 · 엔진
 struct Bot {
   RobotSpec spec;
   std::unique_ptr<App> app;
   SimRobot sim;
   std::unique_ptr<realsense_srf::sim::SimulatedRealSense> camera;
+  std::unique_ptr<srf_simulator::ISimPlugin> phone;      // --config 의 devices 에 적힌 로봇만
+  std::unique_ptr<picam_srf::sim::SimulatedPicam> picam;  // 위와 같다
   std::unique_ptr<Node> ui;                  // 진실값 · 3D 라이다를 낸다 (이 로봇 App 에서)
   std::unique_ptr<Lidar3dWorker> lidar3d;
   std::unique_ptr<multi_control::Engine> engine;
@@ -158,11 +191,12 @@ struct Bot {
 int main(int argc, char** argv) {
   const Args args(argc, argv);
   if (args.help()) {
-    std::printf("usage: multi_control_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena] [--port 9000] [--artifacts DIR] [--altitude M]\n"
+    std::printf("usage: multi_control_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena] [--port 9000] [--artifacts DIR] [--altitude M] [--config FILE]\n"
                 "         [--points-topic NAME|\"\"] [--points-min-height 0.05] [--points-max-height 0.5] [--seed 42] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
                 "  종류: %s.  예: --robots t1:turtlebot,t2:turtlebot@1.5;0;3.14,d1:drone@0;1.5\n"
                 "  로봇 하나 (예전 옵션): [--robot 종류] [--name 이름] — --robots 가 없을 때\n"
                 "  포트: 첫 로봇 --port, 다음 로봇은 +1 씩. 로봇마다 App 의 파일 폴더 = --artifacts/<이름> (지도 = 그 아래 maps — 로봇마다 자기 디스크처럼 겹치지 않게)\n"
+                "  --config configs/simulator.yaml: App 설정 — configs.devices 의 파일이 로봇마다 다는 폰 (IMU) · 라즈베리파이 카메라를 고른다. 없으면 아무것도 안 단다\n"
                 "  --points-min-height · --points-max-height: 3D 점 중 이 높이 구간 (바닥에서, m) 만 2D 지도의 장애물이 된다\n",
                 kKinds);
     return 0;
@@ -190,6 +224,12 @@ int main(int argc, char** argv) {
   if (!chosen) {
     std::fprintf(stderr, "--world 는 room|town|arena\n");
     return 2;
+  }
+  Json devices = Json::object();  // 로봇 이름 → 장치
+  if (const auto config = args.value("--config")) {
+    if (const auto listed = AppConfig::load(*config).config("devices")) devices = *listed;
+    for (const auto& [name, unused] : devices.as_object())
+      if (std::none_of(specs.begin(), specs.end(), [&name](const RobotSpec& spec) { return spec.name == name; })) std::fprintf(stderr, "[multi_control_sim] devices 의 %s 는 이번에 띄우는 로봇이 아니다\n", name.c_str());
   }
   const int port0 = args.get("--port", 9000);
   const std::string artifacts = args.get("--artifacts", std::string(MULTI_CONTROL_ARTIFACTS_DIR));  // 기본: artifacts — 로봇마다 그 아래 <이름>/ (viz 중앙 서버는 artifacts/viz)
@@ -260,6 +300,33 @@ int main(int argc, char** argv) {
     camera_options.seed = seed + static_cast<std::uint32_t>(i);
     bot->camera = std::make_unique<realsense_srf::sim::SimulatedRealSense>(camera_options);
     simulator.add_plugin(*bot->camera, slot);  // 장면 = 월드 (SceneSource: 모양 + 열기구 + 로봇들)
+    const ExtraDevices extra = extra_devices(devices[bot->spec.name]);
+    bot->sim.engine.phone = extra.phone, bot->sim.engine.phone_parameters = extra.phone_parameters, bot->sim.engine.phone_rpy = extra.phone_rpy;
+    srf_simulator::sensors::PhoneImuOptions mount;
+    mount.position = {0.0, 0.0, 0.15}, mount.rpy = extra.phone_rpy, mount.noisy = noisy, mount.seed = seed + static_cast<std::uint32_t>(i);
+    if (extra.phone == "iphone") {
+      iphone_srf::sim::SimulatedSensorStreamOptions phone_options;
+      mount.rate = phone_options.phone.rate, phone_options.phone = mount;
+      auto phone = std::make_unique<iphone_srf::sim::SimulatedSensorStream>(phone_options);
+      bot->sim.engine.phone_parameters["usbmuxd_socket"] = phone->usbmuxd_socket();
+      bot->phone = std::move(phone);
+    } else if (extra.phone == "android") {
+      android_srf::sim::SimulatedSensorServerOptions phone_options;
+      mount.rate = phone_options.phone.rate, phone_options.phone = mount;
+      auto phone = std::make_unique<android_srf::sim::SimulatedSensorServer>(phone_options);
+      bot->sim.engine.phone_parameters["port"] = phone->port();
+      bot->phone = std::move(phone);
+    }
+    if (bot->phone) simulator.add_plugin(*bot->phone, slot);
+    if (extra.picam) {
+      picam_srf::sim::SimulatedPicamOptions picam_options;  // RealSense 와 같은 자리 · 같은 쪽
+      picam_options.urdf_text = bot->sim.engine.robot_description, picam_options.urdf_dir = mesh_dir, picam_options.link = bot->sim.camera_link;
+      picam_options.noisy = noisy;
+      bot->picam = std::make_unique<picam_srf::sim::SimulatedPicam>(picam_options);
+      simulator.add_plugin(*bot->picam, slot);
+      bot->sim.engine.picam_parameters = extra.picam_parameters;
+      bot->sim.engine.picam_parameters.insert({"frame_id", bot->sim.camera_link});
+    }
     world.add_robot_mesh(*bot->sim.robot, std::make_shared<const render::RobotMesh>(bot->sim.engine.robot_description, mesh_dir), bot->sim.joints);
 
     // engine: 로봇이 정한 설정에 지도 폴더 · 명령줄에서 바꾼 것만 더하고, 하드웨어 시뮬 장치를 넣는다
@@ -272,7 +339,7 @@ int main(int argc, char** argv) {
     engine.points_max_height = args.get("--points-max-height", engine.points_max_height);
     // turtlebot-camera: 라이다 장치를 engine 에 안 넣는다 (장치는 몸에 붙어 있다 — URDF 의 라이다 모양도 그대로)
     lds03_srf::LdsDevice* lidar = bot->spec.kind == "turtlebot-camera" ? nullptr : bot->sim.lidar.get();
-    bot->engine = std::make_unique<multi_control::Engine>(context, bot->sim.opencr.get(), lidar, engine, bot->camera.get());
+    bot->engine = std::make_unique<multi_control::Engine>(context, bot->sim.opencr.get(), lidar, engine, bot->camera.get(), bot->picam.get());
     bot->ui = std::make_unique<Node>(context, "sim_ui");
     if (bot->sim.lidar3d) bot->lidar3d = std::make_unique<Lidar3dWorker>(*bot->ui, noisy, seed + static_cast<std::uint32_t>(i));
     if (bot->sim.ui) bot->panel = bot->sim.ui(bot->spec.name);

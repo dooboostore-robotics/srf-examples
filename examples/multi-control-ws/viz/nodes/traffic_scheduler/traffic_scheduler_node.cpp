@@ -122,9 +122,10 @@ void TrafficSchedulerNode::step() {
           robot.done = nullptr, robot.order.clear(), robot.goal.clear();
           if (done) arrived.push_back(std::move(done));
         }
-      } else if (status == srf_engine::GoalStatus::Aborted || status == srf_engine::GoalStatus::Rejected || status == srf_engine::GoalStatus::Canceled) {
+      } else if (status == srf_engine::GoalStatus::Aborted || status == srf_engine::GoalStatus::Rejected || status == srf_engine::GoalStatus::Canceled ||
+                 status == srf_engine::GoalStatus::Unknown) {
         robot.heading = -1, robot.handle.reset(), robot.retry_at = t + 1.0;  // 다시 보낸다 (잡은 것은 그대로)
-        robot.waiting = "주행 실패 — 다시 보낸다";
+        robot.waiting = status == srf_engine::GoalStatus::Unknown ? "연결이 끊겼다 — 다시 붙으면 새로 보낸다" : "주행 실패 — 다시 보낸다";
       }
       continue;
     }

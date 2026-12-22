@@ -8,6 +8,7 @@
 
 #include "srf_engine/action.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_manipulation/msgs.hpp"
@@ -253,12 +254,20 @@ int main(int argc, char** argv) {
   };
 
   srf_engine::net::PeerNetworkOptions network;
+  network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다
   network.name = "viz";  // App 이름 (viz 도 App — Apps 패널에 viz 로 보인다)
   if (!options.robot_host.empty()) {
-    network.add_server(options.robot_host, options.robot_port);
+    network.add_server(options.robot_host, options.robot_port, options.token);
   }
-  network.token = options.token;
-  srf_engine::App app(nullptr, network);
+  network.token = options.peer_token;
+  srf_engine::Context::Options app_options;
+  app_options.network = std::move(network);
+  if (!options.config.empty()) {
+    const auto config = srf_engine::AppConfig::load(options.config);
+    app_options.packages = config.packages();     // --config: URDF 메시 (/package/…)
+    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
+  }
+  srf_engine::App app(nullptr, app_options);
   srf_manipulation::register_codecs();  // moveit/* · arm/reset RPC 가 로봇으로 보낸다
   opencr_srf::register_buzzer_codecs();  // buzzer RPC
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());

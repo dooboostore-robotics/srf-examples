@@ -1,0 +1,3 @@
+# 변형: 지도 · 매칭에 카메라에서 3 m 안의 점만 (D435 깊이 잡음 5 mm·z² — 8 m 에서 32 cm 라 벽이 두껍게 번진다)
+extends: pts600_w10.yaml
+points_max_range: 3.0

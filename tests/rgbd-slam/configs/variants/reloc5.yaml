@@ -1,0 +1,3 @@
+# 변형: 좁은 매칭이 5 번 잇달아 버려지면 넓게 다시 찾기 (relocalization_device)
+extends: ../cartographer.yaml
+relocalize_after_rejects: 5

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <functional>
 #include <stdexcept>
 
@@ -103,7 +105,12 @@ srf_engine::Json load_chain(const std::string& dir, const std::string& name, std
   if (!safe_name(name)) throw std::runtime_error("정책 이름 \"" + name + "\" — 영문 · 숫자 · - _ . 만");
   if (std::find(stack.begin(), stack.end(), name) != stack.end()) throw std::runtime_error("extends 가 돌고 돈다: " + name);
   if (stack.size() >= 8) throw std::runtime_error("extends 가 8 단보다 깊다");
-  const srf_engine::Json file = srf_engine::yaml::load((std::filesystem::path(dir) / (name + ".yaml")).string());
+  // yaml::load 의 파일 경로 extends 가 아니라 정책 이름 extends 라 그대로 읽는다 (parse)
+  std::ifstream in(std::filesystem::path(dir) / (name + ".yaml"));
+  if (!in) throw std::runtime_error(name + ".yaml 을 열 수 없다");
+  std::stringstream text;
+  text << in.rdbuf();
+  const srf_engine::Json file = srf_engine::yaml::parse(text.str());
   if (!file.is_object()) throw std::runtime_error(name + ".yaml 이 맵이 아니다");
   stack.push_back(name);
   srf_engine::Json merged = srf_engine::Json::object();

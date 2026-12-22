@@ -1,0 +1,6 @@
+# rgbd-slam App 설정 — 실기 손 RealSense 하나 (rgbd_slam_real --config)
+configs:
+  cartographer: cartographer_real.yaml  # odom 을 믿고 loop 에서만 고친다 (카메라 하나: 장마다 지도에 맞추면 방향이 돌아간다). 시각 오도메트리는 끈다 (실물에서 가만히 두니 40 s 에 지도를 5 cm · 1.3° 밀었다, ICP 는 2 cm)
+  icp_odometry: icp_odometry_real.yaml  # 지면 분리 + 색 + 촘촘한 칸
+  point_cloud_reconstruction: reconstruction_real.yaml
+  realsense: realsense_real.yaml

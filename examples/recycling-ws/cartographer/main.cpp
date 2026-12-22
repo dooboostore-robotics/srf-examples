@@ -17,6 +17,7 @@
 #include "cartographer_parameters.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_engine/util/env.hpp"
 
@@ -32,16 +33,18 @@ void request_stop(int) { g_stop.store(true); }
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
-    std::cout << "usage: srf_recycling_ws_cartographer [--robot HOST:PORT] [--token TOKEN] [--slam]\n"
+    std::cout << "usage: srf_recycling_ws_cartographer [--robot HOST:PORT] [--token TOKEN] [--slam] [--config APP_YAML]\n"
                  "  cartographer (SLAM · 위치 잡기) 를 로봇 밖 PC 에서 돌린다. 로봇은 SRF_RECYCLING_WS_SLAM_REMOTE=1 로 켠다\n"
                  "  --robot  로봇 (기본: SRF_ROBOT, 없으면 127.0.0.1:9000)\n"
                  "  --slam   mapping 으로 시작 (없으면 idle — viz 의 start SLAM · load 로 바꾼다)\n"
+                 "  --config App 설정 (app.yaml) — packages: 자기 몸 거르기의 package:// 메시. 없으면 메시를 못 찾는다\n"
                  "  센서: SRF_RECYCLING_WS_SLAM_SENSORS=camera (기본) | lidar+camera · 영상 움직임: SRF_RECYCLING_WS_VISUAL_TOPIC (기본 켬, off = 끔)\n";
     return 0;
   }
   const std::string robot = args.get("--robot", srf_engine::env::get("SRF_ROBOT", "127.0.0.1:9000"));
   const std::string token = args.get("--token", srf_engine::env::get("SRF_TOKEN", ""));
   const bool slam = args.flag("--slam");
+  const std::string config = args.get("--config", std::string());
   for (const auto& list : {args.unknown(), args.positional()}) {
     if (!list.empty()) {
       std::cerr << "알 수 없는 인자: " << list.front() << " (--help)\n";
@@ -59,6 +62,9 @@ int main(int argc, char** argv) {
   network.name = "srf_recycling_ws_cartographer";
   network.servers = {robot};  // 끊기면 1 초마다 다시 붙는다
   network.token = token;
+  srf_engine::Context::Options options;
+  options.network = std::move(network);
+  if (!config.empty()) options.packages = srf_engine::AppConfig::load(config).packages();  // package:// 메시 (자기 몸 거르기)
   srf_cartographer::CartographerNode* node = nullptr;
   srf_engine::App app(
       [&](srf_engine::Context& context) {
@@ -67,13 +73,12 @@ int main(int argc, char** argv) {
             context, "cartographer_node",
             srf_recycling_ws::cartographer_parameters(
                 {.mode = slam ? "mapping" : "idle", .lidar = lidar, .scan_topic = "scan", .points_topic = points, .visual_topic = visual,
-                 .map_surface = true,
-                 .package_path = std::filesystem::path(SRF_RECYCLING_WS_URDF_PATH).parent_path().parent_path().parent_path().string()}));
+                 .map_surface = true}));
         node = made.get();
         nodes.push_back(std::move(made));
         return nodes;
       },
-      network);
+      options);
   std::printf("[cartographer] 로봇 %s 에 붙는다 (센서 %s · 영상 움직임 %s). Ctrl+C 로 끝난다.\n", robot.c_str(), lidar ? "lidar+camera" : "camera",
               visual == "off" ? "끔" : "켬");
   std::fflush(stdout);

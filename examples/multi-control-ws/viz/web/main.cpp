@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "android_srf_web_plugin.hpp"
+#include "iphone_srf_web_plugin.hpp"
 #include "lds03_srf_web_plugin.hpp"
 #include "nodes/dispatcher/dispatcher_node.hpp"
 #include "nodes/traffic_scheduler/traffic_scheduler_node.hpp"
@@ -14,8 +16,10 @@
 #include "srf_nav/codecs.hpp"
 #include "opencr_srf_web_plugin.hpp"
 #include "opencr_srf/buzzer.hpp"
+#include "picam_srf_web_plugin.hpp"
 #include "realsense_srf_web_plugin.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/net/net_peer.hpp"
 #include "srf_engine/net/net_protocol.hpp"
@@ -112,10 +116,11 @@ int main(int argc, char** argv) {
   //   플러그인은 대상 로봇의 데이터만 받고, 보내는 명령 (지도 불러오기 · Initialpose · 목표) 도 그 로봇에게만 간다 (app.js setFocusRobot).
   //   Teleop 도 다른 패널처럼 고른 로봇에게만 (로봇 여럿인데 안 고르면 아무것도 안 보낸다). 장치 패널 (OpenCR · LDS-03 · RealSense · Camera) 은 패널 위 "App" 에서 고른 로봇 것.
   srf_engine::net::PeerNetworkOptions network;
+  network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다
   network.name = "viz";  // App 이름 = 파일 폴더 이름 (artifacts/viz)
-  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port);
-  network.token = options.token;
-  if (options.peer_port != 0) {  // 로봇이 붙어 오는 자리 (같은 토큰). 앱 이름은 로봇이 호스트명으로 밝힌다
+  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.token);
+  network.token = options.peer_token;
+  if (options.peer_port != 0) {  // 로봇이 붙어 오는 자리 (--peer-token-file). 앱 이름은 로봇이 호스트명으로 밝힌다
     network.host = "0.0.0.0";
     network.port = options.peer_port;
     network.announce = false;
@@ -125,6 +130,11 @@ int main(int argc, char** argv) {
   app_options.name = network.name;
   app_options.network = std::move(network);
   app_options.artifacts_directory = artifacts;  // → <artifacts>/viz (없으면 만든다)
+  if (!options.config.empty()) {
+    const auto config = srf_engine::AppConfig::load(options.config);
+    app_options.packages = config.packages();     // --config: 로봇 URDF 메시 (/package/…)
+    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
+  }
   opencr_srf::register_buzzer_codecs();
   srf_nav::register_codecs();  // 교통 관제가 로봇의 navigate_to_pose 를 부른다
   srf_map::register_codecs();  // 배차가 로봇의 map_catalog 를 부른다
@@ -156,12 +166,14 @@ int main(int argc, char** argv) {
   srf_map::viz::register_web_plugins(registry, {"map", "markers"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});
-  // teleop: 오른쪽 패널 (뷰를 보며 몬다) — 다른 패널처럼 맨 위 "App" 에서 고른 로봇에게 보낸다
+  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // teleop: 오른쪽 패널 (뷰를 보며 몬다) — 다른 패널처럼 맨 위 "App" 에서 고른 로봇에게 보낸다
   srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);
   lds03_srf::viz::register_web_plugin(registry);
   realsense_srf::viz::register_web_plugin(registry);
+  iphone_srf::viz::register_web_plugin(registry);
+  android_srf::viz::register_web_plugin(registry);
+  picam_srf::viz::register_web_plugin(registry);
   options.forward_topics = {{"map_name", srf_engine::net::Kind::String, srf_engine::QOS_LATCHED}};  // SLAM 패널이 보는 지금 지도 이름
 
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());

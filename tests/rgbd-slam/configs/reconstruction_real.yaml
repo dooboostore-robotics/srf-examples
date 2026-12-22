@@ -1,0 +1,7 @@
+# point_cloud_reconstruction 파라미터 — 실기 손 RealSense 하나 (방 크기). 3D 지도 칸 3 cm
+voxel_size: 0.03  # 교실 (약 11 × 16 m) 에서 면이 대개 0.2–0.8 s 안에 따라온다. 1.5 cm 는 더 고우나 방을 돌고 나면 8–11 s 늦고 구름을 버렸다 (2026-12-23)
+truncation: 0.09
+max_range_m: 4.0
+enable_objects: false  # 물체 상자 · 바닥 칸은 여기서 아무도 안 쓴다: 둘 다 끄면 찾지도 않는다 (3 cm 칸에서 표면 한 번 약 1.7 s 가운데 0.25–0.35 s)
+enable_floor: false
+occluded_clear_m: 0  # 정지한 방을 손으로 훑는다: 다시 본 화각의 뒤를 지우면 진짜 면도 지워진다 (시뮬 교실 메시 F-score 2 cm 80 → 88). 물건이 움직이는 로봇 앱은 켜 둔다

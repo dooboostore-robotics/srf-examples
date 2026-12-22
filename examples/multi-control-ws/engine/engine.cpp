@@ -3,18 +3,23 @@
 #include <algorithm>
 #include <cstdio>
 #include <map>
+#include <stdexcept>
 
+#include "android_srf/nodes/sensor_server/sensor_server_node.hpp"
+#include "iphone_srf/nodes/sensor_stream/sensor_stream_node.hpp"
 #include "lds03_srf/lds_device.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
 #include "opencr_srf/opencr_control.hpp"
 #include "opencr_srf/opencr_device.hpp"
+#include "picam_srf/nodes/picam_node.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
 #include "realsense_srf/realsense_camera.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_engine/control/control_manager.hpp"
 #include "srf_engine/control/controller_manager_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
+#include "srf_engine/math.hpp"
 #include "srf_engine/nodes/twist_mux_node.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
@@ -33,6 +38,7 @@
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
+#include "srf_tf/tf_topics.hpp"
 
 namespace multi_control {
 
@@ -44,10 +50,25 @@ std::vector<bool> ekf_config(std::initializer_list<int> enabled) {
   for (const int index : enabled) config[static_cast<std::size_t>(index)] = true;
   return config;
 }
+
+// 폰이 붙은 각도: 드라이버는 TF 를 안 낸다 (쓰는 쪽의 몫)
+class PhoneMountNode final : public srf_engine::Node {
+ public:
+  PhoneMountNode(srf_engine::Context& context, const std::array<double, 3>& rpy) : Node(context, "phone_mount"), tf_(*this) {
+    srf_engine::msgs::TransformStamped mounted;
+    mounted.header.frame_id = "base_footprint";
+    mounted.child_frame_id = "phone_link";
+    mounted.transform.rotation = srf_engine::math::from_rpy(rpy[0], rpy[1], rpy[2]);
+    tf_.send_transform(mounted);
+  }
+
+ private:
+  srf_tf::StaticTransformBroadcaster tf_;
+};
 }  // namespace
 
 Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, lds03_srf::LdsDevice* lidar, const EngineOptions& o,
-               realsense_srf::RealSenseCamera* camera)
+               realsense_srf::RealSenseCamera* camera, picam_srf::PicamCamera* picam)
     : context_(context), opencr_(opencr), lidar_(lidar), camera_(camera) {
   srf_map::register_codecs();  // 지도 서비스를 다른 프로세스 (Viz) 가 부른다
   const auto add = [this](std::unique_ptr<srf_engine::Node> node) { nodes_.push_back(std::move(node)); };
@@ -97,6 +118,16 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
                {"color_hfov_deg", o.camera_color_hfov_deg}, {"depth_hfov_deg", o.camera_depth_hfov_deg}, {"depth_vfov_deg", o.camera_depth_vfov_deg}}));
   }
 
+  if (picam != nullptr) add(std::make_unique<picam_srf::PicamNode>(context, *picam, "picam", o.picam_parameters));
+  if (!o.phone.empty()) {
+    auto parameters = o.phone_parameters;
+    parameters.insert({"imu_frame", std::string("phone_link")});  // imu_link 는 OpenCR 것
+    if (o.phone == "iphone") add(std::make_unique<iphone_srf::SensorStreamNode>(context, "sensor_stream", parameters));
+    else if (o.phone == "android") add(std::make_unique<android_srf::SensorServerNode>(context, "sensor_server", parameters));
+    else throw std::invalid_argument("multi_control::Engine: phone 은 iphone · android 다 (받은 것: " + o.phone + ")");
+    add(std::make_unique<PhoneMountNode>(context, o.phone_rpy));
+  }
+
   add(std::make_unique<srf_engine::nodes::DiagnosticAggregatorNode>(context));  // diagnostics → diagnostics_agg (Viz 의 Diagnostics 탭)
   // 조종 (Viz 텔레옵 · 시뮬레이터 창 → cmd_vel_teleop) 과 주행 (controller · behavior → cmd_vel_nav) → twist_mux (텔레옵이 이긴다) → cmd_vel_mux
   //   → velocity_smoother → (2D 라이다가 있으면 collision_monitor →) cmd_vel (로봇) — recycling-ws 와 같은 길 · 우선순위
@@ -137,9 +168,10 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
       context, "cartographer_node",
       Params{{"mode", std::string("mapping")}, {"scan_topic", lidar_ != nullptr ? o.scan_topic : std::string()}, {"points_topic", o.points_topic},
              {"points_min_height", o.points_min_height}, {"points_max_height", o.points_max_height},
+             {"map_mesh_memory_mb", 200.0}, {"map_surface_resolution", 0.05},  // 지도를 저장할 때 면까지 (surface.ply). 칸 5 cm: 1 분 반 걸은 지도가 PC 코어 하나로 10 s (2 cm 는 40 s) — Pi 는 그 몇 배다
              // 카메라만 (라이다 없음): 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 — 예상 자리 (odom) 에서 멀수록 점수를 깎는다.
              //   sim_check --drift (turtlebot-camera, 8 m): 0 → 1.56 m · 10 → 0.09 m · 50 → 0.05 m · 200 → 0.045 m (2.4°) · 1000 → 0.07 m (5.6°, odom 그대로)
-             {"translation_delta_cost_weight", camera_only ? 50.0 : 0.0}, {"rotation_delta_cost_weight", camera_only ? 50.0 : 0.0}}));
+             {"matcher.translation_delta_cost_weight", camera_only ? 50.0 : 0.0}, {"matcher.rotation_delta_cost_weight", camera_only ? 50.0 : 0.0}}));
   add(std::make_unique<srf_map::MapServerNode>(context, "map_server", Params{{"maps_directory", o.maps_directory}}));
   add(std::make_unique<srf_map::MapSaverNode>(context, "map_saver", Params{{"maps_directory", o.maps_directory}}));
   add(std::make_unique<srf_map::MapMarkerNode>(context, "map_marker"));  // 지도 마커·구역 (map_catalog 가 지도 폴더의 markers.yaml 을 같이 불러오고 저장, recycling-ws 와 같다)

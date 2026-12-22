@@ -1,0 +1,4 @@
+# 변형: 넓은 창 (ICP odom 이 없던 때의 손에 든 몸 값 0.5 m · 0.5 rad) — 좁은 창과 비교용
+extends: ../cartographer.yaml
+linear_search_window: 0.5
+angular_search_window: 0.5

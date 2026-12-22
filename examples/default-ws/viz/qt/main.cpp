@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_viz/qt/plugins/registry.hpp"
 #include "srf_viz/qt/viz.hpp"
 #include "srf_viz/qt/viz_cli.hpp"
@@ -102,7 +103,14 @@ int main(int argc, char** argv) {
   }
 
   // 원격 Viz도 별도 net::Client 대신 App+PeerNetwork를 쓴다.
-  srf_engine::App app(nullptr, srf_viz::qt::peer_network_options(options));
+  srf_engine::Context::Options app_options;
+  app_options.network = srf_viz::qt::peer_network_options(options);
+  if (!options.config.empty()) {
+    const auto config = srf_engine::AppConfig::load(options.config);
+    app_options.packages = config.packages();     // --config: URDF 메시
+    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
+  }
+  srf_engine::App app(nullptr, app_options);
   srf_viz::qt::Viz viz(app.context(), std::move(options), std::move(registry));
   if (!viz.initialize(error)) {
     std::fprintf(stderr, "[viz] %s\n", error.c_str());

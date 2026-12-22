@@ -1,0 +1,5 @@
+# icp_odometry 파라미터 — RealSense 손 몸 (handheld · handheld2 · handheld4). 바퀴 몸 (turtlebot) 은 ICP 를 안 띄운다
+# LeGO-LOAM 2 단계: 바닥 점을 따로 떼어 z · 기울기를 잡고, 벽 · 가구로 x · y · yaw 를 맞춘다 (녹화 재생 3 Hz 실패 7.96 % → 2.12 %, 기울기 ≤ 3.8°)
+ground_segmentation: true
+hold_tilt: true
+device: cpu  # RealSense 장: GPU 도 장당 시간이 같다 (22.9 vs 25.0 ms, 거르기 · 법선이 cpu 에 남음)

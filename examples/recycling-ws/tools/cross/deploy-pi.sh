@@ -35,7 +35,7 @@ cat > "$bin/run.sh" <<'EOF'
 cd "$(dirname "$0")"
 export SRF_RECYCLING_WS_DETECT_URL="${SRF_RECYCLING_WS_DETECT_URL:-http://pa200.local:8768/detect}"  # pa200 검출기 (GPU). 모델은 viz 분리수거 탭에서 고른다 (또는 …/detect/<모델> 로 준다 — 서버에 기본 모델이 없다) — pak 의 /etc/hosts 로 푼다 (documents/network.md)
 export SRF_RECYCLING_WS_ARTIFACTS_DIR="${SRF_RECYCLING_WS_ARTIFACTS_DIR:-$PWD/artifacts}"  # App 파일 뿌리 — 엔진은 artifacts/<App 이름>/ 의 configs · maps · schedule 를 쓴다
-exec ./build/srf_recycling_ws_real "$@"
+exec ./build/srf_recycling_ws_real --config "$PWD/artifacts/${SRF_ROBOT_NAME:-srf_recycling_ws}/configs/app.yaml" "$@"  # App 설정 (이 PC 의 artifacts/srf_recycling_ws/configs 에서 보낸 것)
 EOF
 chmod +x "$bin/run.sh"
 rsync -az "$bin/run.sh" "$pi_host:$dst/run.sh"

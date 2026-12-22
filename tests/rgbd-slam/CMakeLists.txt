@@ -1,15 +1,15 @@
 # rgbd-slam ws: 손에 든 RealSense (+ 라즈베리파이) 로 큰 사무실을 걸으며 SLAM — recycling-ws · default-ws 와 무관한 독립 프로젝트 (라이브러리는 libs/ 만 쓴다)
 set(_libs ${PROJECT_SOURCE_DIR}/../libs)
 
-# 1) ctest: 걷는 사람 (웨이포인트 따라가기) 의 확인 — 시뮬레이터 · 엔진 없이
-srf_examples_test(rgbd_slam rgbd_slam.cpp)
-target_include_directories(rgbd_slam PRIVATE simulator)
-target_link_libraries(rgbd_slam PRIVATE srf_engine::srf_engine)
+# 1) ctest: 걷는 사람 (웨이포인트 따라가기) · 사무실 문이 길을 막지 않는지 — 엔진 없이
+srf_examples_test(rgbd_slam rgbd_slam.cpp phone_align_test.cpp)
+target_include_directories(rgbd_slam PRIVATE simulator real)
+target_link_libraries(rgbd_slam PRIVATE srf_engine::srf_engine srf_simulator::assets)
 
 # 2) 스택 (engine/): RealSense 장치 (실기든 시뮬레이터의 대역이든) 를 받아 드라이버 노드와 SLAM 스택을 띄운다 — 바퀴 · IMU · 라이다는 없다
 add_library(rgbd_slam_engine STATIC engine/engine.cpp)
 target_include_directories(rgbd_slam_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rgbd_slam_engine PUBLIC srf_engine::srf_engine PRIVATE srf_tf::srf_tf srf_map::srf_map
+target_link_libraries(rgbd_slam_engine PUBLIC srf_engine::srf_engine PRIVATE srf_tf::srf_tf srf_map::srf_map srf_localization::srf_localization
   srf_point_cloud_reconstruction::srf_point_cloud_reconstruction srf_cartographer::srf_cartographer srf_nav::srf_nav realsense_srf::realsense_srf)
 target_compile_options(rgbd_slam_engine PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -24,19 +24,43 @@ if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
   endif()
 endif()
 add_subdirectory(${_libs}/realsense-srf/sim realsense_srf_sim_build)  # srf-simulator · Qt 뒤에 더해야 그 타깃을 본다
-add_executable(rgbd_slam_simulator simulator/main.cpp simulator/robots/handheld.cpp)
+add_executable(rgbd_slam_simulator simulator/main.cpp simulator/robots/handheld.cpp simulator/robots/handheld_lidar.cpp simulator/robots/turtlebot.cpp)
 target_include_directories(rgbd_slam_simulator PRIVATE simulator)
-target_link_libraries(rgbd_slam_simulator PRIVATE rgbd_slam_engine srf_simulator::assets srf_simulator::scene realsense_srf::sim realsense_srf::sim_qt srf_tf::srf_tf Qt6::Widgets)
+target_link_libraries(rgbd_slam_simulator PRIVATE rgbd_slam_engine srf_simulator::assets srf_simulator::scene realsense_srf::sim realsense_srf::sim_qt iphone_srf::sim android_srf::sim srf_tf::srf_tf Qt6::Widgets srf::bag)
 target_compile_definitions(rgbd_slam_simulator PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description"
   RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps")
 target_compile_options(rgbd_slam_simulator PRIVATE -Wall -Wextra -Wpedantic)
 
+# 3-1) 실기: 손에 든 RealSense D435 하나 — librealsense2 가 있을 때만 (./run-real.sh)
+#   흐름 (real_app.cpp) 은 장치와 따로 묶는다: 가짜 카메라 · 가짜 폰으로 같은 코드를 시험한다 (rgbd_slam_real_test)
+add_custom_target(rgbd_slam_build_info COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/.. -DOUT=${CMAKE_CURRENT_BINARY_DIR}/build_info.cpp -P ${CMAKE_CURRENT_SOURCE_DIR}/real/build_info.cmake
+  BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/build_info.cpp VERBATIM)
+add_library(rgbd_slam_real_app STATIC real/real_app.cpp ${CMAKE_CURRENT_BINARY_DIR}/build_info.cpp)
+add_dependencies(rgbd_slam_real_app rgbd_slam_build_info)
+target_include_directories(rgbd_slam_real_app PUBLIC real)
+target_link_libraries(rgbd_slam_real_app PUBLIC rgbd_slam_engine realsense_srf::realsense_srf PRIVATE iphone_srf::iphone_srf srf_tf::srf_tf srf::bag
+  srf_cartographer::srf_cartographer srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
+target_compile_definitions(rgbd_slam_real_app PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description" RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
+  RGBD_SLAM_RECORDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/real")
+target_compile_options(rgbd_slam_real_app PRIVATE -Wall -Wextra -Wpedantic)
+if(TARGET realsense_srf::device)
+  add_executable(rgbd_slam_real real/main.cpp)
+  target_link_libraries(rgbd_slam_real PRIVATE rgbd_slam_real_app realsense_srf::device)
+  target_compile_options(rgbd_slam_real PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_executable(rgbd_slam_real_test real/real_app_test.cpp)
+target_include_directories(rgbd_slam_real_test PRIVATE ${_libs}/iphone-srf/sim/include)  # 가짜 usbmuxd (헤더만)
+target_link_libraries(rgbd_slam_real_test PRIVATE rgbd_slam_real_app srf::bag)
+target_compile_definitions(rgbd_slam_real_test PRIVATE RGBD_SLAM_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/configs/real.yaml")
+target_compile_options(rgbd_slam_real_test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME rgbd_slam_real_test COMMAND rgbd_slam_real_test)  # 약 70 초
+
 # 4) 웹 Viz: 지도 · TF · SLAM 패널 (지도 저장 · 모드) · 텔레옵 + map_surface (3D 탭) · 카메라 — ./run-viz-web.sh
-foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
+foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf iphone-srf android-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 add_executable(rgbd_slam_viz_web viz/web/main.cpp)
-target_link_libraries(rgbd_slam_viz_web PRIVATE srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web)
+target_link_libraries(rgbd_slam_viz_web PRIVATE srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web iphone_srf::viz_web android_srf::viz_web)
 target_compile_definitions(rgbd_slam_viz_web PRIVATE RGBD_SLAM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www")
 target_compile_options(rgbd_slam_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -44,3 +68,25 @@ target_compile_options(rgbd_slam_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(rgbd_slam_walk_check walk_check.cpp)
 target_link_libraries(rgbd_slam_walk_check PRIVATE srf_map::srf_map srf_tf::srf_tf)
 target_compile_options(rgbd_slam_walk_check PRIVATE -Wall -Wextra -Wpedantic)
+
+# 7) 재생 벤치: 시뮬레이터 --record 로 담은 mcap 을 같은 SLAM 스택에 결정적으로 넣어 오차를 잰다 (ctest 가 아니다 — ./bench.sh 가 기록 × 변형을 돌린다)
+add_executable(rgbd_slam_replay replay.cpp)
+target_link_libraries(rgbd_slam_replay PRIVATE rgbd_slam_engine srf::bag srf_map::srf_map srf_tf::srf_tf srf_cartographer::srf_cartographer srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
+target_compile_options(rgbd_slam_replay PRIVATE -Wall -Wextra -Wpedantic)
+
+# 8) 카메라에 묶은 폰의 각도 · 시각 차이를 카메라 (ICP) 와 폰의 회전만으로 잰다 — 녹화 · 실시간
+add_executable(rgbd_slam_phone_align phone_align.cpp)
+target_include_directories(rgbd_slam_phone_align PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(rgbd_slam_phone_align PRIVATE srf_localization::srf_localization srf_tf::srf_tf srf::bag)
+target_compile_options(rgbd_slam_phone_align PRIVATE -Wall -Wextra -Wpedantic)
+
+# 9) 색 영상만 (또는 폰 IMU 와) 으로 하는 odometry 를 녹화에서 돌린다 — 깊이 ICP 와 견준다 (채점: visual_score.py)
+add_executable(rgbd_slam_visual_replay visual_replay.cpp)
+target_include_directories(rgbd_slam_visual_replay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(rgbd_slam_visual_replay PRIVATE srf_localization::srf_localization srf_tf::srf_tf srf::bag realsense_srf::realsense_srf)
+target_compile_options(rgbd_slam_visual_replay PRIVATE -Wall -Wextra -Wpedantic)
+
+# 6) 카메라 둘을 합친 구름 (turtlebot2 · handheld2) 이 서로 맞는지 — 겹친 곳 ICP · 반 바퀴 돌아 앞 ↔ 뒤 · 돌며 벽 방향 차 (ctest 가 아니다, 시뮬레이터에 붙는다)
+add_executable(rgbd_slam_merge_check merge_check.cpp)
+target_link_libraries(rgbd_slam_merge_check PRIVATE srf_tf::srf_tf srf_cartographer::srf_cartographer Qt6::Gui)
+target_compile_options(rgbd_slam_merge_check PRIVATE -Wall -Wextra -Wpedantic)

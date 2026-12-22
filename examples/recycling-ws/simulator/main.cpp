@@ -26,6 +26,7 @@
 #include <thread>
 #include <utility>
 
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_engine/util/env.hpp"
 #include "srf_engine/util/json.hpp"
@@ -163,7 +164,7 @@ int main(int argc, char** argv) {
                  "         [--scene normal|multi|ambiguous|absent] [--target can|pet|paper] [--items N]\n"
                  "         [--lying-ratio 0~1] [--obstacles N]\n"
                  "         [--bin-capacity 5]\n"
-                 "         [--camera 640x360] [--no-noise] [--slam] [--screenshot PATH] [--headless]\n"
+                 "         [--camera 640x360] [--no-noise] [--slam] [--screenshot PATH] [--headless] [--config APP_YAML]\n"
                  "         [--camera-mount-deg 롤,피치,요]   (손목 RealSense 장착 오차 — 렌더만, 실기처럼 1~1.4°)\n"
                  "         [--speed 1.0]   (실시간 배속: 0=일시정지, 2=두 배. 창의 << | > >> 로도 바꾼다)\n"
                  "         [--map NAME | --no-map]   (기본: 마지막 지도, 없으면 recycling_facility. 지도 마커·구역·시작 위치도)\n"
@@ -174,6 +175,7 @@ int main(int argc, char** argv) {
   // --headless: 창 없이 돈다 (서버·CI·데이터 생성). 시뮬레이션·카메라·네트워크·토픽은 그대로라 viz web으로 본다.
   std::array<double, 3> camera_mount_deg{0.0, 0.0, 0.0};  // --camera-mount-deg 롤,피치,요 (도)
   const bool headless = args.flag("--headless");
+  const std::string config = args.get("--config", std::string());  // App 설정 (app.yaml) — packages: 자기 몸 거르기 메시
   if (headless) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     qputenv("SRF_SIM_VIEW", "cpu");  // 창이 없으면 GPU 컨텍스트를 만들지 않는다
@@ -250,6 +252,7 @@ int main(int argc, char** argv) {
   context_options.artifacts_directory = srf_engine::env::get("SRF_RECYCLING_WS_ARTIFACTS_DIR", SRF_RECYCLING_WS_ARTIFACTS_DIR);
   context_options.executor_threads = 10;
   context_options.time_source = std::make_shared<srf_engine::SimulatedTimeSource>();
+  if (!config.empty()) context_options.packages = srf_engine::AppConfig::load(config).packages();  // package:// (cartographer 의 자기 몸 거르기)
   if (port > 0) {
     context_options.network.name = context_options.name;
     context_options.network.host = "0.0.0.0";

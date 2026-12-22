@@ -1,0 +1,4 @@
+# 변형: 점 → 면 refiner (구름마다 세로 면)
+extends: ../cartographer.yaml
+refiner:
+  plugins: [srf_cartographer::PointToPlaneRefiner]

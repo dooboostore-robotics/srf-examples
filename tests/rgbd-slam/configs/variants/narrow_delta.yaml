@@ -1,0 +1,5 @@
+# 변형: 좁은 창 + 예상 자리에서 멀어지는 값에 비용 (Cartographer 원본 real_time_correlative_scan_matcher 기본 0.1 · 0.1)
+extends: narrow.yaml
+matcher:
+  translation_delta_cost_weight: 0.1
+  rotation_delta_cost_weight: 0.1

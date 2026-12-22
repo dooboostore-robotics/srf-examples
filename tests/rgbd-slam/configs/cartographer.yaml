@@ -1,0 +1,21 @@
+# cartographer_node 파라미터 (rgbd-slam 기본) — 시뮬레이터 (--config configs/app.yaml) · rgbd_slam_replay (--params-file) 가 같은 것을 쓴다.
+#   이 값이 코드 (engine.cpp) 의 값보다 세다 (Context 파라미터 덮기, ROS 2 params-file 처럼). 몸마다 다른 값
+#   (linear/angular_search_window · points_min/max_height · visual_topic · 토픽) 은 여기 두지 않는다 — 넣으면 모든 몸에 같이 걸린다.
+#   플러그인 이름: srf-cartographer README (sampler · submap · matcher · loop · refiner). 변형은 variants/*.yaml 이 이 파일을 extends 하고 하나만 바꾼다.
+sampler:
+  plugin: srf_cartographer::UniformSampler
+submap:
+  plugin: srf_cartographer::ProbabilityGridSubmap
+matcher:
+  plugin: srf_cartographer::CorrelativeScanMatcher
+  tracking_device: cpu
+  relocalization_device: auto
+  translation_delta_cost_weight: 0.0
+  rotation_delta_cost_weight: 0.0
+loop:
+  plugin: srf_cartographer::SubmapLoopCloser
+  search_radius: 2.0
+  min_travel: 6.0
+body_clear_radius: 0.3
+map_mesh_memory_mb: 500.0  # 지도를 저장할 때 면까지 (surface.ply 에 점 + 면, keyframe_clouds.bin 에 재료). 장마다의 3D 구름을 이만큼까지 갖고 있는다 (한 장 약 0.1 MB)
+# refiner.plugins: 없음 (빈 목록은 못 쓴다 — 키를 빼면 refiner 없음)

@@ -25,6 +25,9 @@ add_subdirectory(../../libs/srf-cartographer srf_cartographer_build)
 # 하드웨어 드라이버 (실기 장치 · 시뮬레이터의 대역 장치가 같은 드라이버 노드를 탄다)
 add_subdirectory(../../libs/opencr-srf opencr_srf_build)
 add_subdirectory(../../libs/lds03-srf lds03_srf_build)
+add_subdirectory(../../libs/iphone-srf iphone_srf_build)
+add_subdirectory(../../libs/android-srf android_srf_build)
+add_subdirectory(../../libs/picam-srf picam_srf_build)  # libcamera 가 있으면 picam_srf::device 도
 add_subdirectory(../../libs/realsense-srf realsense_srf_build)  # librealsense2 가 있으면 realsense_srf::device 도
 add_subdirectory(../../libs/srf-simulator srf_simulator_build)  # 첫 빌드는 MuJoCo 를 받아 빌드한다 (몇 분)
 if(MULTI_CONTROL_BUILD_VIZ_QT OR MULTI_CONTROL_BUILD_VIZ_TUI)
@@ -38,7 +41,7 @@ add_library(multi_control_engine STATIC engine/engine.cpp)
 target_include_directories(multi_control_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(multi_control_engine PUBLIC srf_engine::srf_engine PRIVATE srf_tf::srf_tf srf_localization::srf_localization srf_map::srf_map
   srf_point_cloud_reconstruction::srf_point_cloud_reconstruction srf_cartographer::srf_cartographer srf_nav::srf_nav
-  opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf)
+  opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf iphone_srf::iphone_srf android_srf::android_srf picam_srf::picam_srf)
 target_compile_options(multi_control_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 # 3) 시뮬레이터 (진실 화면 창, --headless 면 창 없이) — recycling-ws/simulator 와 같은 짜임 (./run-simulator.sh):
@@ -52,10 +55,13 @@ if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
     set_target_properties(WrapOpenGL::WrapOpenGL PROPERTIES INTERFACE_LINK_LIBRARIES "${_multi_control_wrap_libs}")
   endif()
 endif()
-# 하드웨어 레포의 시뮬 플러그인 (srf-simulator · Qt 뒤에 더해야 그 타깃을 본다): RealSense (+ 화면 탭) · LDS-03 · OpenCR
+# 하드웨어 레포의 시뮬 플러그인 (srf-simulator · Qt 뒤에 더해야 그 타깃을 본다): RealSense (+ 화면 탭) · LDS-03 · OpenCR · 폰 · 라즈베리파이 카메라
 add_subdirectory(${_libs}/realsense-srf/sim realsense_srf_sim_build)
 add_subdirectory(${_libs}/lds03-srf/sim lds03_srf_sim_build)
 add_subdirectory(${_libs}/opencr-srf/sim opencr_srf_sim_build)
+add_subdirectory(${_libs}/iphone-srf/sim iphone_srf_sim_build)
+add_subdirectory(${_libs}/android-srf/sim android_srf_sim_build)
+add_subdirectory(${_libs}/picam-srf/sim picam_srf_sim_build)
 
 # 시뮬레이터: 월드 하나에 로봇 여러 대 (로봇마다 App). 렌더 · 진실 화면 = srf-simulator (render · scene), 장치 = 하드웨어 레포의 sim/
 add_executable(multi_control_simulator simulator/main.cpp
@@ -64,18 +70,19 @@ add_executable(multi_control_simulator simulator/main.cpp
 target_include_directories(multi_control_simulator PRIVATE simulator)
 target_link_libraries(multi_control_simulator PRIVATE multi_control_engine srf_simulator::assets srf_simulator::robots srf_simulator::scene srf_tf::srf_tf Qt6::Widgets
   opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf
-  opencr_srf::sim lds03_srf::sim realsense_srf::sim realsense_srf::sim_qt)
+  opencr_srf::sim lds03_srf::sim realsense_srf::sim realsense_srf::sim_qt iphone_srf::sim android_srf::sim picam_srf::sim)
 target_compile_definitions(multi_control_simulator PRIVATE MULTI_CONTROL_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description"
   MULTI_CONTROL_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(multi_control_simulator PRIVATE -Wall -Wextra -Wpedantic)
 
-foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf opencr-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
+foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf opencr-srf iphone-srf android-srf picam-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 # viz 중앙 서버 (관제): 배차 · 교통 관제 노드 (viz/nodes/ — 노드마다 폴더) + 웹. App 이름 viz, 파일 = artifacts/viz (공유 지도 · 그래프 · 미션)
 add_executable(multi_control_viz_web viz/web/main.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp)
 target_include_directories(multi_control_viz_web PRIVATE viz)
-target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
+target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web
+  iphone_srf::viz_web android_srf::viz_web picam_srf::viz_web)
 target_compile_definitions(multi_control_viz_web PRIVATE MULTI_CONTROL_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www"
   MULTI_CONTROL_VIZ_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(multi_control_viz_web PRIVATE -Wall -Wextra -Wpedantic)
@@ -84,13 +91,13 @@ target_compile_options(multi_control_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
   add_executable(multi_control_viz_qt viz/qt/main.cpp)
   target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt
-    srf_system_agent::viz_qt opencr_srf::viz_qt lds03_srf::viz_qt realsense_srf::viz_qt)
+    srf_system_agent::viz_qt opencr_srf::viz_qt lds03_srf::viz_qt realsense_srf::viz_qt iphone_srf::viz_qt android_srf::viz_qt picam_srf::viz_qt)
   target_compile_options(multi_control_viz_qt PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 # 터미널 viz (./run-viz-tui.sh): srf-viz TUI 기본 기능 (srf_viz::features_tui) + 라이브러리 기능 (<lib>::viz_tui)
 if(MULTI_CONTROL_BUILD_VIZ_TUI AND TARGET srf_viz::features_tui)
   add_executable(multi_control_viz_tui viz/tui/main.cpp)
   target_link_libraries(multi_control_viz_tui PRIVATE srf_viz::features_tui srf_nav::viz_tui srf_tf::viz_tui srf_localization::viz_tui
-    srf_map::viz_tui srf_system_agent::viz_tui opencr_srf::viz_tui lds03_srf::viz_tui realsense_srf::viz_tui)
+    srf_map::viz_tui srf_system_agent::viz_tui opencr_srf::viz_tui lds03_srf::viz_tui realsense_srf::viz_tui iphone_srf::viz_tui android_srf::viz_tui picam_srf::viz_tui)
   target_compile_options(multi_control_viz_tui PRIVATE -Wall -Wextra -Wpedantic)
 endif()

@@ -1,0 +1,4 @@
+# 변형: 선 + 면 refiner
+extends: ../cartographer.yaml
+refiner:
+  plugins: [srf_cartographer::PointToLineRefiner, srf_cartographer::PointToPlaneRefiner]

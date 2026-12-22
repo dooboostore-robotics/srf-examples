@@ -1,0 +1,4 @@
+# 변형: loop = Scan Context (지도 전체에서 자리 알아보기 — 밀림이 커도 닫는다)
+extends: ../cartographer.yaml
+loop:
+  plugin: srf_cartographer::ScanContextLoopCloser

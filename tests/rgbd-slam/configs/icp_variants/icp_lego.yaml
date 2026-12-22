@@ -1,0 +1,2 @@
+# ICP 변형: configs/icp_odometry.yaml (지면 분리 + 기울기 유지)
+extends: ../icp_odometry.yaml

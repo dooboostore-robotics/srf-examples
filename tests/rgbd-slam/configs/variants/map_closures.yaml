@@ -1,0 +1,4 @@
+# 변형: loop = MapClosures (지역 지도 BEV 밀도 영상의 ORB 특징 + RANSAC)
+extends: ../cartographer.yaml
+loop:
+  plugin: srf_cartographer::MapClosuresLoopCloser

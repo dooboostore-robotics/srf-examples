@@ -1,0 +1,14 @@
+# icp_odometry 파라미터 — 실기 손 RealSense 하나, 초당 30 장 (한 장 33 ms 안에 끝나야 한다: 밀리면 장 사이가 벌어져 돌기를 놓친다)
+#   icp_lego_color 를 이어받지 않는다: ground_segmentation + hold_tilt + solution_remapping 은 진짜 돌기까지 막았다.
+#   2026-12-22 실물, 손에 들고 왼쪽 360° → 오른쪽 360° (정답 최대 360 · 끝 0°): 그 셋을 켜면 최대 294 · 끝 -66° (색을 끄면 0° — 아예 안 돌았다), 끄면 최대 361–364 · 끝 0.9–3.4° (칸 3–5 cm · 반복 15–30 · 색 유무 16 조합 모두)
+ground_segmentation: false
+hold_tilt: false  # 손에 든 카메라: 6 자유도
+color_noise: 0.03  # 끝 자리 0.13–0.15 m (색 없이 0.10–0.31)
+voxel_size: 0.04
+max_iterations: 15
+device: cpu
+# 아래 둘은 따로 켜고 끈다. 기본으로 켤지는 독립 감사로 정한다 (고치는 데 쓴 녹화로는 정하지 않는다)
+photometric: false  # 맨벽 · 블라인드 앞에서 최근 장의 밝기로 옆 자리를 잡는다. 제자리에서 빨리 (약 130°/s) 돌면 자리를 몇 cm 끈다 (130220)
+level_to_planes: false  # 벽은 수직 · 바닥 천장은 수평: 바닥이 안 보이는 동안 기울기가 밀리지 않게. level_to_floor 를 켠 채로만
+level_to_floor: true  # 시작할 때 바닥이 안 보였어도 돌다가 보이면 odom 을 바로 세우고 지도를 새로 시작한다. 그 뒤로는 기울기 · 높이 밀림을 천천히 고친다
+threads: 12  # 24 코어 노트북에서 가장 빨랐다

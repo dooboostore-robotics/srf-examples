@@ -24,9 +24,9 @@
 #include <utility>
 #include <vector>
 
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_engine/util/env.hpp"
-#include "srf_engine/util/yaml.hpp"
 #include "srf/bag/recorder.hpp"
 #include "srf_engine/context.hpp"
 #ifdef SRF_RECYCLING_WS_WITH_ROS2
@@ -103,7 +103,7 @@ std::vector<std::string> local_addresses() {
 }
 
 void usage() {
-  std::cout << "usage: srf_recycling_ws_real [--opencr PORT] [--lidar PORT] [--port PORT] [--urdf PATH] [--maps DIR] [--map NAME (기본: 마지막 지도)]\n"
+  std::cout << "usage: srf_recycling_ws_real [--opencr PORT] [--lidar PORT] [--port PORT] [--urdf PATH] [--config APP_YAML] [--maps DIR] [--map NAME (기본: 마지막 지도)]\n"
                "                  [--scan-topic NAME] [--scan-rate HZ] [--imu-topic NAME] [--imu-rate HZ]\n"
                "                  [--camera-serial SERIAL] [--camera-rate HZ] [--camera-depth-rate HZ]\n"
                "                  [--camera-width PX] [--camera-height PX] [--camera-color-width PX] [--camera-color-height PX] [--camera-fps N]\n"
@@ -111,6 +111,7 @@ void usage() {
                "                  [--executor-threads N]\n"
                "                  [--no-lidar] [--no-camera] [--slam] [--profile full|data-maker]\n"
                "                  [--disable NAMES] [--enable NAMES] [--ros2] [--ros2-namespace NS]\n"
+               "  --config: App 설정 파일 (app.yaml — configs.realsense 카메라 값 · packages 메시 경로). 없으면 설정 없이 켠다\n"
                "  --profile: full(기본) | data-maker(라이다·지도·Nav2·MoveIt·AI off)\n"
                "  --disable/--enable: 쉼표 목록. lidar, camera, slam, map, nav2,\n"
                "                      collision, moveit, arm, status,\n"
@@ -171,6 +172,7 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
   std::string opencr_port;
   std::string lidar_port;
   std::string urdf_path;
+  std::string config_path;  // --config <app.yaml>: App 설정 (카메라 값 · package:// 표). 없으면 설정 없음 — 몰래 찾지 않는다
   std::string maps_dir;
   std::string startup_map;
   int server_port = 9000;
@@ -202,6 +204,7 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
     opencr_port = args.get("--opencr", srf_engine::env::get("OPENCR_PORT", "/dev/opencr"));
     lidar_port = args.get("--lidar", srf_engine::env::get("LIDAR_PORT", ""));
     urdf_path = args.get("--urdf", SRF_RECYCLING_WS_URDF_PATH);
+    config_path = args.get("--config", std::string());
     maps_dir = args.get("--maps", srf_engine::env::get("SRF_RECYCLING_WS_MAPS_DIR", ""));  // 없으면 이 App 폴더의 maps/ (Context 를 만든 뒤)
     startup_map = args.get("--map", std::string());  // 없으면 마지막 지도 (maps/map.json)
     server_port = args.get("--port", srf_engine::env::get("SRF_RECYCLING_WS_SERVER_PORT", 9000));
@@ -291,12 +294,24 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
     options.network.fragment_threshold = 32 * 1024;
     options.network.socket_send_buffer = 128 * 1024;
   }
+  srf_engine::AppConfig app_config;
+  if (!config_path.empty()) {
+    try {
+      app_config = srf_engine::AppConfig::load(config_path);
+      options.packages = app_config.packages();  // package:// (cartographer · 재구성의 자기 몸 거르기 메시)
+    } catch (const std::exception& error) {
+      std::cerr << "[srf_recycling_ws] --config " << config_path << ": " << error.what() << "\n";
+      return 2;
+    }
+    std::printf("[srf_recycling_ws] App 설정: %s (packages %zu 개)\n", config_path.c_str(), options.packages.size());
+  }
   srf_engine::Context context(options);
   if (maps_dir.empty()) maps_dir = (std::filesystem::path(context.artifacts_directory()) / "maps").string();
-  // 로봇마다 다른 카메라 값 (시리얼 · 해상도 …): <App 폴더>/configs/realsense/config.yaml. 명령줄 인자 · 환경 변수가 있으면 그것이 이긴다
-  if (const auto path = std::filesystem::path(context.artifacts_directory()) / "configs" / "realsense" / "config.yaml"; std::filesystem::exists(path)) {
+  // 로봇마다 다른 카메라 값 (시리얼 · 해상도 …): --config 의 configs.realsense 가 가리키는 파일. 명령줄 인자 · 환경 변수가 있으면 그것이 이긴다
+  {
     try {
-      const auto config = srf_engine::yaml::load(path.string());
+      const auto realsense = app_config.config("realsense");
+      const srf_engine::Json config = realsense.value_or(srf_engine::Json::object());
       const auto number = [&](const char* key, const char* flag, int& value) {
         if (config.contains(key) && !args.value(flag)) value = static_cast<int>(config[key].as_int(value));
       };
@@ -312,9 +327,9 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
       number("depth_decimation", "--camera-depth-decimation", camera_depth_decimation);
       if (config.contains("rate") && !args.value("--camera-rate")) camera_rate = config["rate"].as_double(camera_rate);  // 발행 주기 상한 (새 프레임 확인 Hz)
       if (config.contains("depth_rate") && !args.value("--camera-depth-rate")) camera_depth_rate = config["depth_rate"].as_double(camera_depth_rate);
-      std::printf("[srf_recycling_ws] 카메라 설정: %s (시리얼 %s)\n", path.c_str(), camera_serial.empty() ? "첫 장치" : camera_serial.c_str());
+      if (realsense) std::printf("[srf_recycling_ws] 카메라 설정: configs.realsense (시리얼 %s)\n", camera_serial.empty() ? "첫 장치" : camera_serial.c_str());
     } catch (const std::exception& error) {
-      std::cerr << "[srf_recycling_ws] " << path << ": " << error.what() << "\n";
+      std::cerr << "[srf_recycling_ws] configs.realsense: " << error.what() << "\n";
       return 2;
     }
   }

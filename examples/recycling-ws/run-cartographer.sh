@@ -9,4 +9,4 @@ here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/paths.sh"
 
 "$here/build.sh" simulator
-exec "$SRF_RECYCLING_WS_BUILD_DIR/srf_recycling_ws_cartographer" "$@"
+exec "$SRF_RECYCLING_WS_BUILD_DIR/srf_recycling_ws_cartographer" --config "$here/configs/app.yaml" "$@"
