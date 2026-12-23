@@ -1,0 +1,4 @@
+# viz App 설정 (run-viz-web.sh 가 --config 로 넘긴다). packages: 로봇 URDF 의 package:// 메시를 이 PC 에서 찾는 곳
+packages:
+  turtlebot3_description: ../../../../../libs/srf-simulator/data/robots/robotis/turtlebot3_description
+  open_manipulator_x_description: ../../../../../libs/srf-simulator/data/robots/robotis/open_manipulator_x_description

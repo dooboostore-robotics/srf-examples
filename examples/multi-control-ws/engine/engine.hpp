@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "srf_control/control_manager.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
@@ -83,6 +84,7 @@ class Engine {
 
  private:
   srf_engine::Context& context_;
+  srf_control::ControlManager controls_;  // 노드보다 먼저 만든다 (노드가 소멸할 때 떼어 낸다)
   opencr_srf::OpenCrDevice* opencr_;
   lds03_srf::LdsDevice* lidar_;
   realsense_srf::RealSenseCamera* camera_;

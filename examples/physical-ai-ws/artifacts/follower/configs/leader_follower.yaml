@@ -1,0 +1,9 @@
+# 따라갈 리더 App 의 주소 (시뮬레이터는 자기 leader 를 쓴다). 리더에 토큰이 있으면 token_file 도 (이 파일 폴더 기준)
+leader: {host: 127.0.0.1, port: 9000}
+# leader_follower 노드의 파라미터. 안 적은 것은 노드의 기본값 (README 의 표)
+parameters:
+  align_speed: 0.3          # rad/s — 켤 때 리더 자세로 맞추는 빠르기
+  max_joint_speed: 1.4      # rad/s
+  max_linear_speed: 0.22    # m/s
+  max_angular_speed: 1.0    # rad/s
+  leader_timeout: 0.2       # s — 리더 값이 이보다 늙으면 팔은 멈춰 유지, 바퀴는 0 이고 꺼진다

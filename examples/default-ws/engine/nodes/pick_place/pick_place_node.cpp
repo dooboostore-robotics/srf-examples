@@ -12,7 +12,7 @@
 #include <thread>
 #include <utility>
 
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/math.hpp"
 
@@ -210,14 +210,14 @@ void PickPlaceNode::worker_loop() {
 }
 
 bool PickPlaceNode::switch_arm(std::string& error) {
-  srf_engine::control::SwitchControllerRequest request;
+  srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
   request.start_controllers = {"joint_trajectory_controller"};
   request.stop_controllers = {"arm_command_controller"};
   request.strictness = 0;
   try {
     const auto response = context().services().call<
-        srf_engine::control::SwitchControllerRequest,
-        srf_engine::control::SwitchControllerResponse>(
+        srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
+        srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
         "controller_manager/switch_controller", request);
     if (!response.ok) {
       error = response.message;

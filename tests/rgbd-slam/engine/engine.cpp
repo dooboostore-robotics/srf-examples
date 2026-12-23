@@ -11,17 +11,17 @@
 #include "realsense_srf/realsense_camera.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
-#include "srf_engine/nodes/twist_mux_node.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_map/codecs.hpp"
 #include "srf_map/nodes/map_catalog_node.hpp"
 #include "srf_map/nodes/map_marker_node.hpp"
 #include "srf_map/nodes/map_saver_node.hpp"
 #include "srf_map/nodes/map_server_node.hpp"
+#include "srf_mux/nodes/twist_mux_node.hpp"
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
 #include "srf_localization/nodes/icp_odometry_node.hpp"
 #include "srf_localization/nodes/visual_odometry_node.hpp"
-#include "srf_point_cloud_reconstruction/nodes/point_cloud_concatenate_node.hpp"
+#include "srf_point_cloud/nodes/point_cloud_concatenate_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_tf/tf_topics.hpp"
@@ -124,14 +124,14 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
                {"color_hfov_deg", o.camera_color_hfov_deg}, {"depth_hfov_deg", o.camera_depth_hfov_deg}, {"depth_vfov_deg", o.camera_depth_vfov_deg}}));
   }
   if (o.slam && !camera_clouds.empty()) {
-    add(std::make_unique<srf_point_cloud_reconstruction::PointCloudConcatenateNode>(
+    add(std::make_unique<srf_point_cloud::PointCloudConcatenateNode>(
         context, "concatenate_data",
         Params{{"input_topics", camera_clouds}, {"output_topic", o.camera_points_topic}, {"output_frame", std::string("base_link")},
                {"fixed_frame", o.concatenate_fixed_frame}, {"timeout_sec", 0.1}, {"add_viewpoint", true}}));
   }
   add(std::make_unique<srf_engine::nodes::DiagnosticAggregatorNode>(context));  // diagnostics → diagnostics_agg (Viz 의 Diagnostics 탭)
   // 시뮬레이터의 몸을 키보드 · Viz 텔레옵으로 움직일 때: cmd_vel_teleop → twist_mux → velocity_smoother → cmd_vel (실기에서는 받는 쪽이 없다)
-  add(std::make_unique<srf_engine::nodes::TwistMuxNode>(
+  add(std::make_unique<srf_mux::TwistMuxNode>(
       context, "twist_mux",
       Params{{"cmd_vel_out", std::string("cmd_vel_mux")}, {"topics", std::vector<std::string>{"teleop"}},
              {"teleop.topic", std::string("cmd_vel_teleop")}, {"teleop.priority", std::int64_t{100}}, {"teleop.timeout", 0.5}}));

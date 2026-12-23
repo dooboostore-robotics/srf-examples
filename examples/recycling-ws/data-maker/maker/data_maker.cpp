@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_engine/math.hpp"
@@ -1028,14 +1028,14 @@ void DataMaker::connect_robot() {
 }
 
 void DataMaker::switch_controller(bool manual) {
-  srf_engine::control::SwitchControllerRequest request;
+  srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
   request.start_controllers = manual ? std::vector<std::string>{"arm_command_controller"}
                                      : std::vector<std::string>{"joint_trajectory_controller"};
   request.stop_controllers = manual ? std::vector<std::string>{"joint_trajectory_controller"}
                                     : std::vector<std::string>{"arm_command_controller"};
   request.strictness = 0;
-  const auto response = node_->call_service<srf_engine::control::SwitchControllerRequest,
-                                            srf_engine::control::SwitchControllerResponse>(
+  const auto response = node_->call_service<srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
+                                            srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
       "controller_manager/switch_controller", request);
   if (!response.ok) {
     throw std::runtime_error(response.message.empty() ? "switch_controller 실패" : response.message);

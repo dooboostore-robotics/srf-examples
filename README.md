@@ -13,13 +13,17 @@ Complete robot applications built on [srf](https://github.com/dooboostore-roboti
 ```
 libs/                     the libraries and tools these examples use, as git submodules
   srf/                    the srf command (topic · service · bag), srf::bag recording, and the family's docs
-  srf-engine/             the core library: nodes, topics, actions, control, peer network
+  srf-engine/             the core library: nodes, topics, actions, peer network
   srf-nav/                navigation: Nav2-style stack, navigator, velocity smoother, collision monitor
   srf-manipulation/       arm: MoveIt-style planning, arm servo, URDF arm chain
   srf-tf/                 coordinate transforms: TF buffer, listener, broadcasters, robot_state_publisher
   srf-localization/       wheel odometry and the odometry + IMU EKF
   srf-map/                map files (nav2 map.yaml + PGM) and map markers / zones
   srf-cartographer/       2D SLAM: mapping and localization
+  srf-control/            hardware control (ros2_control style): controller manager and controllers
+  srf-mux/                command muxes: twist_mux, joint_state_mux
+  srf-imu/                imu_merge: several IMUs into one
+  srf-point-cloud/        concatenate_data: several point clouds into one
   srf-scheduler/          cron-style scheduler: action goals at set times
   srf-system-agent/       the node on the robot's OS: resources, commands, terminal (+ viewer panels)
   srf-viz/                viewers: Qt (3D/2D), web, terminal
@@ -142,13 +146,17 @@ Pick what your robot needs:
 
 | Library | Gives you | CMake target |
 |---|---|---|
-| [srf-engine](https://github.com/dooboostore-robotics/srf-engine) | **Always.** Nodes, topics, timers, parameters, services, actions, TF, PeerNetwork, command muxes, hardware control | `srf_engine::srf_engine` |
+| [srf-engine](https://github.com/dooboostore-robotics/srf-engine) | **Always.** Nodes, topics, timers, parameters, services, actions, TF, PeerNetwork | `srf_engine::srf_engine` |
 | [srf-nav](https://github.com/dooboostore-robotics/srf-nav) | Navigation: Nav2-style planners, controllers, costmaps, navigator, velocity smoother, collision monitor, map server | `srf_nav::srf_nav` (needs srf-map) |
 | [srf-manipulation](https://github.com/dooboostore-robotics/srf-manipulation) | Arm planning: MoveIt-style move_group, kinematics, arm servo | `srf_manipulation::srf_manipulation` |
 | [srf-tf](https://github.com/dooboostore-robotics/srf-tf) | **Almost always.** TF: buffer, listener, broadcasters, robot_state_publisher (URDF → TF), tf_echo | `srf_tf::srf_tf` |
 | [srf-localization](https://github.com/dooboostore-robotics/srf-localization) | Wheel odometry (diff_drive_odometry) and the odometry + IMU EKF | `srf_localization::srf_localization` |
 | [srf-map](https://github.com/dooboostore-robotics/srf-map) | Map files (nav2 `map.yaml` + PGM) and the map_marker node (named markers, keepout / speed zones) | `srf_map::srf_map` |
 | [srf-cartographer](https://github.com/dooboostore-robotics/srf-cartographer) | 2D SLAM: builds a map from lidar scans, or localizes in an existing one | `srf_cartographer::srf_cartographer` |
+| [srf-control](https://github.com/dooboostore-robotics/srf-control) | Hardware control (ros2_control style): hardware interface, controller manager, joint state broadcaster, trajectory, forward command and diff drive controllers | `srf_control::srf_control` |
+| [srf-mux](https://github.com/dooboostore-robotics/srf-mux) | Command muxes: twist_mux (navigation, teleop, … → one velocity command), joint_state_mux (the same for arm joints) | `srf_mux::srf_mux` |
+| [srf-imu](https://github.com/dooboostore-robotics/srf-imu) | imu_merge: several IMUs (board, phone, …) → one `imu/data` | `srf_imu::srf_imu` |
+| [srf-point-cloud](https://github.com/dooboostore-robotics/srf-point-cloud) | concatenate_data: the point clouds of several sensors → one, in one frame at one time | `srf_point_cloud::srf_point_cloud` |
 | [srf-scheduler](https://github.com/dooboostore-robotics/srf-scheduler) | Cron-style scheduler: sends action goals at set times, keeps run history | `srf_scheduler::srf_scheduler` |
 | [srf-system-agent](https://github.com/dooboostore-robotics/srf-system-agent) | The node on the robot's OS: CPU / RAM / GPU / temperatures, shell commands, web terminal; viewer panels in `viz/` | `srf_system_agent::srf_system_agent` · `srf_system_agent::viz_web` / `viz_qt` / `viz_tui` |
 | [srf-viz](https://github.com/dooboostore-robotics/srf-viz) | Viewers: web (browser), terminal (SSH), Qt (needs Qt6) | `srf_viz::web` · `srf_viz::tui` · `srf_viz::qt` |

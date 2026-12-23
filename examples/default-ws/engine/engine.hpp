@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
+#include "srf_control/control_manager.hpp"
 #include "srf_engine/context.hpp"
 
-namespace srf_engine::control {
-class ControlManager;
+namespace srf_control {
 class ControllerManagerNode;
 }
 namespace srf_engine::sensor {
@@ -22,8 +22,10 @@ namespace srf_map {
 class MapMarkerNode;
 }
 namespace srf_engine::nodes {
-class TwistMuxNode;
 class DiagnosticAggregatorNode;
+}
+namespace srf_mux {
+class TwistMuxNode;
 }
 namespace srf_localization {
 class EkfNode;
@@ -175,6 +177,7 @@ class Engine {
   EngineOptions options_;
   std::string urdf_;
 
+  srf_control::ControlManager controls_;  // 노드보다 먼저 만든다 (노드가 소멸할 때 떼어 낸다)
   std::unique_ptr<opencr_srf::OpenCrNode> opencr_node_;  // 하드웨어 드라이버 노드 (장치 + Sensor · Control 을 매니저에 붙인다)
   std::unique_ptr<lds03_srf::Lds03Node> lds_node_;
   std::unique_ptr<realsense_srf::RealSenseNode> realsense_node_;
@@ -186,7 +189,7 @@ class Engine {
   std::unique_ptr<NavBehaviorNode> nav_behavior_;
   std::unique_ptr<GraspDetectorNode> grasp_detector_;
   std::unique_ptr<AiContextNode> ai_context_;
-  std::unique_ptr<srf_engine::control::ControllerManagerNode> controller_manager_;
+  std::unique_ptr<srf_control::ControllerManagerNode> controller_manager_;
   std::unique_ptr<srf_localization::EkfNode> ekf_;
   std::unique_ptr<srf_manipulation::MoveGroupNode> move_group_;
 
@@ -203,7 +206,7 @@ class Engine {
   std::unique_ptr<srf_nav::ControllerServerNode> controller_;
   std::unique_ptr<srf_nav::BehaviorServerNode> behavior_;
   std::unique_ptr<srf_nav::BtNavigatorNode> bt_navigator_;
-  std::unique_ptr<srf_engine::nodes::TwistMuxNode> mux_;
+  std::unique_ptr<srf_mux::TwistMuxNode> mux_;
   std::unique_ptr<srf_engine::nodes::DiagnosticAggregatorNode> diagnostic_aggregator_;
   std::unique_ptr<srf_nav::VelocitySmootherNode> smoother_;
   std::unique_ptr<srf_nav::CollisionMonitorNode> collision_;

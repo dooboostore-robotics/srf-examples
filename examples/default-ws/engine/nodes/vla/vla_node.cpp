@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/msgs.hpp"
 
 #include "srf_engine/util/base64.hpp"
@@ -428,7 +428,7 @@ bool VlaNode::request_plan(std::uint64_t, const std::string& target,
 }
 
 bool VlaNode::switch_arm(bool manual, std::string& error) {
-  srf_engine::control::SwitchControllerRequest request;
+  srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
   if (manual) {
     request.start_controllers = {"arm_command_controller"};
     request.stop_controllers = {"joint_trajectory_controller"};
@@ -439,8 +439,8 @@ bool VlaNode::switch_arm(bool manual, std::string& error) {
   request.strictness = 0;
   try {
     const auto response = context().services().call<
-        srf_engine::control::SwitchControllerRequest,
-        srf_engine::control::SwitchControllerResponse>(
+        srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
+        srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
         "controller_manager/switch_controller", request);
     if (!response.ok) {
       error = response.message;

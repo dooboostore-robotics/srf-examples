@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
   srf_nav::viz::register_web_plugins(registry, {"slam"});  // SLAM 패널: 모드 (mapping · localization) · 지도 저장 · 불러오기  srf_viz::web::register_web_plugins(registry, {"teleop_drone", "diagnostics"});
-  realsense_srf::viz::register_web_plugin(registry);  // Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
+  realsense_srf::viz::register_web_plugin(registry);  // RealSense Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 
   srf_engine::net::PeerNetworkOptions network;
   network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다

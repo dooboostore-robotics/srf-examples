@@ -220,7 +220,7 @@ int main(int argc, char** argv) {
   options.network.port = static_cast<std::uint16_t>(port);
   options.network.token = net::token_argument(args);
   options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (recycling-ws 와 같다)
-  if (odometry == "rgb-imu") options.parameters["visual_odometry"] = {{"imu_gravity_removed", phone_name == "iphone"}, {"imu_time_offset", 0.010}};  // 가짜 폰의 값: 아이폰 앱은 중력을 빼고, 시각은 둘 다 10 ms 늦다
+  if (odometry == "rgb-imu") options.parameters["visual_odometry"] = {{"imu_time_offset", 0.010}};  // 가짜 폰의 값: 시각이 둘 다 10 ms 늦다
   if (!config_path.empty() && record_path.empty()) {  // cartographer 파라미터 (--record 는 SLAM 을 안 띄운다): configs/cartographer.yaml (코드 값보다 세다)
     const auto app_config = AppConfig::load(config_path);
     if (const auto cartographer = app_config.config("cartographer")) options.parameters["cartographer_node"] = to_parameters(*cartographer);

@@ -15,6 +15,8 @@ option(MULTI_CONTROL_BUILD_VIZ_TUI "터미널 viz (viz/tui)" OFF)
 set(SRF_BUILD_VIZ ${MULTI_CONTROL_BUILD_VIZ_QT})
 set(SRF_BUILD_VIZ_TUI ${MULTI_CONTROL_BUILD_VIZ_TUI})
 add_subdirectory(../../libs/srf-engine srf_engine_build)
+add_subdirectory(../../libs/srf-mux srf_mux_build)
+add_subdirectory(../../libs/srf-control srf_control_build)
 add_subdirectory(../../libs/srf-tf srf_tf_build)
 add_subdirectory(../../libs/srf-viz srf_viz_build)
 add_subdirectory(../../libs/srf-map srf_map_build)
@@ -39,7 +41,7 @@ set(_libs ${PROJECT_SOURCE_DIR}/../../libs)
 # 2) 로봇 스택 (engine/): 하드웨어 장치 (OpenCR · LDS · RealSense — 실기든 시뮬레이터의 대역이든) 를 받아 드라이버 노드와 로봇 스택을 띄운다
 add_library(multi_control_engine STATIC engine/engine.cpp)
 target_include_directories(multi_control_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(multi_control_engine PUBLIC srf_engine::srf_engine PRIVATE srf_tf::srf_tf srf_localization::srf_localization srf_map::srf_map
+target_link_libraries(multi_control_engine PUBLIC srf_engine::srf_engine srf_control::srf_control PRIVATE srf_mux::srf_mux srf_tf::srf_tf srf_localization::srf_localization srf_map::srf_map
   srf_point_cloud_reconstruction::srf_point_cloud_reconstruction srf_cartographer::srf_cartographer srf_nav::srf_nav
   opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf iphone_srf::iphone_srf android_srf::android_srf picam_srf::picam_srf)
 target_compile_options(multi_control_engine PRIVATE -Wall -Wextra -Wpedantic)

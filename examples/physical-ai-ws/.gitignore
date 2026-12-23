@@ -1,0 +1,6 @@
+build/
+# 실행 중 생기는 것. 설정 (configs/) 은 남긴다
+artifacts/*/*
+!artifacts/*/configs/
+*.mcap
+secrets/

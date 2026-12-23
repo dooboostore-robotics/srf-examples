@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
   srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시  srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);  // 하드웨어 드라이버 패널 (recycling-ws 와 같다)
   lds03_srf::viz::register_web_plugin(registry);
-  realsense_srf::viz::register_web_plugin(registry);  // Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
+  realsense_srf::viz::register_web_plugin(registry);  // RealSense Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 
   srf_engine::net::PeerNetworkOptions network;
   network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다

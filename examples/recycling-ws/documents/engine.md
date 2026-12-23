@@ -381,4 +381,4 @@ tools/cross/                 Pi cross-build · deploy
 ```
 
 Hardware drivers (device + sensor / control node) live in `../../libs/opencr-srf`, `../../libs/lds03-srf`, `../../libs/realsense-srf`; the OpenCR firmware is in `../../libs/opencr-srf/firmware/`.
-Shared nodes (EKF · Cartographer · Nav2 · MoveIt · map · twist_mux · velocity_smoother · collision_monitor · joint_state_mux · arm_servo · system_agent) live in `../../libs/srf-engine`.
+Shared nodes (EKF · Cartographer · Nav2 · MoveIt · map · velocity_smoother · collision_monitor · arm_servo · system_agent) live in `../../libs/srf-engine`; twist_mux · joint_state_mux in `../../libs/srf-mux`.

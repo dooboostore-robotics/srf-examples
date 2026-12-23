@@ -12,16 +12,15 @@
 #include "realsense_srf/nodes/realsense_node.hpp"
 #include "realsense_srf/realsense_camera.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
-#include "srf_engine/control/control_manager.hpp"
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_control/nodes/controller_manager_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
-#include "srf_engine/nodes/twist_mux_node.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
 #include "srf_map/codecs.hpp"
 #include "srf_map/nodes/map_catalog_node.hpp"
 #include "srf_map/nodes/map_saver_node.hpp"
 #include "srf_map/nodes/map_server_node.hpp"
+#include "srf_mux/nodes/twist_mux_node.hpp"
 #include "srf_nav/controllers/controller_plugins.hpp"
 #include "srf_nav/nodes/behavior_server_node.hpp"
 #include "srf_nav/nodes/bt_navigator_node.hpp"
@@ -47,17 +46,17 @@ std::vector<bool> ekf_config(std::initializer_list<int> enabled) {
 
 Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, lds03_srf::LdsDevice* lidar, const EngineOptions& o,
                realsense_srf::RealSenseCamera* camera)
-    : context_(context), opencr_(opencr), lidar_(lidar), camera_(camera) {
+    : context_(context), controls_(context), opencr_(opencr), lidar_(lidar), camera_(camera) {
   srf_map::register_codecs();  // 지도 서비스를 다른 프로세스 (Viz) 가 부른다
   const auto add = [this](std::unique_ptr<srf_engine::Node> node) { nodes_.push_back(std::move(node)); };
 
-  // 하드웨어 드라이버 노드: 만들면 장치를 켜고 자기 Sensor · Control 을 context 의 매니저에 붙인다 (실기 · 시뮬 대역 같은 노드)
+  // 하드웨어 드라이버 노드: 만들면 장치를 켜고 자기 Sensor 는 context 의, Control 은 controls_ 의 매니저에 붙인다 (실기 · 시뮬 대역 같은 노드)
   if (opencr_ != nullptr) {
     auto opencr_node = std::make_unique<opencr_srf::OpenCrNode>(
-        context, *opencr_, "opencr",
+        context, controls_, *opencr_, "opencr",
         Params{{"wheel_radius", o.wheel_radius}, {"wheel_separation", o.wheel_separation}, {"imu_topic", o.imu_topic}, {"imu_frame", o.imu_frame}});
     // 바퀴: cmd_vel → diff_drive_controller → OpenCR, 엔코더 → odom · joint_states. 팔 컨트롤러는 아직 없다 (팔은 시뮬레이터 패널이 직접 움직인다)
-    auto controller_manager = std::make_unique<srf_engine::control::ControllerManagerNode>(
+    auto controller_manager = std::make_unique<srf_control::ControllerManagerNode>(
         context, "controller_manager",
         Params{{"update_rate", 100.0},
                {"controller_plugins", std::vector<std::string>{"joint_state_broadcaster", "diff_drive_controller"}},
@@ -76,7 +75,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
                {"diff_drive_controller.odom_publish_rate", 50.0}},
         opencr_node->control());
     // 컨트롤러는 제어 루프 (ControlManager: 읽기 → 이 훅 → 쓰기) 안에서 돈다 — recycling-ws 와 같다 (control_period 0.01 s)
-    context.controls().set_control_hook([manager = controller_manager.get()](double time, double period) { manager->update(time, period); }, 0.01);
+    controls_.set_control_hook([manager = controller_manager.get()](double time, double period) { manager->update(time, period); }, 0.01);
     add(std::move(controller_manager));
     add(std::move(opencr_node));
     // robot_localization 표준 (recycling-ws 와 같다): 바퀴는 직진 · 회전 속도, IMU 는 회전 속도
@@ -100,7 +99,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
   // 조종 (Viz 텔레옵 · 시뮬레이터 창 → cmd_vel_teleop) 과 주행 (controller · behavior → cmd_vel_nav) → twist_mux (텔레옵이 이긴다) → cmd_vel_mux
   //   → velocity_smoother → (2D 라이다가 있으면 collision_monitor →) cmd_vel (로봇) — recycling-ws 와 같은 길 · 우선순위
   const bool collision = lidar_ != nullptr;  // shortcut: collision_monitor 는 LaserScan 만 본다 — 드론 (scan 없음) 은 빼고, 3D 라이다 클라우드를 받게 되면 넣는다
-  add(std::make_unique<srf_engine::nodes::TwistMuxNode>(
+  add(std::make_unique<srf_mux::TwistMuxNode>(
       context, "twist_mux",
       Params{{"cmd_vel_out", std::string("cmd_vel_mux")}, {"topics", std::vector<std::string>{"teleop", "navigation"}},
              {"navigation.topic", std::string("cmd_vel_nav")}, {"navigation.priority", std::int64_t{10}}, {"navigation.timeout", 0.3},
@@ -210,7 +209,7 @@ Engine::~Engine() {
 bool Engine::start() {
   if (started_) return false;
   (void)context_.sensors().start();
-  if (!context_.controls().start()) {
+  if (!controls_.start()) {
     context_.sensors().stop();
     return false;
   }
@@ -222,7 +221,7 @@ bool Engine::start() {
 
 void Engine::stop() {
   if (!started_) return;
-  context_.controls().stop();
+  controls_.stop();
   context_.sensors().stop();
   if (lidar_ != nullptr) lidar_->stop();
   if (camera_ != nullptr) camera_->stop();

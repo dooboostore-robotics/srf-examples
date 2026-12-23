@@ -16,10 +16,9 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/control/control_manager.hpp"
 #include "srf_engine/util/env.hpp"
 #include "nodes/artifacts.hpp"
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_control/nodes/controller_manager_node.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_nav/nodes/collision_monitor_node.hpp"
@@ -39,8 +38,8 @@
 #include "srf_nav/nodes/planner_server_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
-#include "srf_engine/nodes/twist_mux_node.hpp"
-#include "srf_engine/nodes/joint_state_mux_node.hpp"
+#include "srf_mux/nodes/twist_mux_node.hpp"
+#include "srf_mux/nodes/joint_state_mux_node.hpp"
 #include "srf_manipulation/nodes/arm_servo_node.hpp"
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
 #include "srf_engine/msgs.hpp"
@@ -95,7 +94,7 @@ std::vector<bool> ekf_config(std::initializer_list<int> enabled) {
 Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, lds03_srf::LdsDevice* lidar,
                EngineOptions options, realsense_srf::RealSenseCamera* camera)
     : context_(context), opencr_(opencr), lidar_(lidar), camera_(camera),
-      options_(std::move(options)), urdf_(read_text(options_.urdf_path)) {
+      options_(std::move(options)), urdf_(read_text(options_.urdf_path)), controls_(context) {
   if (urdf_.empty()) {
     throw std::runtime_error("Engine: URDF를 읽지 못했다: " + options_.urdf_path);
   }
@@ -112,7 +111,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
 
   // 하드웨어 드라이버 노드: 만들면 장치를 켜고 자기 Sensor · Control 을 context 의 매니저에 붙인다 (실기 · 시뮬 대역 같은 노드)
   opencr_node_ = std::make_unique<opencr_srf::OpenCrNode>(
-      context_, opencr_, "opencr",
+      context_, controls_, opencr_, "opencr",
       std::map<std::string, srf_engine::ParamValue>{{"wheel_radius", options_.wheel_radius},
                                              {"wheel_separation", options_.wheel_separation},
                                              {"control_read_period", options_.control_read_period},
@@ -243,12 +242,12 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   const std::vector<double> arm_lower_limits(kArmLower.begin(), kArmLower.end());  // 네 관절 모두 ±180° (mission_policy.hpp — ROBOTIS ±0.57π 등 → 사용자 2026-12-10 "다 풀어봐")
   const std::vector<double> arm_upper_limits(kArmUpper.begin(), kArmUpper.end());
   if (options_.enable_arm) {
-    joint_mux_ = std::make_unique<srf_engine::nodes::JointStateMuxNode>(context_, "joint_state_mux");  // 기본: moveit 10 · servo 40 · mission 50 · teleop 100 → arm_joint_command
+    joint_mux_ = std::make_unique<srf_mux::JointStateMuxNode>(context_, "joint_state_mux");  // 기본: moveit 10 · servo 40 · mission 50 · teleop 100 → arm_joint_command
     arm_servo_ = std::make_unique<srf_manipulation::ArmServoNode>(
         context_, "arm_servo",
         std::map<std::string, srf_engine::ParamValue>{{"lower_limits", arm_lower_limits}, {"upper_limits", arm_upper_limits}});
   }
-  controller_manager_ = std::make_unique<srf_engine::control::ControllerManagerNode>(
+  controller_manager_ = std::make_unique<srf_control::ControllerManagerNode>(
       context_, "controller_manager", controller_params, opencr_node_->control());
 
   ekf_ = std::make_unique<srf_localization::EkfNode>(
@@ -482,7 +481,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   if (mission_manager_) mux_topics.push_back("recycle");  // mission_manager 가 막은 물체에 붙는 걸음
   // diagnostics (노드마다 · 드라이버) → diagnostics_agg · diagnostics_toplevel_state
   diagnostic_aggregator_ = std::make_unique<srf_engine::nodes::DiagnosticAggregatorNode>(context_);
-  mux_ = std::make_unique<srf_engine::nodes::TwistMuxNode>(
+  mux_ = std::make_unique<srf_mux::TwistMuxNode>(
       context_, "twist_mux",
       std::map<std::string, srf_engine::ParamValue>{
           {"cmd_vel_out", std::string("cmd_vel_mux")},
@@ -529,7 +528,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   }
 
   // 센서 · 제어는 드라이버 노드가 context 의 매니저에 이미 붙였다. 컨트롤러 갱신만 제어 루프에 건다
-  context_.controls().set_control_hook(
+  controls_.set_control_hook(
       [this](double time, double period) { controller_manager_->update(time, period); },
       options_.control_period);
 }
@@ -547,7 +546,7 @@ bool Engine::start() {
     return false;
   }
   (void)context_.sensors().start();
-  if (!context_.controls().start()) {
+  if (!controls_.start()) {
     context_.sensors().stop();
     return false;
   }
@@ -566,7 +565,7 @@ bool Engine::start() {
 
 std::uint64_t Engine::sensor_missed() const { return context_.sensors().missed(); }
 
-std::uint64_t Engine::control_missed() const { return context_.controls().missed(); }
+std::uint64_t Engine::control_missed() const { return controls_.missed(); }
 
 double Engine::slam_lag() const { return cartographer_ ? cartographer_->scan_lag() : 0.0; }
 
@@ -611,7 +610,7 @@ void Engine::stop() {
   if (!started_) {
     return;
   }
-  context_.controls().stop();
+  controls_.stop();
   context_.sensors().stop();
   if (lidar_ != nullptr) {
     lidar_->stop();

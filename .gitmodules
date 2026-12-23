@@ -78,3 +78,19 @@
 	path = libs/picam-srf
 	url = https://github.com/dooboostore-robotics/picam-srf.git
 	branch = main
+[submodule "libs/srf-mux"]
+	path = libs/srf-mux
+	url = https://github.com/dooboostore-robotics/srf-mux.git
+	branch = main
+[submodule "libs/srf-imu"]
+	path = libs/srf-imu
+	url = https://github.com/dooboostore-robotics/srf-imu.git
+	branch = main
+[submodule "libs/srf-point-cloud"]
+	path = libs/srf-point-cloud
+	url = https://github.com/dooboostore-robotics/srf-point-cloud.git
+	branch = main
+[submodule "libs/srf-control"]
+	path = libs/srf-control
+	url = https://github.com/dooboostore-robotics/srf-control.git
+	branch = main

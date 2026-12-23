@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
+#include "srf_control/control_manager.hpp"
 #include "srf_engine/context.hpp"
 
-namespace srf_engine::control {
-class ControlManager;
+namespace srf_control {
 class ControllerManagerNode;
 }
 namespace srf_engine::sensor {
@@ -28,8 +28,10 @@ namespace srf_map {
 class MapMarkerNode;
 }
 namespace srf_engine::nodes {
-class TwistMuxNode;
 class DiagnosticAggregatorNode;
+}
+namespace srf_mux {
+class TwistMuxNode;
 class JointStateMuxNode;
 }
 namespace srf_localization {
@@ -171,6 +173,7 @@ class Engine {
   EngineOptions options_;
   std::string urdf_;
 
+  srf_control::ControlManager controls_;  // 노드보다 먼저 만든다 (노드가 소멸할 때 떼어 낸다)
   std::unique_ptr<opencr_srf::OpenCrNode> opencr_node_;  // 하드웨어 드라이버 노드 (장치 + Sensor · Control 을 매니저에 붙인다)
   std::unique_ptr<lds03_srf::Lds03Node> lds_node_;
   std::unique_ptr<realsense_srf::RealSenseNode> realsense_node_;
@@ -180,7 +183,7 @@ class Engine {
   std::unique_ptr<VlaPilotNode> vla_pilot_;  // VLA 집기 (action vla_pick — 정책 pick.vla.enabled 일 때 미션이 부른다)
   std::unique_ptr<MissionManagerNode> mission_manager_;  // 분리수거 미션 (viz 분리수거 탭 명령)
   std::unique_ptr<srf_system_agent::SystemAgentNode> system_agent_;
-  std::unique_ptr<srf_engine::control::ControllerManagerNode> controller_manager_;
+  std::unique_ptr<srf_control::ControllerManagerNode> controller_manager_;
   std::unique_ptr<srf_localization::EkfNode> ekf_;
   std::unique_ptr<srf_manipulation::MoveItPlannerNode> moveit_planner_;
   std::unique_ptr<srf_manipulation::MoveItExecutorNode> moveit_executor_;
@@ -202,9 +205,9 @@ class Engine {
   std::unique_ptr<srf_nav::BehaviorServerNode> behavior_;
   std::unique_ptr<srf_nav::BtNavigatorNode> bt_navigator_;
   std::unique_ptr<srf_nav::FrontierExplorerNode> explorer_;
-  std::unique_ptr<srf_engine::nodes::TwistMuxNode> mux_;
+  std::unique_ptr<srf_mux::TwistMuxNode> mux_;
   std::unique_ptr<srf_engine::nodes::DiagnosticAggregatorNode> diagnostic_aggregator_;
-  std::unique_ptr<srf_engine::nodes::JointStateMuxNode> joint_mux_;  // 팔 관절 명령: MoveIt (JTC 토픽) · 손 조작 → arm_joint_command
+  std::unique_ptr<srf_mux::JointStateMuxNode> joint_mux_;  // 팔 관절 명령: MoveIt (JTC 토픽) · 손 조작 → arm_joint_command
   std::unique_ptr<srf_manipulation::ArmServoNode> arm_servo_;  // 바뀌는 목표를 부드럽게 따라간다 → joint_state_mux (40)
   std::unique_ptr<srf_nav::VelocitySmootherNode> smoother_;
   std::unique_ptr<srf_nav::CollisionMonitorNode> collision_;

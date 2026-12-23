@@ -528,7 +528,7 @@ cmake --build default-ws/build --target srf_default_ws_real -j 4
 
 핵심 계산은 `../../libs/srf-manipulation/src/arm_chain.cpp`, MoveIt 플러그인/노드는
 `../../libs/srf-manipulation/include/srf_manipulation/`와 `src/move_group.cpp`에 있다.
-control 레이어는 `../../libs/srf-engine/include/srf_engine/control/`, 실기 하드웨어 플러그인은
+control 레이어는 `../../libs/srf-control/include/srf_control/`, 실기 하드웨어 플러그인은
 `../../libs/opencr-srf` 의 `OpenCrControl`이고 `default-ws/engine/main.cpp`에서 조립한다.
 LDS-03은 `../../libs/lds03-srf` 의 물리 장치 `Lds03Device`와
 scan을 발행하는 sensor 논리 레이어 `Lds03Sensor`로 나뉜다.

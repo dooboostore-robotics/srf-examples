@@ -1,0 +1,4 @@
+# leader App 설정 — 사람이 손으로 움직이는 로봇 (실기 physical_ai_robot --config, 시뮬레이터 --artifacts 가 읽는다)
+network:
+  servers:
+    - {host: 127.0.0.1, port: 9100}  # viz 서버 (./run-viz-web.sh). 실기에서는 그 PC 의 주소

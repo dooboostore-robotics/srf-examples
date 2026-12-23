@@ -1,0 +1,7 @@
+# follower App 설정 — leader_follower 가 있으면 그 로봇이 팔로워다
+configs:
+  leader_follower: leader_follower.yaml
+  realsense: realsense.yaml
+network:
+  servers:
+    - {host: 127.0.0.1, port: 9100}  # viz 서버 (./run-viz-web.sh). 실기에서는 그 PC 의 주소

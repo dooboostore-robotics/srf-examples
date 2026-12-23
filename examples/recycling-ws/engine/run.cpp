@@ -47,9 +47,9 @@
 #include "srf_nav/nodes/costmap_node.hpp"
 #include "srf_nav/nodes/planner_server_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
-#include "srf_engine/nodes/twist_mux_node.hpp"
+#include "srf_mux/nodes/twist_mux_node.hpp"
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_control/nodes/controller_manager_node.hpp"
 #include "srf_engine/time/time.hpp"
 
 #include "engine.hpp"

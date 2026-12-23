@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/control/controller_manager_node.hpp"
+#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/math.hpp"
 
@@ -595,7 +595,7 @@ void LlmInputNode::dance(std::uint64_t id, const std::string& style) {
   stop_drive();
   const bool use_arm = style == "show" || style == "wave";
   const auto switch_arm = [&](bool manual) {
-    srf_engine::control::SwitchControllerRequest request;
+    srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
     request.start_controllers =
         manual ? std::vector<std::string>{"arm_command_controller"}
                : std::vector<std::string>{"joint_trajectory_controller"};
@@ -604,8 +604,8 @@ void LlmInputNode::dance(std::uint64_t id, const std::string& style) {
                : std::vector<std::string>{"arm_command_controller"};
     request.strictness = 0;
     try {
-      (void)context().services().call<srf_engine::control::SwitchControllerRequest,
-                                      srf_engine::control::SwitchControllerResponse>(
+      (void)context().services().call<srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
+                                      srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
           "controller_manager/switch_controller", request);
     } catch (const std::exception&) {
     }
@@ -838,13 +838,13 @@ void LlmInputNode::send_arm_preset(std::uint64_t id, const std::string& preset) 
   }
   // VLA/pick이 arm_command_controller를 켜 둘 수 있다. MoveIt 전에 trajectory로 되돌린다.
   {
-    srf_engine::control::SwitchControllerRequest request;
+    srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
     request.start_controllers = {"joint_trajectory_controller"};
     request.stop_controllers = {"arm_command_controller"};
     request.strictness = 0;
     try {
-      (void)context().services().call<srf_engine::control::SwitchControllerRequest,
-                                      srf_engine::control::SwitchControllerResponse>(
+      (void)context().services().call<srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
+                                      srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
           "controller_manager/switch_controller", request);
     } catch (const std::exception&) {
     }

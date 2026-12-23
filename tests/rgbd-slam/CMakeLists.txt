@@ -9,8 +9,8 @@ target_link_libraries(rgbd_slam PRIVATE srf_engine::srf_engine srf_simulator::as
 # 2) 스택 (engine/): RealSense 장치 (실기든 시뮬레이터의 대역이든) 를 받아 드라이버 노드와 SLAM 스택을 띄운다 — 바퀴 · IMU · 라이다는 없다
 add_library(rgbd_slam_engine STATIC engine/engine.cpp)
 target_include_directories(rgbd_slam_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rgbd_slam_engine PUBLIC srf_engine::srf_engine PRIVATE srf_tf::srf_tf srf_map::srf_map srf_localization::srf_localization
-  srf_point_cloud_reconstruction::srf_point_cloud_reconstruction srf_cartographer::srf_cartographer srf_nav::srf_nav realsense_srf::realsense_srf)
+target_link_libraries(rgbd_slam_engine PUBLIC srf_engine::srf_engine PRIVATE srf_mux::srf_mux srf_tf::srf_tf srf_map::srf_map srf_localization::srf_localization
+  srf_point_cloud::srf_point_cloud srf_point_cloud_reconstruction::srf_point_cloud_reconstruction srf_cartographer::srf_cartographer srf_nav::srf_nav realsense_srf::realsense_srf)
 target_compile_options(rgbd_slam_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 # 3) 시뮬레이터 (진실 화면 창, --headless 면 창 없이) — 월드 · 몸 · 렌더 · 진실 화면 · 시뮬 카메라는 라이브러리 (srf-simulator · realsense-srf/sim), 여기는 짜 맞추기만 (./run-simulator.sh)
