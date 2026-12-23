@@ -47,7 +47,7 @@ foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf open
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 add_executable(points_map_surface_viz_web viz/web/main.cpp)
-target_link_libraries(points_map_surface_viz_web PRIVATE srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
+target_link_libraries(points_map_surface_viz_web PRIVATE srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
 target_compile_definitions(points_map_surface_viz_web PRIVATE POINTS_MAP_SURFACE_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www")
 target_compile_options(points_map_surface_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 

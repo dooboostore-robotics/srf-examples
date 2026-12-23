@@ -29,6 +29,7 @@
 #include "srf_localization_web_plugins.hpp"
 #include "srf_map_web_plugins.hpp"
 #include "srf_nav_web_plugins.hpp"
+#include "srf_teleop_web_plugins.hpp"
 #include "srf_tf_web_plugins.hpp"
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
@@ -167,7 +168,8 @@ int main(int argc, char** argv) {
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
   srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // teleop: 오른쪽 패널 (뷰를 보며 몬다) — 다른 패널처럼 맨 위 "App" 에서 고른 로봇에게 보낸다
-  srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
+  srf_teleop::viz::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop"});
+  srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);
   lds03_srf::viz::register_web_plugin(registry);
   realsense_srf::viz::register_web_plugin(registry);

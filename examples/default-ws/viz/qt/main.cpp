@@ -19,6 +19,7 @@
 #include "srf_map_qt_plugins.hpp"
 #include "srf_nav_qt_plugins.hpp"
 #include "srf_system_agent_qt_plugins.hpp"
+#include "srf_teleop_qt_plugins.hpp"
 #include "srf_tf_qt_plugins.hpp"
 
 #include "plugins/moveit_plugin.hpp"
@@ -71,6 +72,7 @@ int main(int argc, char** argv) {
 
   srf_viz::qt::VizPluginRegistry registry;
   srf_viz::qt::register_qt_plugins(registry, options.plugins);
+  srf_teleop::viz::register_qt_plugins(registry, options.plugins);  // teleop (--teleop · --manual)
   srf_system_agent::viz::register_qt_plugins(registry, options.plugins);
   // 주행·지도 패널 (slam · navigation) 은 srf-nav, 팔 패널 (manipulator) 은 srf-manipulation 의 viz/qt
   srf_nav::viz::register_qt_plugins(registry, options.plugins);

@@ -16,6 +16,7 @@
 #include "srf_localization_web_plugins.hpp"
 #include "srf_map_web_plugins.hpp"
 #include "srf_nav_web_plugins.hpp"
+#include "srf_teleop_web_plugins.hpp"
 #include "srf_tf_web_plugins.hpp"
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
@@ -45,7 +46,9 @@ int main(int argc, char** argv) {
   srf_map::viz::register_web_plugins(registry, {"map"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시  srf_viz::web::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop", "diagnostics"});
+  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시
+  srf_teleop::viz::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop"});
+  srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);  // 하드웨어 드라이버 패널 (recycling-ws 와 같다)
   lds03_srf::viz::register_web_plugin(registry);
   realsense_srf::viz::register_web_plugin(registry);  // RealSense Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드

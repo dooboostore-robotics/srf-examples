@@ -19,6 +19,7 @@
 #include "srf_map_qt_plugins.hpp"
 #include "srf_nav_qt_plugins.hpp"
 #include "srf_system_agent_qt_plugins.hpp"
+#include "srf_teleop_qt_plugins.hpp"
 #include "srf_tf_qt_plugins.hpp"
 #include "srf_viz/qt/plugins/registry.hpp"
 #include "srf_viz/qt/viz.hpp"
@@ -53,6 +54,7 @@ int main(int argc, char** argv) {
 
   srf_viz::qt::VizPluginRegistry registry;
   srf_viz::qt::register_qt_plugins(registry, options.plugins);
+  srf_teleop::viz::register_qt_plugins(registry, options.plugins);
   srf_system_agent::viz::register_qt_plugins(registry, options.plugins);
   srf_nav::viz::register_qt_plugins(registry, options.plugins);
   srf_map::viz::register_qt_plugins(registry, options.plugins);

@@ -88,7 +88,6 @@ void MoveItPlugin::initialize(srf_viz::qt::VizHost& host) {
   view_ = new srf_viz::qt::SceneView(host.model(), &host.window());
   view_->setObjectName("moveitView");
   view_->set_moveit_interactive(true);
-  view_->set_teleop_enabled(false);
   view_->set_camera_distance(1.25);
   for (const char* layer : {"map", "global_costmap", "local_costmap", "scan", "imu", "odom", "filtered",
                             "plan", "local_plan", "trail", "logs", "tf"}) {

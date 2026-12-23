@@ -7,7 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include "android_srf_web_plugin.hpp"
 #include "iphone_srf_web_plugin.hpp"
 #include "realsense_srf_web_plugin.hpp"
 #include "srf_engine/app.hpp"
@@ -18,6 +17,7 @@
 #include "srf_localization_web_plugins.hpp"
 #include "srf_map_web_plugins.hpp"
 #include "srf_nav_web_plugins.hpp"
+#include "srf_teleop_web_plugins.hpp"
 #include "srf_tf_web_plugins.hpp"
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
@@ -69,12 +69,13 @@ int main(int argc, char** argv) {
 
   srf_viz::web::VizWebPluginRegistry registry;
   if (handheld) registry.add("handheld", [] { return std::make_unique<HandheldWebPlugin>(); });
-  iphone_srf::viz::register_web_plugin(registry);  // 카메라에 묶은 폰 (rgbd_slam_real --phone · 시뮬레이터 --phone iphone|android)
-  android_srf::viz::register_web_plugin(registry);
+  iphone_srf::viz::register_web_plugin(registry);  // 카메라에 묶은 폰 (rgbd_slam_real --phone · 시뮬레이터 --phone iphone)
   srf_map::viz::register_web_plugins(registry, {"map"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_nav::viz::register_web_plugins(registry, {"slam"});  // SLAM 패널: 모드 (mapping · localization) · 지도 저장 · 불러오기  srf_viz::web::register_web_plugins(registry, {"teleop_drone", "diagnostics"});
+  srf_nav::viz::register_web_plugins(registry, {"slam"});  // SLAM 패널: 모드 (mapping · localization) · 지도 저장 · 불러오기
+  srf_teleop::viz::register_web_plugins(registry, {"teleop_drone"});
+  srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   realsense_srf::viz::register_web_plugin(registry);  // RealSense Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 
   srf_engine::net::PeerNetworkOptions network;

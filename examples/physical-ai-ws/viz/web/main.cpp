@@ -9,6 +9,7 @@
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_localization_web_plugins.hpp"
+#include "srf_teleop_web_plugins.hpp"
 #include "srf_tf_web_plugins.hpp"
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
@@ -44,7 +45,8 @@ int main(int argc, char** argv) {
   srf_viz::web::register_web_plugins(registry, {"apps"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_viz::web::register_web_plugins(registry, {"teleop", "diagnostics"});
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"});
+  srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);
   lds03_srf::viz::register_web_plugin(registry);
   realsense_srf::viz::register_web_plugin(registry);

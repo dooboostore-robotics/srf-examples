@@ -19,6 +19,7 @@
 #include "srf_localization_web_plugins.hpp"
 #include "srf_map_web_plugins.hpp"
 #include "srf_nav_web_plugins.hpp"
+#include "srf_teleop_web_plugins.hpp"
 #include "srf_tf_web_plugins.hpp"
 #include "lds03_srf_web_plugin.hpp"
 #include "opencr_srf_web_plugin.hpp"
@@ -217,7 +218,8 @@ int main(int argc, char** argv) {
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
   // 주행·지도 패널 (slam · navigation) 은 srf-nav 의 viz/web 이 준다 (costmap · 경로 · 목표 표시도)
   srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});
-  srf_viz::web::register_web_plugins(registry, {"teleop", "diagnostics", "apps"});
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"});
+  srf_viz::web::register_web_plugins(registry, {"diagnostics", "apps"});
   srf_map::viz::register_web_plugins(registry, {"markers"});
   // 하드웨어 드라이버 패널: 드라이버 저장소의 viz/web (플러그인이 configure() 에서 자기 www 폴더를 더한다)
   opencr_srf::viz::register_web_plugin(registry);

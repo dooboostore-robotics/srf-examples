@@ -1,12 +1,12 @@
 #include "engine.hpp"
 
+#include <string_view>
 #include <utility>
 
 #include "lds03_srf/lds_device.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
-#include "nodes/leader_follower/leader_follower_node.hpp"
-#include "nodes/torque/torque_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
+#include "opencr_srf/nodes/torque_node.hpp"
 #include "opencr_srf/opencr_control.hpp"
 #include "opencr_srf/opencr_device.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
@@ -17,12 +17,18 @@
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_mux/nodes/twist_mux_node.hpp"
 #include "srf_nav/nodes/collision_monitor_node.hpp"
+#include "srf_teleop/nodes/leader_follower_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_tf/tf_topics.hpp"
 
 namespace physical_ai {
 
 namespace {
+// 토크 상태를 내는 쪽 (opencr-srf) 과 듣는 쪽 (srf-teleop) 은 서로 모른다. 둘을 잇는 여기서 약속이 같은지 본다
+static_assert(std::string_view(opencr_srf::ARM_TORQUE_STATE_TOPIC_NAME) == srf_teleop::ARM_TORQUE_STATE_TOPIC_NAME);
+static_assert(std::string_view(opencr_srf::WHEEL_TORQUE_STATE_TOPIC_NAME) == srf_teleop::WHEEL_TORQUE_STATE_TOPIC_NAME);
+static_assert(opencr_srf::QOS_TORQUE_STATE.lifespan == srf_teleop::QOS_TORQUE_STATE.lifespan);
+
 using Params = std::map<std::string, srf_engine::ParamValue>;
 using Strings = std::vector<std::string>;
 
@@ -71,7 +77,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   controls_.set_control_hook([manager = controller_manager.get()](double time, double period) { manager->update(time, period); }, 0.01);
   add(std::move(controller_manager));
   add(std::move(opencr_node));
-  add(std::make_unique<TorqueNode>(context, opencr));
+  add(std::make_unique<opencr_srf::TorqueNode>(context, opencr));
   add(std::make_unique<srf_tf::RobotStatePublisherNode>(context, "robot_state_publisher", Params{{"robot_description", o.robot_description}}));
   add(std::make_unique<srf_engine::nodes::DiagnosticAggregatorNode>(context));
   if (o.start) add(std::make_unique<StartPoseNode>(context, *o.start));
@@ -95,7 +101,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   if (leader != nullptr) {
     auto parameters = o.leader_follower;
     parameters.insert({{"wheel_radius", o.wheel_radius}, {"wheel_separation", o.wheel_separation}});
-    add(std::make_unique<LeaderFollowerNode>(context, *leader, "leader_follower", std::move(parameters)));
+    add(std::make_unique<srf_teleop::LeaderFollowerNode>(context, *leader, "leader_follower", std::move(parameters)));
   }
 }
 

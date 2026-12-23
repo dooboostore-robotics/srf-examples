@@ -74,7 +74,7 @@ SLAM/Map, Navigation, MoveIt, RL 도킹이 기본으로 붙는다. 텔레옵/매
 `./run-viz.sh --screenshot /tmp/viz.png --duration 3`, `./run-viz.sh --no-moveit`.
 
 기본 플러그인은 `project_panel,slam,navigation,moveit,rl_nav,opencr,lds03,realsense,camera`이며
-`SRF_DEFAULT_WS_VIZ_PLUGINS`로 바꿀 수 있다. 코어 플러그인은 `teleop`, `resources`, 주행·지도 패널 `slam`·`navigation` 은
+`SRF_DEFAULT_WS_VIZ_PLUGINS`로 바꿀 수 있다. 텔레옵 `teleop` 은 srf-teleop, `resources` 는 srf-system-agent, 주행·지도 패널 `slam`·`navigation` 은
 `../../libs/srf-nav` 의 `viz/qt`, 팔 패널 `manipulator` 는 `../../libs/srf-manipulation` 의 `viz/qt` 가 주고 (각 README "Viewer plugins"), 프로젝트 플러그인은 `project_panel`, `moveit`, `rl_nav`, `ai`, `camera`다.
 하드웨어 패널 `opencr`·`lds03`·`realsense` 는 드라이버 저장소의 `viz/qt` 가 준다
 (`../../libs/<드라이버>/README.md` 의 "Viewer plugins" — `viz/qt/CMakeLists.txt` 가 드라이버 `viz/` 를 더하고 `main.cpp` 가 `register_qt_plugin` 을 부른다).
@@ -241,7 +241,7 @@ class MyPlugin final : public srf_viz::qt::VizPlugin {
 
 ```cpp
 srf_viz::qt::VizPluginRegistry registry;
-srf_viz::qt::register_qt_plugins(registry, {"teleop", "resources"});
+srf_teleop::viz::register_qt_plugins(registry, {"teleop"});             // srf-teleop viz/qt (srf_teleop::viz_qt)
 srf_nav::viz::register_qt_plugins(registry, {"slam", "navigation"});  // srf-nav viz/qt (srf_nav::viz_qt)
 registry.add("my_plugin", [] { return std::make_unique<MyPlugin>(); });
 
@@ -285,7 +285,7 @@ SRF_DEFAULT_WS_VIZ_WEB_BIND=0.0.0.0 ./run-viz-web.sh   # 휴대폰 등 다른 �
   드라이버의 `VizWebPlugin::configure()` 가 그 폴더를 게이트웨이 정적 폴더로 더한다
 - 정적 파일은 프로젝트 www (`VizWebOptions::overlay_root`) → 플러그인 폴더들 → 코어 www 순으로 찾는다
 - `/plugins.json`은 main이 등록한 레지스트리에서 동적으로 생성된다
-- 코어 Viz 플러그인: `srf-viz/plugins/teleop/qt/teleop_qt_plugin.cpp`(주행 텔레옵), `resources_plugin.cpp`.
+- 주행 텔레옵 패널: `libs/srf-teleop/viz/qt/teleop_plugin.cpp`.
   주행·지도: `srf-nav/viz/qt/slam_plugin.cpp`(SLAM/지도), `navigation_plugin.cpp`(2D Pose/Goal/Multi Goal).
   팔: `srf-manipulation/viz/qt/manipulator_plugin.cpp`(수동 관절).
 - 프로젝트 플러그인: `default-ws/viz/qt/plugins/project_panel.cpp`, `moveit_plugin.cpp`, `rl_nav_plugin.cpp`.

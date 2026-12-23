@@ -22,14 +22,14 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../libs/srf-manipulation/
 target_compile_options(srf_default_ws_viz_plugins PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(srf_default_ws_viz_app main.cpp)
-# TF 트리 (tf) · odom (odometry) · 마커 · 3D 지도 (markers · map_surface): 토픽 · 서비스만 쓰는 패널 (srf-tf · srf-localization · srf-map 의 viz/)
-foreach(lib srf-tf srf-localization srf-map)
+# 텔레옵 (teleop, srf-teleop) · TF 트리 (tf) · odom (odometry) · 마커 · 3D 지도 (markers · map_surface): 토픽 · 서비스만 쓰는 패널 (srf-tf · srf-localization · srf-map 의 viz/)
+foreach(lib srf-teleop srf-tf srf-localization srf-map)
   string(REPLACE "-" "_" lib_id "${lib}")
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../libs/${lib}/viz" "${CMAKE_CURRENT_BINARY_DIR}/${lib_id}_viz")
 endforeach()
 target_link_libraries(srf_default_ws_viz_app PRIVATE srf_viz::qt srf_default_ws_viz_plugins
   realsense_srf::viz_qt lds03_srf::viz_qt opencr_srf::viz_qt srf_nav::viz_qt srf_manipulation::viz_qt
-  srf_tf::viz_qt srf_localization::viz_qt srf_map::viz_qt)
+  srf_teleop::viz_qt srf_tf::viz_qt srf_localization::viz_qt srf_map::viz_qt)
 target_compile_options(srf_default_ws_viz_app PRIVATE -Wall -Wextra -Wpedantic)
 # 장비 자원 · 웹 터미널 패널 (resources): srf-system-agent 와 그 viz/
 if(NOT TARGET srf_system_agent::srf_system_agent)

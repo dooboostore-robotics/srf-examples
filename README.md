@@ -22,6 +22,7 @@ libs/                     the libraries and tools these examples use, as git sub
   srf-cartographer/       2D SLAM: mapping and localization
   srf-control/            hardware control (ros2_control style): controller manager and controllers
   srf-mux/                command muxes: twist_mux, joint_state_mux
+  srf-teleop/             driving by hand: leader_follower, teleop panels for the viewers
   srf-imu/                imu_merge: several IMUs into one
   srf-point-cloud/        concatenate_data: several point clouds into one
   srf-scheduler/          cron-style scheduler: action goals at set times
@@ -140,6 +141,7 @@ git submodule add https://github.com/dooboostore-robotics/srf.git libs/srf
 git submodule add https://github.com/dooboostore-robotics/srf-nav.git libs/srf-nav
 git submodule add https://github.com/dooboostore-robotics/lds03-srf.git libs/lds03-srf
 git submodule add https://github.com/dooboostore-robotics/srf-viz.git libs/srf-viz
+git submodule add https://github.com/dooboostore-robotics/srf-teleop.git libs/srf-teleop
 ```
 
 Pick what your robot needs:
@@ -155,6 +157,7 @@ Pick what your robot needs:
 | [srf-cartographer](https://github.com/dooboostore-robotics/srf-cartographer) | 2D SLAM: builds a map from lidar scans, or localizes in an existing one | `srf_cartographer::srf_cartographer` |
 | [srf-control](https://github.com/dooboostore-robotics/srf-control) | Hardware control (ros2_control style): hardware interface, controller manager, joint state broadcaster, trajectory, forward command and diff drive controllers | `srf_control::srf_control` |
 | [srf-mux](https://github.com/dooboostore-robotics/srf-mux) | Command muxes: twist_mux (navigation, teleop, … → one velocity command), joint_state_mux (the same for arm joints) | `srf_mux::srf_mux` |
+| [srf-teleop](https://github.com/dooboostore-robotics/srf-teleop) | Driving by hand: the viewers' teleop panel and keys, and leader_follower (a robot moved by hand drives another) | `srf_teleop::viz_web` / `viz_qt` / `viz_tui` · `srf_teleop::srf_teleop` |
 | [srf-imu](https://github.com/dooboostore-robotics/srf-imu) | imu_merge: several IMUs (board, phone, …) → one `imu/data` | `srf_imu::srf_imu` |
 | [srf-point-cloud](https://github.com/dooboostore-robotics/srf-point-cloud) | concatenate_data: the point clouds of several sensors → one, in one frame at one time | `srf_point_cloud::srf_point_cloud` |
 | [srf-scheduler](https://github.com/dooboostore-robotics/srf-scheduler) | Cron-style scheduler: sends action goals at set times, keeps run history | `srf_scheduler::srf_scheduler` |
@@ -196,10 +199,14 @@ add_subdirectory(libs/srf-nav)         # srf_nav::srf_nav
 add_subdirectory(libs/lds03-srf)       # lds03_srf::lds03_srf
 set(SRF_BUILD_VIZ OFF)                 # Qt viewer: turn on if Qt6 is installed
 set(SRF_BUILD_VIZ_TUI OFF)             # terminal viewer: turn on to get it (downloads FTXUI)
-add_subdirectory(libs/srf-viz)         # web viewer → build/libs/srf-viz/web/srf_viz_web
+add_subdirectory(libs/srf-viz)         # viewers
+add_subdirectory(libs/srf-teleop)      # srf_teleop::viz_web: driving from the web viewer
 
 add_executable(my_robot main.cpp)
 target_link_libraries(my_robot PRIVATE srf_nav::srf_nav lds03_srf::lds03_srf)   # srf_engine::srf_engine comes with them
+
+add_executable(my_robot_viz viz.cpp)   # the web viewer
+target_link_libraries(my_robot_viz PRIVATE srf_viz::web srf_teleop::viz_web)
 CMAKE
 ```
 
@@ -342,6 +349,51 @@ int main() {
 CPP
 ```
 
+The web viewer is a small program too, so that you choose its panels:
+
+```bash
+cat > viz.cpp <<'CPP'
+// my_robot_viz: the web viewer with driving. Like srf-viz's own srf_viz_web, plus the teleop panel and W/A/S/D keys of srf-teleop.
+#include <cstdio>
+#include <string>
+#include <utility>
+
+#include "srf_engine/app.hpp"
+#include "srf_teleop_web_plugins.hpp"
+#include "srf_viz/web/viz_web.hpp"
+#include "srf_viz/web/viz_web_cli.hpp"
+#include "srf_viz/web/viz_web_plugins.hpp"
+
+int main(int argc, char** argv) {
+  srf_viz::web::VizWebOptions options;
+  bool help = false;
+  std::string error;
+  if (!srf_viz::web::parse_viz_web_options(argc, argv, options, help, error)) {
+    std::fprintf(stderr, "%s\n", error.c_str());
+    return 1;
+  }
+  if (help) return 0;
+
+  srf_viz::web::VizWebPluginRegistry registry;
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"});
+  srf_viz::web::register_web_plugins(registry, {"diagnostics", "apps"});
+
+  srf_engine::net::PeerNetworkOptions network;
+  network.name = "my_robot_viz";
+  network.receive_from_known_apps = true;
+  network.relay = false;
+  network.add_server(options.robot_host, options.robot_port, options.token);
+  srf_engine::App app(nullptr, network);
+  srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());
+  if (!web.initialize(error)) {
+    std::fprintf(stderr, "%s\n", error.c_str());
+    return 1;
+  }
+  return web.run();
+}
+CPP
+```
+
 ### 4. Build and run
 
 ```bash
@@ -359,7 +411,7 @@ cmake --build build -j 4
 lists `scan` (`sensor_msgs/LaserScan`), `odom`, `tf`, `tf_static`, `cmd_vel_teleop`, `cmd_vel`, `diagnostics`, `rosout`, `parameter_events`; `./build/libs/srf/srf topic hz scan` shows about 10 Hz (Ctrl-C to stop). Then start the web viewer:
 
 ```bash
-./build/libs/srf-viz/web/srf_viz_web --robot 127.0.0.1:9000 --port 8080
+./build/my_robot_viz --robot 127.0.0.1:9000 --port 8080
 ```
 
 Open <http://localhost:8080/> (from a phone: add `--bind 0.0.0.0`, then open the address and enter the 6-digit PIN the terminal shows): the lidar ring (a round wall 1.5 m away) around the robot. Drive with W/A/S/D (or the Teleop panel's arrows) — the viewer publishes `cmd_vel_teleop`, the velocity smoother limits it to `cmd_vel`, and `BaseNode` turns and drives; with "follow robot" on the view follows it, so the ring stays around the robot while the `odom` frame falls behind.

@@ -102,10 +102,10 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 ## 폴더
 
 ```
-engine/       engine (노드 묶음) · main (실기) · nodes/torque · nodes/leader_follower
+engine/       engine (노드 묶음) · main (실기) · (leader_follower 노드는 srf-teleop, torque 노드는 opencr-srf)
 simulator/    simulation (월드 + 두 로봇) · robot (손으로 잡는 로봇) · operator (가짜 손) · trial · replay · world
 tools/        trial (숫자 표) · replay (녹화 되틀기) · set (서비스 켜고 끄기)
-tests/        안전 규칙 · 물리 시뮬
+tests/        리더 링크 · 물리 시뮬 (따라가기의 안전 규칙은 srf-teleop 의 tests/)
 viz/web/      있는 플러그인만 붙인 웹 viz
 artifacts/    App 마다 설정
 ```

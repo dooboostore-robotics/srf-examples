@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <memory>
 
+#include "core/drone_profile.hpp"
+#include "core/ground_profile.hpp"
 #include "features/default_tui_plugins.hpp"
 #include "tui/android_plugin.hpp"
 #include "tui/frames_plugin.hpp"
@@ -16,6 +18,7 @@
 #include "tui/realsense_plugin.hpp"
 #include "tui/resources_plugin.hpp"
 #include "tui/slam_plugin.hpp"
+#include "tui/teleop_plugin.hpp"
 #include "srf_viz/tui/launch/command_line.hpp"
 #include "srf_viz/tui/launch/launcher.hpp"
 
@@ -31,6 +34,8 @@ int main(int argc, char** argv) {
   }
   srf_viz::tui::PluginRegistry registry;
   srf_viz::features::DefaultTuiPlugins::add_to(registry);
+  registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::GroundProfile>(), "d"); });
+  registry.add("teleop_drone", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::DroneProfile>(), "u"); }, false);
   registry.add("navigation", [] { return std::make_unique<srf_nav::viz::NavigationTuiPlugin>(); });
   registry.add("slam", [] { return std::make_unique<srf_nav::viz::SlamTuiPlugin>(); });
   registry.add("tf", [] { return std::make_unique<srf_tf::viz::FramesTuiPlugin>(); });

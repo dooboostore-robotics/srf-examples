@@ -38,7 +38,7 @@ add_custom_target(rgbd_slam_build_info COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT
 add_library(rgbd_slam_real_app STATIC real/real_app.cpp ${CMAKE_CURRENT_BINARY_DIR}/build_info.cpp)
 add_dependencies(rgbd_slam_real_app rgbd_slam_build_info)
 target_include_directories(rgbd_slam_real_app PUBLIC real)
-target_link_libraries(rgbd_slam_real_app PUBLIC rgbd_slam_engine realsense_srf::realsense_srf PRIVATE iphone_srf::iphone_srf srf_tf::srf_tf srf::bag
+target_link_libraries(rgbd_slam_real_app PUBLIC rgbd_slam_engine realsense_srf::realsense_srf PRIVATE iphone_srf::iphone_srf srf_localization::srf_localization srf_tf::srf_tf srf::bag
   srf_cartographer::srf_cartographer srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
 target_compile_definitions(rgbd_slam_real_app PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description" RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
   RGBD_SLAM_RECORDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/real")
@@ -56,11 +56,11 @@ target_compile_options(rgbd_slam_real_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME rgbd_slam_real_test COMMAND rgbd_slam_real_test)  # 약 70 초
 
 # 4) 웹 Viz: 지도 · TF · SLAM 패널 (지도 저장 · 모드) · 텔레옵 + map_surface (3D 탭) · 카메라 — ./run-viz-web.sh
-foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf iphone-srf android-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
+foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf iphone-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 add_executable(rgbd_slam_viz_web viz/web/main.cpp)
-target_link_libraries(rgbd_slam_viz_web PRIVATE srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web iphone_srf::viz_web android_srf::viz_web)
+target_link_libraries(rgbd_slam_viz_web PRIVATE srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web iphone_srf::viz_web)
 target_compile_definitions(rgbd_slam_viz_web PRIVATE RGBD_SLAM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www")
 target_compile_options(rgbd_slam_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 

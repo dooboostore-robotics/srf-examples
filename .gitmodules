@@ -94,3 +94,7 @@
 	path = libs/srf-control
 	url = https://github.com/dooboostore-robotics/srf-control.git
 	branch = main
+[submodule "libs/srf-teleop"]
+	path = libs/srf-teleop
+	url = https://github.com/dooboostore-robotics/srf-teleop.git
+	branch = main

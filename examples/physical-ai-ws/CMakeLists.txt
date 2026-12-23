@@ -13,14 +13,14 @@ set(SRF_BUILD_VIZ OFF)
 set(SRF_BUILD_VIZ_TUI OFF)
 set(SRF_BUILD_TOOLS OFF)  # srf::bag 만 (srf 명령은 default-ws 의 ./build.sh tools)
 set(_libs ${PROJECT_SOURCE_DIR}/../../libs)
-foreach(lib srf-engine srf-mux srf-control srf-tf srf-viz srf-map srf-localization srf-nav srf-manipulation srf opencr-srf lds03-srf realsense-srf)
+foreach(lib srf-engine srf-mux srf-control srf-tf srf-viz srf-teleop srf-map srf-localization srf-nav srf-manipulation srf opencr-srf lds03-srf realsense-srf)
   add_subdirectory(${_libs}/${lib} ${lib}_build)
 endforeach()
 
 # 로봇 스택 (engine/): 실기 · 시뮬이 같이 쓴다 (장치만 바꿔 끼운다)
-add_library(physical_ai_engine STATIC engine/engine.cpp engine/nodes/torque/torque_node.cpp engine/nodes/leader_follower/leader_follower_node.cpp)
+add_library(physical_ai_engine STATIC engine/engine.cpp)
 target_include_directories(physical_ai_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/engine)
-target_link_libraries(physical_ai_engine PUBLIC srf_engine::srf_engine srf_control::srf_control opencr_srf::opencr_srf PRIVATE srf_tf::srf_tf srf_mux::srf_mux srf_nav::srf_nav lds03_srf::lds03_srf realsense_srf::realsense_srf)
+target_link_libraries(physical_ai_engine PUBLIC srf_engine::srf_engine srf_control::srf_control opencr_srf::opencr_srf PRIVATE srf_tf::srf_tf srf_mux::srf_mux srf_teleop::srf_teleop srf_nav::srf_nav lds03_srf::lds03_srf realsense_srf::realsense_srf)
 target_compile_options(physical_ai_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 # 실기 로봇 프로그램
@@ -62,9 +62,9 @@ foreach(tool trial replay)  # 숫자 표 · 녹화 되틀기
 endforeach()
 
 # 시험 (./run-tests.sh)
-add_executable(physical_ai_tests tests/test_leader_follower.cpp tests/test_simulation.cpp ${_libs}/srf-engine/tests/test_main.cpp)
+add_executable(physical_ai_tests tests/test_leader_link.cpp tests/test_simulation.cpp ${_libs}/srf-engine/tests/test_main.cpp)
 target_include_directories(physical_ai_tests PRIVATE ${_libs}/srf-engine/tests)
-target_link_libraries(physical_ai_tests PRIVATE physical_ai_sim)
+target_link_libraries(physical_ai_tests PRIVATE physical_ai_sim srf_teleop::srf_teleop)
 target_compile_options(physical_ai_tests PRIVATE -Wall -Wextra -Wpedantic)
 
 # 시뮬레이터 (진실 화면 창, --headless 면 창 없이)
@@ -74,9 +74,9 @@ target_compile_definitions(physical_ai_simulator PRIVATE PHYSICAL_AI_ARTIFACTS_D
 target_compile_options(physical_ai_simulator PRIVATE -Wall -Wextra -Wpedantic)
 
 # 웹 viz (App 이름 viz)
-foreach(lib srf-tf srf-localization realsense-srf lds03-srf opencr-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
+foreach(lib srf-teleop srf-tf srf-localization realsense-srf lds03-srf opencr-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
   add_subdirectory(${_libs}/${lib}/viz ${lib}_viz_build)
 endforeach()
 add_executable(physical_ai_viz_web viz/web/main.cpp)
-target_link_libraries(physical_ai_viz_web PRIVATE srf_viz::web srf_tf::viz_web srf_localization::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
+target_link_libraries(physical_ai_viz_web PRIVATE srf_viz::web srf_teleop::viz_web srf_tf::viz_web srf_localization::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
 target_compile_options(physical_ai_viz_web PRIVATE -Wall -Wextra -Wpedantic)

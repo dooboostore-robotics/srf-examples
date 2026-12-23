@@ -19,6 +19,7 @@ add_subdirectory(../../libs/srf-mux srf_mux_build)
 add_subdirectory(../../libs/srf-control srf_control_build)
 add_subdirectory(../../libs/srf-tf srf_tf_build)
 add_subdirectory(../../libs/srf-viz srf_viz_build)
+add_subdirectory(../../libs/srf-teleop srf_teleop_build)  # 텔레옵 패널 (viz/)
 add_subdirectory(../../libs/srf-map srf_map_build)
 add_subdirectory(../../libs/srf-localization srf_localization_build)
 add_subdirectory(../../libs/srf-nav srf_nav_build)  # 웹 Viz 의 SLAM 패널 (지도 저장)
@@ -83,7 +84,7 @@ endforeach()
 # viz 중앙 서버 (관제): 배차 · 교통 관제 노드 (viz/nodes/ — 노드마다 폴더) + 웹. App 이름 viz, 파일 = artifacts/viz (공유 지도 · 그래프 · 미션)
 add_executable(multi_control_viz_web viz/web/main.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp)
 target_include_directories(multi_control_viz_web PRIVATE viz)
-target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web
+target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web
   iphone_srf::viz_web android_srf::viz_web picam_srf::viz_web)
 target_compile_definitions(multi_control_viz_web PRIVATE MULTI_CONTROL_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www"
   MULTI_CONTROL_VIZ_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
@@ -92,14 +93,14 @@ target_compile_options(multi_control_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 # Qt viz (./run-viz-qt.sh): srf-viz Qt 뷰어 + 라이브러리 패널. 로봇에 바로 붙는다 (--robot 여러 번)
 if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
   add_executable(multi_control_viz_qt viz/qt/main.cpp)
-  target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt
+  target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_teleop::viz_qt srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt
     srf_system_agent::viz_qt opencr_srf::viz_qt lds03_srf::viz_qt realsense_srf::viz_qt iphone_srf::viz_qt android_srf::viz_qt picam_srf::viz_qt)
   target_compile_options(multi_control_viz_qt PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 # 터미널 viz (./run-viz-tui.sh): srf-viz TUI 기본 기능 (srf_viz::features_tui) + 라이브러리 기능 (<lib>::viz_tui)
 if(MULTI_CONTROL_BUILD_VIZ_TUI AND TARGET srf_viz::features_tui)
   add_executable(multi_control_viz_tui viz/tui/main.cpp)
-  target_link_libraries(multi_control_viz_tui PRIVATE srf_viz::features_tui srf_nav::viz_tui srf_tf::viz_tui srf_localization::viz_tui
+  target_link_libraries(multi_control_viz_tui PRIVATE srf_viz::features_tui srf_teleop::viz_tui srf_nav::viz_tui srf_tf::viz_tui srf_localization::viz_tui
     srf_map::viz_tui srf_system_agent::viz_tui opencr_srf::viz_tui lds03_srf::viz_tui realsense_srf::viz_tui iphone_srf::viz_tui android_srf::viz_tui picam_srf::viz_tui)
   target_compile_options(multi_control_viz_tui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
