@@ -22,6 +22,7 @@
 #include "srf_localization/nodes/icp_odometry_node.hpp"
 #include "srf_localization/nodes/visual_odometry_node.hpp"
 #include "srf_point_cloud/nodes/point_cloud_concatenate_node.hpp"
+#include "srf_point_cloud_reconstruction/nodes/gaussian_splatting_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_tf/tf_topics.hpp"
@@ -89,6 +90,7 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
   if (o.odometry != "icp" && o.odometry != "rgb" && o.odometry != "rgb-imu") throw std::invalid_argument("rgbd_slam::Engine: odometry 는 icp · rgb · rgb-imu 중 하나다: " + o.odometry);
   const bool visual_only = o.slam && o.odometry != "icp";
   if (visual_only && (o.wheel_odom || o.lidar || !o.cameras.empty())) throw std::invalid_argument("rgbd_slam::Engine: odometry rgb · rgb-imu 는 손에 든 카메라 하나에서만 쓴다");
+  if (o.splats && (o.wheel_odom || o.lidar || !o.cameras.empty() || o.odometry != "icp")) throw std::invalid_argument("rgbd_slam::Engine: splats 는 손에 든 카메라 하나 · odometry icp 에서만 쓴다");
   const bool icp = o.slam && !o.wheel_odom && !visual_only;  // 손에 든 것: 바퀴 · IMU 가 없다 — 카메라 점구름으로 odom
   if (!icp) add(std::make_unique<HeightNode>(context, o.hold_height, visual_only));
   if (visual_only) {
@@ -149,6 +151,9 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
              {"occluded_clear_m", 1.5},
              // shortcut: map_surface 는 지도 전체가 메시지 하나 (점마다 16 바이트) 라 4 MiB (약 26 만 점) 를 넘으면 연결이 끊긴다 — 넓은 곳은 칸을 크게 (제대로는 조각으로)
              {"voxel_size", o.surface_voxel_size}, {"truncation", std::max(0.04, 3.0 * o.surface_voxel_size)}}));
+  if (o.slam && o.splats)
+    add(std::make_unique<srf_point_cloud_reconstruction::GaussianSplattingNode>(
+        context, "gaussian_splatting", Params{{"color_topic", o.camera_color_topic}, {"depth_topic", o.camera_depth_topic}, {"slam_status_topic", std::string("slam_status")}}));
   // SLAM: 2D 라이다가 없다. points (재구성 노드가 내보내는 카메라 클라우드) 를 바닥에 눌러 지도에 맞춘다. 예상 자리 = odom (바퀴 · ICP) 이 움직인 만큼.
   //   3D 라이다는 재구성을 거치지 않고 라이다 구름을 바로 (points-map-surface 의 lidar/points 와 같다)
   Params slam{{"mode", std::string("mapping")}, {"scan_topic", std::string()}, {"points_topic", o.lidar ? o.camera_points_topic : std::string(srf_engine::POINTS_TOPIC_NAME)},
@@ -160,7 +165,7 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
   if (o.visual && !o.lidar) slam["visual_topic"] = o.cameras.empty() ? o.camera_points_topic : o.cameras[0] + "/depth/color/points";  // 합친 구름은 base_link (광학 프레임이 아니다)
   if (o.slam && !visual_only) add(std::make_unique<srf_cartographer::CartographerNode>(context, "cartographer_node", slam));
   add(std::make_unique<srf_map::MapServerNode>(context, "map_server", Params{{"maps_directory", o.maps_directory}}));
-  add(std::make_unique<srf_map::MapSaverNode>(context, "map_saver", Params{{"maps_directory", o.maps_directory}}));
+  add(std::make_unique<srf_map::MapSaverNode>(context, "map_saver", Params{{"maps_directory", o.maps_directory}, {"splats_save_service", std::string(o.slam && o.splats ? "gaussian_splatting/save" : "")}}));
   add(std::make_unique<srf_map::MapMarkerNode>(context, "map_marker"));
   add(std::make_unique<srf_map::MapCatalogNode>(
       context, "map_catalog",

@@ -12,6 +12,7 @@
 #include "engine.hpp"
 #include "lds03_srf/lds03_device.hpp"
 #include "opencr_srf/opencr_serial.hpp"
+#include "realsense_srf/realsense_camera.hpp"
 #ifdef PHYSICAL_AI_HAS_REALSENSE
 #include "realsense_srf/realsense_device.hpp"
 #endif

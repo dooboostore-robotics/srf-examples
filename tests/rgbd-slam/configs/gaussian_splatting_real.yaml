@@ -1,0 +1,5 @@
+# gaussian_splatting 파라미터 — 실기 손 RealSense 하나. 이 파일을 주면 켜진다: --splats configs/gaussian_splatting_real.yaml, 또는 real.yaml 의 configs 에 적는다
+steps: 20000       # 많아야 이만큼 (사진 한 장이 200 걸음을 연다). 7000 보다 뗀 사진이 평균 0.6 dB 낫고 약 3 배 걸린다 (걷기가 끝난 뒤 몇 분). 저장은 언제든 된다: 그때까지 배운 것을 적는다
+gpu_share: 0.3     # 걷는 동안 GPU 시간의 몫: SLAM 이 먼저다. 자세가 끊기고 idle_after 초 뒤부터는 다 쓴다
+idle_after: 2.0
+fill_holes: full   # splats.ply 의 구멍을 저장한 지도의 면으로 메운다 ("none" · "0.5" = 지름 m)

@@ -72,7 +72,7 @@ SRF_VIZ_SERVER=127.0.0.1:9100 ./build/multi_control_simulator --robots "t1:turtl
 ![다른 로봇의 지도를 복사해 오기](docs/images/map-copy.png)
 
 - 지도마다 **origin** 과 **id** 가 있다 (`map.id`). 처음 만들 때 `origin = id`; 복사본은 origin 을 이어 받고, 지도를 고치거나 다시 저장하면 id 만 새로 바뀐다. origin · id 가 모두 같은 지도는 "같은 지도"로 묶인다.
-- 로봇끼리는 서로 연결되지 않는다. PC 의 viz 가 한 로봇에서 파일을 읽어 (`get_map_file`) 다른 로봇에 쓴다 (`put_map_file`, 256 KiB 조각).
+- 로봇끼리는 서로 연결되지 않는다. PC 의 viz 가 한 로봇에서 파일을 읽어 (`get_map_file`) 다른 로봇에 쓴다 (`put_map_file`).
 - 복사본을 쓰려면 `복사하고 사용` (복사 후 load → localization) 또는 `복사만` 후 목록에서 load.
 
 ## 알려진 한계

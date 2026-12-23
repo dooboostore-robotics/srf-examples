@@ -134,7 +134,7 @@ srf_engine::Json phone_align_json(const rgbd_slam::PhoneAlignment& a, double sec
 }
 
 // 화면에서 고르는 값: 판 (Stage) 을 새로 만들어도 앱이 쥐고 있다가 새 노드에 넣는다. 설정 파일은 안 고친다
-constexpr std::array<std::pair<const char*, const char*>, 3> kChosen{{{"cartographer_node", "fill_holes_2d"}, {"cartographer_node", "fill_holes_3d"}, {"point_cloud_reconstruction", "fill_holes"}}};
+constexpr std::array<std::pair<const char*, const char*>, 4> kChosen{{{"cartographer_node", "fill_holes_2d"}, {"cartographer_node", "fill_holes_3d"}, {"point_cloud_reconstruction", "fill_holes"}, {"gaussian_splatting", "fill_holes"}}};
 
 // 시작 전의 SLAM: [시작] 이 띄울 노드들을 같은 설정으로 (네트워크 · 카메라 없이 따로) 만들어 두고, 그 이름의 파라미터 서비스를 이 판에서 대신 답한다.
 //   진짜 노드라 화면은 도는 때와 똑같이 읽고, 값의 검증도 그 노드가 한다. 바꿀 수 있는 것은 kChosen 뿐 (mode 를 켜 봐야 여기서는 아무것도 안 돈다)
@@ -345,6 +345,13 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
   if (const auto reconstruction = app_config.config("point_cloud_reconstruction")) options.parameters["point_cloud_reconstruction"] = to_parameters(*reconstruction);
   if (const auto realsense = app_config.config("realsense")) options.parameters["realsense"] = to_parameters(*realsense);
 
+  // 스플랫: 파라미터 파일을 주면 켠다 (설정의 configs.gaussian_splatting, 또는 --splats FILE)
+  const std::string splats_path = args.get("--splats", std::string());
+  std::optional<std::map<std::string, ParamValue>> splatting;
+  if (!splats_path.empty()) splatting = load_parameters(splats_path);
+  else if (const auto listed = app_config.config("gaussian_splatting")) splatting = to_parameters(*listed);
+  if (splatting) options.parameters["gaussian_splatting"] = *splatting;
+
   const auto& icp_parameters = options.parameters["icp_odometry"];
   const auto fusion = icp_parameters.find("enable_imu_fusion");
   const bool gyro = fusion != icp_parameters.end() && std::get<bool>(fusion->second);
@@ -352,6 +359,7 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
   rgbd_slam::EngineOptions engine_options;
   engine_options.camera_depth_frame = "camera_depth_optical_frame";
   engine_options.camera_depth_period = 0.5 / fps;  // 오는 장마다: 빨리 돌면 (150 °/s) 10 Hz 로는 한 장에 36° 를 돌아 ICP 가 놓친다
+  engine_options.splats = splatting.has_value();
   engine_options.maps_directory = args.get("--maps", std::string(RGBD_SLAM_MAPS_DIR));
 
   std::ifstream urdf(std::string(RGBD_SLAM_DESCRIPTION_DIR) + "/handheld_d435.urdf");
@@ -495,11 +503,13 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
       info["body"] = "handheld";
       info["world"] = "real";
       if (lenses) info["camera_calibration"] = rgbd_slam::to_json(*lenses);
+      info["depth_decimation"] = "median";  // 없으면 옛 녹화: 네 화소 중 왼쪽 위 하나였다 (--replay 가 렌즈 가운데를 그만큼 옮긴다)
       info["color_encoding"] = args.get("--color-encoding", std::string(rgbd_slam::kColorEncoding));
       if (info["color_encoding"].as_string() == "jpeg") info["jpeg_quality"] = static_cast<std::int64_t>(args.get("--jpeg-quality", rgbd_slam::kJpegQuality));
       info["build"] = rgbd_slam::BUILD_INFO;
       auto configs = Json::object();
       add_configs(config_path, configs);
+      if (!splats_path.empty()) add_configs(splats_path, configs);
       info["configs"] = configs;
       context.topics().publish(rgbd_slam::ENGINE_OPTIONS_TOPIC, msgs::String{info.dump()}, QOS_LATCHED);
     }
@@ -525,6 +535,7 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
     options.parameters["cartographer_node"]["loop.synchronous"] = true;
     srf_point_cloud_reconstruction::PointCloudReconstructionNode* reconstruction = nullptr;
     int clouds = 0, compared = 0, same = 0;
+    bool old_decimation = false;
     std::vector<msgs::PointCloud2> early;    // 아직 만들지 않은 장의 기록된 구름
     std::optional<RecordedCamera> recorded;  // 원본이 있는 녹화
     std::deque<double> colors;               // 요즘 색 영상의 시각 (RealSenseNode 가 들고 있는 만큼)
@@ -591,12 +602,18 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
       if (message.channel->topic == rgbd_slam::ENGINE_OPTIONS_TOPIC && !stage) {
         const auto json = Json::parse(static_cast<const msgs::String*>(decoded.get())->data);
         if (!json) break;
+        const auto maps = engine_options.maps_directory;  // 지도 폴더 · 스플랫은 녹화가 아니라 명령줄 · 설정이 정한다
+        const bool splats = engine_options.splats;
         engine_options = rgbd_slam::engine_options_from_json(*json);
-        engine_options.drivers = false, engine_options.slam = true;
+        engine_options.maps_directory = maps, engine_options.splats = splats, engine_options.drivers = false, engine_options.slam = true;
         options.time_source = clock = std::make_shared<SimulatedTimeSource>(static_cast<double>(message.log_time) * 1e-9);
         stage = std::make_unique<Stage>(options, engine_options);
         stage->session.measure(false);
-        if (const auto lenses = rgbd_slam::calibration_from_json((*json)["camera_calibration"])) recorded.emplace(*lenses), stage->session.keep_cloud();
+        if (auto lenses = rgbd_slam::calibration_from_json((*json)["camera_calibration"])) {
+          old_decimation = (*json)["depth_decimation"].as_string() != "median";
+          if (old_decimation) lenses->depth.cx += 0.5, lenses->depth.cy += 0.5;  // 2×2 (옛 녹화는 모두) 의 왼쪽 위 화소는 칸의 가운데보다 반 화소 왼쪽 위다: scaled() 뒤에 cx/2 가 된다
+          recorded.emplace(*lenses), stage->session.keep_cloud();
+        }
         stage->engine = std::make_unique<rgbd_slam::Engine>(stage->app.context(), engine_options, recorded ? std::vector<realsense_srf::RealSenseCamera*>{&*recorded} : std::vector<realsense_srf::RealSenseCamera*>{});
         if (with_imu) stage->align = std::make_unique<rgbd_slam::PhoneAlignCollector>(stage->app.context()), stage->session.expect_phone(gyro);
         (void)stage->engine->start();
@@ -646,9 +663,9 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
       std::printf("[replay] COUNT 넣은 장 %d · cartographer 가 본 구름 %zu (자세가 없어 버림 %zu) · keyframe %zu (영상 특징 %zu) · loop 찾기 %zu · 닫음 %zu\n", clouds, s.clouds, s.clouds_without_pose,
                   s.keyframes, s.visual_keyframes, s.attempts, s.closed);
     }
-    stage->session.report("stopped", "다시 돌리기 끝 — 지도는 남아 있다" + (recorded ? " · 원본에서 만든 구름 " + std::to_string(clouds) + " 장, 기록된 " + std::to_string(compared) + " 장 가운데 똑같은 것 " + std::to_string(same) : ""));
-    int signal = 0;
-    if (!quit) sigwait(&stop_signals, &signal);
+    stage->session.report("stopped", "다시 돌리기 끝 — 지도는 남아 있다" + (old_decimation ? " · 깊이를 옛 방식으로 줄인 녹화 (렌즈 가운데를 고쳐 기록된 구름과 다르다)" : recorded ? " · 원본에서 만든 구름 " + std::to_string(clouds) + " 장, 기록된 " + std::to_string(compared) + " 장 가운데 똑같은 것 " + std::to_string(same) : ""));
+    const timespec tick{0, 100'000'000};
+    while (!quit && sigtimedwait(&stop_signals, nullptr, &tick) <= 0) if (clock) clock->advance(0.1);  // 기록은 끝났어도 시계는 간다: 서 있으면 모든 노드의 타이머가 멈춰 불러온 지도 · 진단이 화면에 안 온다
     stage.reset();
     return 0;
   }

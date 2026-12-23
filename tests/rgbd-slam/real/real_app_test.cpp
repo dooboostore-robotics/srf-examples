@@ -32,6 +32,9 @@
 #include "real_app.hpp"
 #include "srf/bag/mcap.hpp"
 #include "srf_engine/app.hpp"
+#ifdef SRF_ENGINE_HAS_OPENCL
+#include "srf_engine/compute/opencl_device.hpp"
+#endif
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/msgs/rcl_interfaces.hpp"
@@ -244,12 +247,13 @@ int main(int argc, char** argv) {
   iphone_srf::sim::FakeUsbmuxd usbmuxd([&camera](const auto& connection, int) { phone(camera, connection); });
   app({"--phone", "--label", "B", "--color-encoding", encoding, "--jpeg-quality", std::to_string(quality)}, camera, usbmuxd.path, [&](Viewer& viewer) {
     check(viewer.wait("idle", 20.0).find("[B]") != std::string::npos, "켜면 준비됐다고 한다 (설정 이름 B 와 함께)");
-    // 시작 전에 고른 채우기는 다음 SLAM 들에 먹힌다 (설정 파일: 3D full · 2D none)
+    // 시작 전에 고른 채우기는 다음 SLAM 들에 먹힌다 (설정 파일: 3D full · 2D surface)
     const auto chosen = [&](const std::string& fill_3d, const std::string& fill_2d) {
       return viewer.get("cartographer_node", "fill_holes_3d") == fill_3d && viewer.get("cartographer_node", "fill_holes_2d") == fill_2d && viewer.get("cartographer_node", "fill_holes_3d_initial") == "full" &&
-             viewer.get("cartographer_node", "fill_holes_2d_initial") == "none";
+             viewer.get("cartographer_node", "fill_holes_2d_initial") == "surface";
     };
-    check(viewer.planned() && chosen("full", "none"), "시작 전: 띄울 SLAM 노드의 값이 보인다");
+    check(viewer.planned() && chosen("full", "surface"), "시작 전: 띄울 SLAM 노드의 값이 보인다");
+    check(viewer.set("cartographer_node", "fill_holes_2d", "none").empty() && chosen("full", "none"), "시작 전: 2D 채우기를 끈다");
     check(viewer.set("cartographer_node", "fill_holes_3d", "0.15").empty() && viewer.set("cartographer_node", "fill_holes_2d", "surface").empty() && chosen("0.15", "surface"), "시작 전: 채우기를 고른다");
     check(!viewer.set("cartographer_node", "fill_holes_3d", "none").empty() && !viewer.set("cartographer_node", "mode", "mapping").empty() && chosen("0.15", "surface"), "시작 전: 못 쓰는 값과 다른 파라미터는 거절");
     std::this_thread::sleep_for(std::chrono::duration<double>(args.get("--hold", 0.0)));
@@ -317,12 +321,23 @@ int main(int argc, char** argv) {
   for (std::size_t i = before; i < files.size(); ++i) check_record(files[i], seconds, pressed.at(i - before), encoding);
 
   if (!files.empty())
-    app({"--replay", files.back().string()}, camera, "", [&](Viewer& viewer) {
+    app({"--replay", files.back().string(), "--splats", (std::filesystem::path(args.get("--config", std::string(RGBD_SLAM_CONFIG))).parent_path() / "gaussian_splatting_real.yaml").string()}, camera, "", [&](Viewer& viewer) {
       const std::string text = viewer.wait("stopped", 300.0);  // PC 가 바쁘면 걷기보다 몇 배 느리다
       int made_clouds = 0, compared = 0, same = 0;
       const auto at = text.find("원본에서");
       if (at != std::string::npos) std::sscanf(text.c_str() + at, "원본에서 만든 구름 %d 장, 기록된 %d 장 가운데 똑같은 것 %d", &made_clouds, &compared, &same);
       check(made_clouds >= compared && compared > 0 && same * 10 >= compared * 9, "원본에서 다시 만든 구름 = 기록된 구름 (" + text + ")");
+      check(viewer.save("replayed") && std::filesystem::exists(records / "replayed" / "map.yaml"), "다시 돌린 지도도 --maps 의 폴더에 저장한다");
+      bool gpu = false;
+#ifdef SRF_ENGINE_HAS_OPENCL
+      std::string why;
+      gpu = srf_engine::compute::select_opencl_device("auto", why).has_value();
+#endif
+      if (encoding == "rgb8" && gpu) {  // 스플랫은 rgb8 만, GPU 로만 배운다
+        const auto splats = records / "replayed" / "splats.ply";
+        for (int i = 0; i < 1800 && !std::filesystem::exists(splats); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100));  // 면이 들어간 뒤에 뒤에서 적는다
+        check(std::filesystem::exists(splats), "--splats: 지도를 저장하면 splats.ply 도 생긴다");
+      }
     });
   if (!keep) std::filesystem::remove_all(records);
   std::printf("%s: %d\n", failures == 0 ? "PASS" : "FAILED", failures);

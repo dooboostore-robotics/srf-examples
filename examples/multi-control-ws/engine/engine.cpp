@@ -167,7 +167,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
       context, "cartographer_node",
       Params{{"mode", std::string("mapping")}, {"scan_topic", lidar_ != nullptr ? o.scan_topic : std::string()}, {"points_topic", o.points_topic},
              {"points_min_height", o.points_min_height}, {"points_max_height", o.points_max_height},
-             {"map_mesh_memory_mb", 200.0}, {"map_surface_resolution", 0.05},  // 지도를 저장할 때 면까지 (surface.ply). 칸 5 cm: 1 분 반 걸은 지도가 PC 코어 하나로 10 s (2 cm 는 40 s) — Pi 는 그 몇 배다
+             {"map_mesh_memory_mb", 200.0}, {"occluded_clear_m", 1.5}, {"map_surface_resolution", 0.05},  // 지도를 저장할 때 면까지 (surface.ply). 칸 5 cm: 1 분 반 걸은 지도가 PC 코어 하나로 10 s (2 cm 는 40 s) — Pi 는 그 몇 배다
              // 카메라만 (라이다 없음): 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 — 예상 자리 (odom) 에서 멀수록 점수를 깎는다.
              //   sim_check --drift (turtlebot-camera, 8 m): 0 → 1.56 m · 10 → 0.09 m · 50 → 0.05 m · 200 → 0.045 m (2.4°) · 1000 → 0.07 m (5.6°, odom 그대로)
              {"matcher.translation_delta_cost_weight", camera_only ? 50.0 : 0.0}, {"matcher.rotation_delta_cost_weight", camera_only ? 50.0 : 0.0}}));

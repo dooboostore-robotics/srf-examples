@@ -360,6 +360,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
             {"mode", std::string(options_.slam ? "mapping" : "idle")},
             {"match_every", std::int64_t{1}},
             {"map_mesh_memory_mb", 200.0},  // 지도를 저장할 때 면까지 (surface.ply) — points 구름을 내는 카메라가 있을 때만 생긴다
+            {"occluded_clear_m", 1.5},  // 그 면에서 다시 본 면 뒤의 옛 면을 지운다: 물건이 움직인다
             {"num_matching_points", std::int64_t{20}},
             {"linear_search_window", 0.25},
             {"angular_search_window", 15.0 * std::numbers::pi / 180.0},

@@ -51,6 +51,7 @@ struct EngineOptions {
   bool lidar = false;   // camera_points_topic 이 3D 라이다 구름 (360°, 장치는 밖 — 시뮬레이터 · 실기 드라이버): RealSense · 시각 오도메트리 없이 ICP odom · cartographer 가 그 구름을 바로 쓴다
   // 손에 든 몸의 odom: "icp" (깊이) · "rgb" (색 영상만, 크기 모름) · "rgb-imu" (색 영상 + 폰 IMU, imu/data). rgb · rgb-imu 는 깊이를 쓰지 않는다: 3D 재구성 · cartographer 없이 odom 과 특징점 지도 (map_surface) 만
   std::string odometry = "icp";
+  bool splats = false;  // 색 사진으로 스플랫을 배운다 (gaussian_splatting, GPU). 지도를 저장하면 map_saver 가 splats.ply 도 적게 한다. 손에 든 카메라 하나 + ICP 에서만
   bool slam = true;     // false: SLAM 노드 (icp_odometry · concatenate_data · 재구성 · cartographer) 없이 — 시뮬레이터 --record 가 원재료만 담는다  // 합칠 때 움직임 보정 기준 ("" = 끔: odom 이 그 합친 구름에서 나오는 몸 — ICP, 카메라를 같은 순간에 찍는다)
 };
 

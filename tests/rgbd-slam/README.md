@@ -18,6 +18,7 @@ ICP_PARAMS="configs/icp_variants/icp_default.yaml configs/icp_variants/icp_lego.
 ./run-real.sh --phone            # + 카메라에 묶은 아이폰 (USB, SensorStream 앱 — libs/iphone-srf): imu/data 를 내고 기록에 담는다. SLAM 에는 아직 안 쓴다. 웹의 iPhone 패널에 상태. 진짜 아이폰으로는 확인 전
 ./run-real.sh --replay F.mcap    # 카메라 대신 기록한 걸음을 같은 SLAM · 화면으로 다시 돌린다 (한 장이 ICP → 지도 → loop 까지 끝나야 다음 장을 준다: PC 가 바빠도 결과가 같다. 끝에 [replay] COUNT)
 ./run-real.sh --variant b        # 견줌용 설정 B (ICP 의 photometric · level_to_planes 를 켠다). 안 주면 A. 녹화 이름이 <시각>-A · -B.mcap, 준비 화면에도 [A] · [B]
+BUILD=../build ./run-real.sh --splats configs/gaussian_splatting_real.yaml   # + 색 사진으로 스플랫을 배운다 (기본 끔, GPU). 지도를 저장하면 면이 들어간 뒤 splats.ply 도 적고, 불러오면 웹 3D 지도의 Splats 로 보인다. 저장은 그때까지 배운 것을 적는다 (진행: 진단의 gaussian_splatting)
 PIN=1222 ./run-real.sh           # 고정판을 고른다 (없으면 가장 새것). BUILD=../build ./run-real.sh 는 직접 빌드한 것
 ```
 - 고정판 (`artifacts/pinned/<이름>`, git 밖): 바이너리 · 설정 · URDF · www 를 한 폴더에. 작업 트리를 고쳐도 그대로 돈다. run-real.sh 는 빌드하지 않는다.

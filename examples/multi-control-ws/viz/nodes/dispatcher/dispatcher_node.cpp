@@ -15,14 +15,11 @@
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/net/net_peer.hpp"
 #include "srf_engine/net/origin.hpp"
-#include "srf_engine/util/base64.hpp"
 #include "srf_map/map_srv.hpp"
 
 namespace multi_control {
 
 namespace {
-constexpr std::size_t kChunk = 192 * 1024;  // put_map_file 한 번에 (로봇 쪽 한계 256 KiB 안)
-
 std::vector<std::uint8_t> read_file(const std::string& path) {
   std::ifstream file(path, std::ios::binary);
   if (!file) throw std::runtime_error("읽지 못했다: " + path);
@@ -151,18 +148,9 @@ void DispatcherNode::setup(Robot& robot) {
   const int home = graph.find(robot.spec.home);
   if (home < 0) throw std::runtime_error("graph 에 출발점 " + robot.spec.home + " 이 없다");
   const auto to = srf_engine::net::app_named(name);  // 아래 서비스는 이 로봇의 map_catalog 에게만
-  const auto put = [&](const std::string& file, const std::vector<std::uint8_t>& data) {
-    for (std::size_t offset = 0; offset == 0 || offset < data.size(); offset += kChunk) {
-      const std::size_t size = std::min(kChunk, data.size() - offset);
-      srf_engine::Json request = srf_engine::Json::object();
-      request["name"] = mission_.map, request["file"] = file, request["offset"] = static_cast<double>(offset);
-      request["data"] = srf_engine::base64::encode(data.data() + offset, size);
-      request["last"] = offset + size >= data.size();
-      const auto reply = context().services().call<srf_engine::msgs::String, srf_engine::msgs::String>("map_catalog/put_map_file", srf_engine::msgs::String{request.dump()}, to);
-      const auto parsed = srf_engine::Json::parse(reply.data);
-      if (!parsed || !(*parsed)["ok"].as_bool()) throw std::runtime_error(file + " 넣기 실패: " + reply.data);
-      if (offset + size >= data.size()) break;
-    }
+  const auto put = [&](const std::string& file, std::vector<std::uint8_t> data) {
+    const auto reply = context().services().call<srf_map::PutMapFileRequest, srf_map::PutMapFileResponse>("map_catalog/put_map_file", {mission_.map, file, std::move(data)}, to);
+    if (!reply.result) throw std::runtime_error(file + " 넣기 실패: " + reply.message);
   };
   for (const char* file : {"map.yaml", "map.pgm", "map.id"}) put(file, read_file(folder + "/" + file));
   const std::string markers = robot_markers(graph.vertices()[static_cast<std::size_t>(home)], robot.spec.yaw, graph.vertices());
