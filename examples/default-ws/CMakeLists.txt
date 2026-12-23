@@ -148,7 +148,7 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
   set(SRF_DEFAULT_WS_SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../libs/srf-simulator" CACHE PATH "srf-simulator checkout")
   add_subdirectory(${SRF_DEFAULT_WS_SIMULATOR_DIR} simulator_build)
   # 시뮬레이터 버저 소리: Qt Multimedia가 있으면 실제 스피커로 낸다 (opencr_srf::sim_audio).
-  find_package(Qt6 QUIET COMPONENTS Multimedia)
+  find_package(Qt6 QUIET COMPONENTS Core OPTIONAL_COMPONENTS Multimedia)  # Core: opencr_srf/sim 이 이 폴더에서 Qt6::Core 를 본다
   # macOS SDK에는 AGL.framework가 없다. Qt가 WrapOpenGL에 다시 넣는 경우가 있어
   # Multimedia find 이후 한 번 더 걷어낸다 (srf-simulator 쪽 필터와 같은 처리).
   if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
