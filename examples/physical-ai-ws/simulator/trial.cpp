@@ -14,11 +14,6 @@ namespace {
 constexpr double kDegree = 3.14159265358979323846 / 180.0;
 constexpr Pose2D kAtDesk{-0.169, 0.0, 0.0};  // 책상 앞: 몸 앞면과 책상 사이 10 cm (충돌 멈춤은 6 cm)
 
-Pose2D relative(const Pose2D& from, const Pose2D& to) {
-  const double c = std::cos(from.theta), s = std::sin(from.theta), dx = to.x - from.x, dy = to.y - from.y;
-  return {c * dx + s * dy, -s * dx + c * dy, std::remainder(to.theta - from.theta, 360.0 * kDegree)};
-}
-
 Joints measured(const HandGuidedTurtleBot& body) {
   Joints out{};
   const auto position = body.arm_state().position;
@@ -54,6 +49,11 @@ Trial play(Simulation& sim, std::vector<KeyFrame> script, bool arm, bool push, s
   return trial;
 }
 }  // namespace
+
+Pose2D relative(const Pose2D& from, const Pose2D& to) {
+  const double c = std::cos(from.theta), s = std::sin(from.theta), dx = to.x - from.x, dy = to.y - from.y;
+  return {c * dx + s * dy, -s * dx + c * dy, std::remainder(to.theta - from.theta, 360.0 * kDegree)};
+}
 
 Spread spread(std::vector<double> values) {
   if (values.empty()) return {};

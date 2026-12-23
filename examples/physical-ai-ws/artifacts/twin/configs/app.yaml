@@ -1,0 +1,4 @@
+# twin App 설정 — 복제 (physical_ai_twin, :9311)
+network:
+  servers:
+    - {host: 127.0.0.1, port: 9100}  # viz 서버 (./run-viz-web.sh)

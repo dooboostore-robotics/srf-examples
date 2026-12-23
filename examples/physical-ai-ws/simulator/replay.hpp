@@ -4,10 +4,21 @@
 #include <map>
 #include <string>
 
+#include "motion.hpp"
 #include "simulation.hpp"
 #include "trial.hpp"
 
 namespace physical_ai::sim {
+
+// 녹화의 명령을 받은 시뮬 로봇이 한 일. 시각은 녹화의 시각
+struct Response {
+  Track<srf_engine::msgs::JointState> joints;  // 잰 관절
+  Track<srf_engine::msgs::Odometry> odom;
+  Track<srf_engine::msgs::Pose2D> body;        // 몸의 자리 (시뮬의 참 자세 — 진짜 쪽은 스캔으로 잰다)
+};
+//   phase (s): 명령이 팔로 나가는 20 Hz 박자의 어긋남 (녹화로는 모른다)
+Response respond(const Recording& recording, SimulationOptions options, double phase = 0.0);
+double sample(const Track<srf_engine::msgs::JointState>& track, double t, const std::string& name, bool velocity);  // 앞뒤 메시지 사이를 잇는다, 밖이면 NaN
 
 struct ReplayReport {
   double seconds = 0.0;

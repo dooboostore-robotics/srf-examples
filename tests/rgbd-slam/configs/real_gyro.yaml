@@ -1,0 +1,4 @@
+# G: real_b.yaml (B) 에 묶은 아이폰의 자이로를 더한다 (./run-real.sh --variant g --phone)
+extends: real.yaml
+configs:
+  icp_odometry: icp_odometry_real_gyro.yaml

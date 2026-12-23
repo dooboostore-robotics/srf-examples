@@ -73,6 +73,7 @@ class ReplayNode final : public Node {
     subscribe<msgs::String>("slam_status", [this](const msgs::String& m) { idle = m.data == "idle"; }, QOS_LATCHED);
     subscribe<msgs::String>("sim/truth", [this](const msgs::String& m) { on_truth(m); });
   }
+  ~ReplayNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
   std::vector<msgs::PointCloud2> forward_;  // 이번 메시지 동안 나온 재구성 입력 (카메라 하나면 그 구름, 둘이면 concatenate_data 가 합친 것)
 

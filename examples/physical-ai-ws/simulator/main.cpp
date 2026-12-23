@@ -29,12 +29,13 @@
 using namespace physical_ai;
 
 int main(int argc, char** argv) {
-  const srf_engine::Args args(argc, argv, {"--headless", "--no-noise", "--no-camera"});
+  const srf_engine::Args args(argc, argv, {"--headless", "--no-noise", "--no-camera", "--desk-camera"});
   if (args.help()) {
     std::printf("usage: physical_ai_simulator [--hand arm|approach] [--seed 1] [--record FILE.mcap] [--port 9000] [--artifacts DIR]\n"
-                "         [--no-camera] [--no-noise] [--speed 1] [--headless] [--duration SEC] [--screenshot PATH]\n"
+                "         [--no-camera] [--desk-camera] [--no-noise] [--speed 1] [--headless] [--duration SEC] [--screenshot PATH]\n"
                 "  --hand arm: 리더를 책상 앞에 두고 팔만 · approach: 0.5 m 뒤에서 밀고 와서 집기. 끝난 뒤에도 계속 돈다 (Ctrl-C)\n"
                 "  --port: leader, follower 는 +1.  --artifacts: 로봇마다 그 아래 <이름>/configs/app.yaml\n"
+                "  --no-camera: 두 로봇의 손목 D435 를 끈다.  --desk-camera: 책상 옆에 세운 카메라도 켠다 (desk_camera/…)\n"
                 "  --record: 팔로워 App 의 토픽 (리더 관절 · 팔로워 관절 · 명령 · 카메라 · tf · odom) 을 MCAP 한 파일에\n");
     return 0;
   }
@@ -49,7 +50,7 @@ int main(int argc, char** argv) {
   sim::SimulationOptions options;
   options.network = true;
   options.port = args.get("--port", 9000);
-  options.camera = !args.flag("--no-camera");
+  options.wrist_camera = !args.flag("--no-camera"), options.desk_camera = args.flag("--desk-camera");
   options.noisy = !args.flag("--no-noise");
   options.record = args.get("--record", "");
   const auto seed = static_cast<std::uint32_t>(args.get("--seed", 1));
@@ -132,7 +133,7 @@ int main(int argc, char** argv) {
     window.set_simulation(&simulation.simulator().host());
     if (auto* chooser = window.findChild<QComboBox*>()) chooser->setCurrentIndex(1);  // 로봇 고르기 메뉴: 팔로워를 본다
     std::optional<realsense_srf::sim::RealSenseSimUiPlugin> panel;
-    if (simulation.camera() != nullptr) window.add_plugin(panel.emplace(simulation.camera()));
+    if (auto* camera = simulation.follower().camera.get()) window.add_plugin(panel.emplace(camera));
     window.resize(1500, 900);
     window.show();
     if (duration > 0.0) {

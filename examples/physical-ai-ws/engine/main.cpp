@@ -5,9 +5,7 @@
 #include <csignal>
 #include <cstdio>
 #include <exception>
-#include <fstream>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <thread>
 
@@ -62,35 +60,33 @@ int run(const srf_engine::Args& args) {
   }
 
   EngineOptions engine_options;
-  std::ifstream file(urdf);
-  std::stringstream text;
-  text << file.rdbuf();
-  engine_options.robot_description = text.str();
-  if (engine_options.robot_description.empty()) throw std::runtime_error("URDF 를 읽지 못했다: " + urdf);
+  engine_options.robot_description = read_urdf(urdf);
+  engine_options.gripper_mask = std::string(PHYSICAL_AI_GRIPPER_MASKS) + "/real_realsense_gripper_ignore_mask.json";
   engine_options.leader_follower = config.leader_follower;
 
   opencr_srf::OpenCrSerial opencr(engine_options.wheel_radius, engine_options.wheel_separation, opencr_port, 115200, 0.02, 0.5, -1.0, -1.0, 7.8);  // 바퀴 부호는 recycling-ws 와 같다
   std::unique_ptr<lds03_srf::Lds03Device> lidar;
   if (with_lidar) lidar = std::make_unique<lds03_srf::Lds03Device>(lidar_port);
-  realsense_srf::RealSenseCamera* camera = nullptr;
+  std::unique_ptr<realsense_srf::RealSenseCamera> camera, desk_camera;  // 설정 파일이 있는 것만
 #ifdef PHYSICAL_AI_HAS_REALSENSE
-  std::unique_ptr<realsense_srf::RealSenseDevice> device;
-  if (const auto realsense = config.app.config("realsense")) {
-    realsense_srf::RealSenseDevice::Options camera_options;
-    camera_options.serial = (*realsense)["serial"].as_string();
-    camera_options.color_width = static_cast<int>((*realsense)["color_width"].as_int(640));
-    camera_options.color_height = static_cast<int>((*realsense)["color_height"].as_int(360));
-    camera_options.fps = static_cast<int>((*realsense)["fps"].as_int(30));
-    camera_options.enable_depth = false;
-    device = std::make_unique<realsense_srf::RealSenseDevice>(camera_options);
-    camera = device.get();
-  }
+  const auto open = [&config](const char* name, bool depth) -> std::unique_ptr<realsense_srf::RealSenseCamera> {
+    const auto file = config.app.config(name);
+    if (!file) return nullptr;
+    realsense_srf::RealSenseDevice::Options options;
+    options.serial = (*file)["serial"].as_string();
+    options.color_width = static_cast<int>((*file)["color_width"].as_int(640));
+    options.color_height = static_cast<int>((*file)["color_height"].as_int(360));
+    options.fps = static_cast<int>((*file)["fps"].as_int(30));
+    options.enable_depth = depth;
+    return std::make_unique<realsense_srf::RealSenseDevice>(options);
+  };
+  camera = open("realsense", true), desk_camera = open("desk_realsense", false);
 #else
-  if (config.app.config("realsense")) std::fprintf(stderr, "[physical_ai] RealSense 없이 빌드됨 (librealsense2) — 카메라를 끈다\n");
+  if (config.app.config("realsense") || config.app.config("desk_realsense")) std::fprintf(stderr, "[physical_ai] RealSense 없이 빌드됨 (librealsense2) — 카메라를 끈다\n");
 #endif
 
   {
-    Engine engine(context, opencr, lidar.get(), camera, link.get(), engine_options);
+    Engine engine(context, opencr, lidar.get(), camera.get(), desk_camera.get(), link.get(), engine_options);
     if (!engine.start()) throw std::runtime_error("엔진을 시작하지 못했다");
     std::printf("[physical_ai] %s :%d · OpenCR %s%s\n", name.c_str(), port, opencr_port.c_str(), config.leader ? (" · 리더 " + config.leader->address).c_str() : "");
     std::fflush(stdout);

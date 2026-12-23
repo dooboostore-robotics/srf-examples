@@ -1,17 +1,21 @@
 // 장치 없이 실기 앱 (real_app.cpp) 의 흐름 전부: 가짜 D435 + 가짜 usbmuxd 뒤의 폰으로 켜기 → (시작 → 끝) × 3, 첫 걷기에서 세 축으로 돌려 폰의 각도 찾기, 두 번째에서 카메라가 빠졌다 다시 꽂힘 → 끄기 → 마지막 기록을 --replay.
 //   밖에서는 웹 Viz 처럼 붙는다 (다른 Context, 서비스 handheld/start · stop, 토픽 handheld/session · rates)
 //   --color-encoding rgb8|jpeg · --jpeg-quality Q: 실기 앱과 같다
+//   --config F: 기본 configs/real.yaml (자이로까지는 configs/real_gyro.yaml)
+//   --hold S: 첫 시작 전에 이만큼 기다린다 (화면을 띄워 볼 때)
 //   --seconds S: 걷기 하나의 길이 (기본 6 — 길게 주면 기록의 크기 · CPU 를 재는 데 쓴다)   --walks N   --port P   --records DIR (기본: 임시 폴더, 끝나면 지운다)
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -30,8 +34,10 @@
 #include "srf_engine/app.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
+#include "srf_engine/msgs/rcl_interfaces.hpp"
 #include "srf_engine/net/topic_codec.hpp"
 #include "srf_engine/util/json.hpp"
+#include "srf_map/map_srv.hpp"
 
 namespace {
 using namespace srf_engine;
@@ -44,12 +50,12 @@ void check(bool ok, const std::string& what) {
 }
 
 constexpr double kPhoneClock = -1234.5;  // s: 폰의 시계 - 이 PC 의 시계
-void phone(const rgbd_slam::FakeCamera& body, const iphone_srf::sim::FakeUsbmuxd::Connection& connection) {  // 100 Hz
+void phone(const rgbd_slam::FakeCamera& body, const iphone_srf::sim::FakeUsbmuxd::Connection& connection) {  // 50 Hz: 진짜 아이폰에서 잰 것
   namespace stream = iphone_srf::sim::sensor_stream;
   while (!connection.done()) {
     const double time = rgbd_slam::FakeCamera::now();
     if (!connection.send(stream::frame(stream::imu(static_cast<std::uint64_t>((time + kPhoneClock) * 1e9), {0.0, 0.0, 0.1}, body.phone_rate(time), {0.0, 0.0, 0.0, 1.0})))) return;
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
 }
 
@@ -59,6 +65,11 @@ class Viewer {
   explicit Viewer(int port) : app_(nullptr, options(port)) {
     session_ = app_.context().topics().subscribe<msgs::String>("handheld/session", [this](const msgs::String& m) { keep(m, now_); }, QOS_LATCHED);
     align_ = app_.context().topics().subscribe<msgs::String>("handheld/phone_align", [this](const msgs::String& m) { keep(m, phone_); }, QOS_LATCHED);
+    diagnostics_ = app_.context().topics().subscribe<msgs::DiagnosticArray>("diagnostics", [this](const msgs::DiagnosticArray& m) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      for (const auto& status : m.status)
+        if (status.name == "cartographer_node: map_mesh") mesh_ = status.message;
+    });
     rates_ = app_.context().topics().subscribe<msgs::String>("handheld/rates", [this](const msgs::String& m) { keep(m, fps_); }, QOS_DEFAULT);
   }
   // 그 상태가 될 때까지. 돌려주는 값 = 화면의 글 (시간이 다 되면 빈 글)
@@ -85,6 +96,41 @@ class Viewer {
       }
     return false;
   }
+  // 화면의 "저장할 때 채우기" 자리: 노드 파라미터 하나 (글). set 의 답 = 거절한 까닭 ("" = 됐다)
+  std::string get(const std::string& node, const std::string& name) {
+    const auto values = app_.context().services().call<msgs::rcl_interfaces::GetParametersRequest, msgs::rcl_interfaces::GetParametersResponse>(node + "/get_parameters", {{name}}).values;
+    return values.empty() ? std::string() : values.front().string_value;
+  }
+  std::string set(const std::string& node, const std::string& name, const std::string& value) {
+    msgs::rcl_interfaces::SetParametersRequest request;
+    msgs::rcl_interfaces::Parameter parameter;
+    parameter.name = name, parameter.value.type = static_cast<std::uint8_t>(msgs::rcl_interfaces::ParameterType::String), parameter.value.string_value = value;
+    request.parameters.push_back(parameter);
+    const auto results = app_.context().services().call<msgs::rcl_interfaces::SetParametersRequest, msgs::rcl_interfaces::SetParametersResponse>(node + "/set_parameters", request).results;
+    return results.empty() ? "답이 없다" : results.front().successful ? std::string() : results.front().reason;
+  }
+  // 앱이 "시작 전" 이라고 하나 (화면은 이것으로 띄울 노드를 읽는다)
+  bool planned() {
+    try {
+      const auto plan = Json::parse(app_.context().services().call<msgs::Empty, msgs::String>("planned_nodes", {}).data).value_or(Json());
+      const auto& endpoints = plan["endpoints"].as_array();
+      const auto has = [&](const char* node, const char* topic, bool publisher) {
+        return std::any_of(endpoints.begin(), endpoints.end(), [&](const Json& e) { return e["node"].as_string() == node && e["topic"].as_string() == topic && e["publisher"].as_bool() == publisher; });
+      };
+      return has("icp_odometry", "odom", true) && has("cartographer_node", "slam_status", true) && has("icp_odometry", "camera/depth/color/points", false);
+    } catch (const std::exception&) {
+      return false;
+    }
+  }
+  bool save(const std::string& name) {
+    srf_map::SaveMapRequest request;
+    request.map_url = name;
+    return app_.context().services().call<srf_map::SaveMapRequest, srf_map::SaveMapResponse>("map_catalog/save_map", request).result;
+  }
+  std::string map_mesh() {  // 저장 뒤 면을 만든 결과 (cartographer 의 진단)
+    std::lock_guard<std::mutex> lock(mutex_);
+    return mesh_;
+  }
   Json fps() {
     std::lock_guard<std::mutex> lock(mutex_);
     return fps_;
@@ -109,8 +155,10 @@ class Viewer {
   }
   std::mutex mutex_;
   Json now_ = Json::object(), fps_ = Json::object(), phone_ = Json::object();
+  std::string mesh_;
   App app_;
   Subscription<msgs::String> session_, align_, rates_;
+  Subscription<msgs::DiagnosticArray> diagnostics_;
 };
 
 void check_record(const std::filesystem::path& path, double seconds, double pressed, const std::string& encoding) {
@@ -141,7 +189,7 @@ void check_record(const std::filesystem::path& path, double seconds, double pres
   check(many("tf", 5) && many("odom", 5) && count["tf_static"] > 0, "기록에 tf · tf_static · odom");
   check(color == encoding && options["color_encoding"].as_string() == encoding, "색은 " + encoding + " (설정에도 남는다)");
   check(first_image > pressed, "첫 영상은 시작을 누른 뒤에 찍은 것 (" + std::to_string(first_image - pressed) + " 초 뒤)");
-  check(many("imu/data", 50) && std::abs(offset + kPhoneClock) < 0.1 && late >= 0.0 && late < 0.5, "기록에 폰의 IMU 와 시계 차이 (clock_offset " + std::to_string(offset) + ")");
+  check(many("imu/data", 25) && std::abs(offset + kPhoneClock) < 0.1 && late >= 0.0 && late < 0.5, "기록에 폰의 IMU 와 시계 차이 (clock_offset " + std::to_string(offset) + ")");
   const auto lenses = rgbd_slam::calibration_from_json(options["camera_calibration"]);
   const auto truth = *rgbd_slam::FakeCamera().calibration();
   check(lenses && lenses->depth.fx == truth.depth.fx && lenses->color.cy == truth.color.cy && lenses->color_from_depth.t[0] == truth.color_from_depth.t[0], "기록에 렌즈 값 (비트까지 같다)");
@@ -166,7 +214,7 @@ int main(int argc, char** argv) {
   pthread_sigmask(SIG_BLOCK, &stop_signals, nullptr);  // 앱이 sigtimedwait 로 받는다: 다른 스레드가 먼저 받으면 죽는다
 
   const auto app = [&](std::vector<std::string> more, rgbd_slam::FakeCamera& camera, const std::string& usbmuxd, const std::function<void(Viewer&)>& use) {
-    std::vector<std::string> words{"rgbd_slam_real", "--config", RGBD_SLAM_CONFIG, "--port", std::to_string(port), "--records", records.string(), "--maps", records.string()};
+    std::vector<std::string> words{"rgbd_slam_real", "--config", args.get("--config", std::string(RGBD_SLAM_CONFIG)), "--port", std::to_string(port), "--records", records.string(), "--maps", records.string()};
     words.insert(words.end(), more.begin(), more.end());
     std::vector<char*> pointers;
     for (auto& word : words) pointers.push_back(word.data());
@@ -196,10 +244,28 @@ int main(int argc, char** argv) {
   iphone_srf::sim::FakeUsbmuxd usbmuxd([&camera](const auto& connection, int) { phone(camera, connection); });
   app({"--phone", "--label", "B", "--color-encoding", encoding, "--jpeg-quality", std::to_string(quality)}, camera, usbmuxd.path, [&](Viewer& viewer) {
     check(viewer.wait("idle", 20.0).find("[B]") != std::string::npos, "켜면 준비됐다고 한다 (설정 이름 B 와 함께)");
+    // 시작 전에 고른 채우기는 다음 SLAM 들에 먹힌다 (설정 파일: 3D full · 2D none)
+    const auto chosen = [&](const std::string& fill_3d, const std::string& fill_2d) {
+      return viewer.get("cartographer_node", "fill_holes_3d") == fill_3d && viewer.get("cartographer_node", "fill_holes_2d") == fill_2d && viewer.get("cartographer_node", "fill_holes_3d_initial") == "full" &&
+             viewer.get("cartographer_node", "fill_holes_2d_initial") == "none";
+    };
+    check(viewer.planned() && chosen("full", "none"), "시작 전: 띄울 SLAM 노드의 값이 보인다");
+    check(viewer.set("cartographer_node", "fill_holes_3d", "0.15").empty() && viewer.set("cartographer_node", "fill_holes_2d", "surface").empty() && chosen("0.15", "surface"), "시작 전: 채우기를 고른다");
+    check(!viewer.set("cartographer_node", "fill_holes_3d", "none").empty() && !viewer.set("cartographer_node", "mode", "mapping").empty() && chosen("0.15", "surface"), "시작 전: 못 쓰는 값과 다른 파라미터는 거절");
+    std::this_thread::sleep_for(std::chrono::duration<double>(args.get("--hold", 0.0)));
+    // 화면이 묻는 동안 판을 갈아도 (시작 · 끝) 죽지 않는다
+    std::atomic<bool> asked_enough{false};
+    std::thread asking([&] {
+      while (!asked_enough) try {
+          (void)viewer.get("cartographer_node", "fill_holes_3d");
+        } catch (const std::exception&) {  // 판을 가는 동안은 끊겨 있다
+        }
+    });
     for (int walk = 1; walk <= walks; ++walk) {
       const std::string name = "걷기 " + std::to_string(walk) + ": ";
       pressed.push_back(std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count());
       check(viewer.press("start") && !viewer.wait("running", 20.0).empty(), name + "시작");
+      check(!viewer.planned() && chosen("0.15", "surface"), name + "고른 채우기로 돈다 (설정 파일 값은 그대로 적혀 있다)");
       if (walk == 1) camera.swing();
       std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
       const Json fps = viewer.fps();
@@ -213,6 +279,11 @@ int main(int argc, char** argv) {
         const msgs::Quaternion answer{q["x"].as_double(), q["y"].as_double(), q["z"].as_double(), q["w"].as_double()};
         const double off = rgbd_slam::align::angle_between(math::multiply(math::from_rpy(0.0, rgbd_slam::FakeCamera::kPitch, 0.0), rgbd_slam::FakeCamera::phone_mount()), answer) * rgbd_slam::align::kDeg;
         check(found["state"].as_string() == "found" && off < 3.0, name + "폰이 묶인 각도를 찾는다: " + found["text"].as_string() + " · 참값에서 " + std::to_string(off) + "°");
+        if (fps["phone_gyro"].as_bool()) {  // 각도를 찾은 뒤에는 icp_odometry 가 정말 쓴다 (PC 가 바빠 구름이 밀려도)
+          Json rates = viewer.fps();
+          for (int i = 0; i < 100 && !rates["phone_used"].as_bool(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100)), rates = viewer.fps();
+          check(rates["phone_used"].as_bool(), name + "각도를 찾은 뒤 자이로를 쓴다: " + rates.dump());
+        }
       }
       if (walk == 2) {
         camera.plug(false);
@@ -220,9 +291,26 @@ int main(int argc, char** argv) {
         camera.plug(true);
         check(viewer.wait("running", 15.0).find("다시 온다") != std::string::npos, name + "다시 꽂으면 이어진다");
       }
+      if (walk == 1) {
+        const auto folder = records / "chosen_fill";
+        check(viewer.save("chosen_fill"), name + "지도 저장");
+        std::string line, fill;
+        for (int i = 0; i < 600 && fill.empty(); ++i) {  // 면은 저장 뒤에 뒤에서 만든다
+          std::this_thread::sleep_for(std::chrono::milliseconds(100));
+          std::ifstream ply(folder / "surface.ply", std::ios::binary);
+          while (std::getline(ply, line) && line != "end_header")
+            if (line.starts_with("comment srf_fill_holes ")) fill = line.substr(23);
+        }
+        check(fill == "0.15", name + "저장한 3D 면은 고른 대로 채웠다 (" + folder.string() + ": '" + fill + "')");
+        std::string said = viewer.map_mesh();
+        for (int i = 0; i < 100 && said.find("2D 의 모름") == std::string::npos; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100)), said = viewer.map_mesh();
+        check(said.find("2D 의 모름") != std::string::npos, name + "2D 지도의 모름도 고른 대로 3D 면으로 정했다 (" + said + ")");
+      }
       const std::string text = viewer.press("stop") ? viewer.wait("stopped", 10.0) : "";
       check(text.find("버림 0") != std::string::npos, name + "끝 (" + text + ")");
     }
+    asked_enough = true;
+    asking.join();
   });
   const auto files = recordings();
   check(files.size() == before + static_cast<std::size_t>(walks) && files.back().stem().string().ends_with("-B"), "걷기마다 기록 하나, 이름 끝은 -B");

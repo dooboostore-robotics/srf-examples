@@ -24,14 +24,22 @@ struct SimulationOptions {
   bool noisy = true;
   bool desk = true;
   bool with_leader = true;                                    // 거짓 = 팔로워만 (되틀기)
-  bool camera = false;                                        // 팔로워를 보는 고정 RealSense
+  bool wrist_camera = false;                                  // 로봇마다 손목 D435 의 영상 · 깊이 · 점구름. 꺼도 카메라의 무게 · 모양은 몸에 있다
+  bool desk_camera = false;                                   // 책상 옆에 세워 팔로워를 보는 RealSense
   bool network = false;                                       // App 을 네트워크에 연다 — 리더 링크도 실기처럼 TCP 로
   int port = 9000;                                            // 리더, 팔로워는 +1
+  bool remote_commands = true;                                // 거짓 = 밖에서 온 이동 · 팔 명령을 듣지 않는다 (복제: 진짜가 받은 명령만)
   srf_engine::msgs::Pose2D leader_start{0.0, 1.3, 0.0}, follower_start{-0.169, 0.0, 0.0};
   RobotConfig leader, follower;                               // artifacts/<로봇>/configs/app.yaml
   double leader_wheel_radius = 0.033;                         // 리더 엔진이 아는 바퀴 반지름 (진짜는 0.033 — 틀린 값으로 바퀴 닳음 · 보정 오차를 흉내 낸다)
   double status_period = 0.02;                                // OpenCR 상태가 새로 오는 주기 (s). 실기 펌웨어는 0.05
   std::string record;                                         // 팔로워 App 의 녹화 파일 (비면 안 한다)
+  std::string follower_name = "follower";                     // 팔로워의 App 이름 (진짜 역할 truth · 복제 twin)
+  std::optional<RobotPhysics> follower_physics;               // 팔로워의 물리값 (robot/robot_physics.hpp). 없으면 srf-simulator 의 로봇 그대로
+  Unmodeled unmodeled;                                        // 물리값에 없는 효과 (진짜 역할에만)
+  bool room = false, seams = false;                           // 월드의 벽 · 바닥 이음매
+  bool lidar = true;
+  srf_engine::msgs::Pose2D object{0.05, 0.0, 0.0};            // 되틀 때 집을 물체의 자리 (책상 위)
 };
 
 class Simulation {
@@ -41,6 +49,7 @@ class Simulation {
     HandGuidedTurtleBot* body = nullptr;  // 월드가 가진다
     std::unique_ptr<opencr_srf::sim::SimulatedOpenCr> opencr;
     std::unique_ptr<lds03_srf::sim::SimulatedLds> lidar;
+    std::unique_ptr<realsense_srf::sim::SimulatedRealSense> camera;  // 손목
     std::unique_ptr<Engine> engine;
   };
 
@@ -58,13 +67,13 @@ class Simulation {
   [[nodiscard]] srf_simulator::Simulator& simulator() { return *simulator_; }
   [[nodiscard]] Robot& leader() { return leader_; }
   [[nodiscard]] Robot& follower() { return follower_; }
-  [[nodiscard]] realsense_srf::sim::SimulatedRealSense* camera() { return camera_.get(); }
+  [[nodiscard]] realsense_srf::sim::SimulatedRealSense* desk_camera() { return desk_camera_.get(); }
 
   // 그 로봇 App 의 SetBool 서비스
   static srf_engine::msgs::SetBoolResponse set(Robot& robot, const std::string& service, bool on);
 
  private:
-  class Stand;  // 카메라 받침
+  class Stand;  // 책상 옆 카메라의 받침
   void add_robot(Robot& robot, const std::string& name, const RobotConfig& config, const srf_engine::msgs::Pose2D& start, int port, std::uint32_t seed);
 
   SimulationOptions options_;
@@ -74,7 +83,7 @@ class Simulation {
   Robot leader_, follower_;
   std::unique_ptr<srf_engine::Context> link_;
   std::unique_ptr<Stand> stand_;
-  std::unique_ptr<realsense_srf::sim::SimulatedRealSense> camera_;
+  std::unique_ptr<realsense_srf::sim::SimulatedRealSense> desk_camera_;
   std::unique_ptr<srf_simulator::Simulator> simulator_;
 };
 

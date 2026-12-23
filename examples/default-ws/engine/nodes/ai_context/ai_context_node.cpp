@@ -323,6 +323,7 @@ AiContextNode::AiContextNode(srf_engine::Context& context, std::string scan_topi
 }
 
 AiContextNode::~AiContextNode() {
+  shutdown();  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
   health_stop_.store(true);
   if (health_thread_.joinable()) {
     health_thread_.join();

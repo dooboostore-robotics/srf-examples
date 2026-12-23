@@ -27,6 +27,7 @@ namespace srf_default_ws {
 class RobotStatusNode final : public srf_engine::Node {
  public:
   RobotStatusNode(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, lds03_srf::LdsDevice* lidar);
+  ~RobotStatusNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
   void poll();
 

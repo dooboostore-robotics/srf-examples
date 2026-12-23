@@ -2,11 +2,11 @@
 
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <utility>
 
 #include "srf/bag/recorder.hpp"
 #include "srf_engine/time/time.hpp"
-#include "srf_simulator/robots/robot_descriptions.hpp"
 
 namespace physical_ai::sim {
 
@@ -39,8 +39,8 @@ class Simulation::Stand final : public srf_simulator::mounts::CameraMount {
 };
 
 Simulation::Simulation(SimulationOptions options)
-    : options_(std::move(options)), time_(std::make_shared<srf_engine::SimulatedTimeSource>()), world_(options_.desk), simulator_(std::make_unique<srf_simulator::Simulator>(world_)) {
-  if (options_.camera) {
+    : options_(std::move(options)), time_(std::make_shared<srf_engine::SimulatedTimeSource>()), world_(options_.desk, options_.room, options_.seams), simulator_(std::make_unique<srf_simulator::Simulator>(world_)) {
+  if (options_.desk_camera) {
     realsense_srf::sim::SimulatedRealSenseOptions camera;
     camera.serial = "sim";
     camera.urdf_text = Stand::urdf();
@@ -48,21 +48,22 @@ Simulation::Simulation(SimulationOptions options)
     camera.noisy = options_.noisy;
     camera.seed = options_.seed;
     stand_ = std::make_unique<Stand>();
-    camera_ = std::make_unique<realsense_srf::sim::SimulatedRealSense>(camera);
-    camera_->attach(*stand_, &world_, &world_);
+    desk_camera_ = std::make_unique<realsense_srf::sim::SimulatedRealSense>(camera);
+    desk_camera_->attach(*stand_, &world_, &world_);
     simulator_->runner().add_listener([this](srf_simulator::World& world) { stand_->step(world.time(), simulator_->runner().dt()); });
   }
   if (options_.with_leader) {
     add_robot(leader_, "leader", options_.leader, options_.leader_start, options_.port, options_.seed);
     if (options_.network) link_ = make_leader_link(srf_engine::net::PeerServer("127.0.0.1:" + std::to_string(options_.port), options_.leader.app.token()), time_);
   }
-  add_robot(follower_, "follower", options_.follower, options_.follower_start, options_.port + 1, options_.seed + 1);
+  add_robot(follower_, options_.follower_name, options_.follower, options_.follower_start, options_.port + 1, options_.seed + 1);
 }
 
 Simulation::~Simulation() {
   simulator_->stop();
   if (link_) link_->shutdown();  // 리더의 콜백이 노드보다 먼저 멈춘다
-  if (camera_) camera_->stop();
+  if (desk_camera_) desk_camera_->stop();
+  for (Robot* robot : {&follower_, &leader_}) if (robot->camera) robot->camera->stop();
   for (Robot* robot : {&follower_, &leader_}) {
     if (robot->engine) robot->engine->stop();
   }
@@ -83,6 +84,8 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
     app.network.host = "0.0.0.0";
     app.network.port = static_cast<std::uint16_t>(port);
     app.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (multi-control-ws 와 같다)
+    if (!options_.remote_commands)  // 듣는 노드가 없는 이름으로 돌린다
+      for (const char* topic : {"cmd_vel", "cmd_vel_teleop", "arm_joint_command"}) app.network.receive_remap[topic] = std::string("ignored/") + topic;
     config.app.add_network(app.network);
   }
   srf_engine::Extensions extensions;
@@ -94,19 +97,32 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
   }
   robot.app = std::make_unique<srf_engine::App>(nullptr, app, std::move(extensions));
 
-  robot.body = static_cast<HandGuidedTurtleBot*>(world_.add(std::make_unique<HandGuidedTurtleBot>(false, seed), start));  // 몸은 진실만, 잡음은 장치가 넣는다
+  robot.body = static_cast<HandGuidedTurtleBot*>(world_.add(std::make_unique<HandGuidedTurtleBot>(false, seed, PHYSICAL_AI_URDF, PHYSICAL_AI_SRDF), start));  // 몸은 진실만, 잡음은 장치가 넣는다
   robot.body->set_manual_arm(false);
-  const std::string urdf = srf_simulator::robots::robot_description("robotis/turtlebot3_manipulation_description/urdf/turtlebot3_manipulation.urdf");
-  world_.add_robot_mesh(*robot.body, std::make_shared<const srf_simulator::render::RobotMesh>(urdf, srf_simulator::robots::robots_directory() + "/robotis/turtlebot3_manipulation_description/urdf"));
+  if (follower && options_.follower_physics) robot.body->set_physics(*options_.follower_physics, options_.noisy, options_.unmodeled);
+  const std::string urdf = read_urdf();
+  world_.add_robot_mesh(*robot.body, std::make_shared<const srf_simulator::render::RobotMesh>(urdf, std::filesystem::path(PHYSICAL_AI_URDF).parent_path().string()));
   auto& slot = simulator_->add_robot(*robot.body, *robot.app);
   robot.opencr = std::make_unique<opencr_srf::sim::SimulatedOpenCr>(opencr_srf::sim::SimulatedOpenCrOptions{options_.noisy, seed, {}});
   simulator_->add_plugin(*robot.opencr, slot);
-  lds03_srf::sim::SimulatedLdsOptions lds;
-  lds.noisy = options_.noisy, lds.seed = seed;
-  robot.lidar = std::make_unique<lds03_srf::sim::SimulatedLds>(lds);
-  simulator_->add_plugin(*robot.lidar, slot);
+  if (options_.lidar) {
+    lds03_srf::sim::SimulatedLdsOptions lds;
+    lds.noisy = options_.noisy, lds.seed = seed;
+    lds.blocked_sectors = {{135.0, 204.0}};  // 이 로봇은 뒤 왼쪽이 몸에 가려 늘 비었다 (recycling-ws 의 실기에서 잰 값)
+    robot.lidar = std::make_unique<lds03_srf::sim::SimulatedLds>(lds);
+    simulator_->add_plugin(*robot.lidar, slot);
+  }
+  if (options_.wrist_camera) {
+    realsense_srf::sim::SimulatedRealSenseOptions wrist;
+    wrist.urdf_path = PHYSICAL_AI_URDF;
+    wrist.hidden_links = {"end_effector_link"};  // URDF 표시용 상자 (실물에는 없다)
+    wrist.noisy = options_.noisy, wrist.seed = seed;
+    robot.camera = std::make_unique<realsense_srf::sim::SimulatedRealSense>(wrist);
+    simulator_->add_plugin(*robot.camera, slot);
+  }
 
   EngineOptions engine;
+  engine.gripper_mask = std::string(PHYSICAL_AI_GRIPPER_MASKS) + "/sim_realsense_gripper_ignore_mask.json";
   engine.robot_description = urdf;
   engine.wheel_radius = follower ? Body::kWheelRadius : options_.leader_wheel_radius;
   engine.wheel_separation = Body::kWheelSeparation;
@@ -114,7 +130,7 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
   engine.start = start;
   srf_engine::Context* leader = !follower || !options_.with_leader ? nullptr : link_ ? link_.get() : &leader_.app->context();
   if (follower && options_.leader_wheel_radius != Body::kWheelRadius) engine.leader_follower["wheel_radius"] = options_.leader_wheel_radius;  // 리더의 바퀴 속도를 이 반지름으로 푼다
-  robot.engine = std::make_unique<Engine>(robot.app->context(), *robot.opencr, robot.lidar.get(), follower ? camera_.get() : nullptr, leader, engine);
+  robot.engine = std::make_unique<Engine>(robot.app->context(), *robot.opencr, robot.lidar.get(), robot.camera.get(), follower ? desk_camera_.get() : nullptr, leader, engine);
   robot.app->context().parameters().set("opencr", "control_read_period", srf_engine::ParamValue{options_.status_period});
   if (!robot.engine->start()) throw std::runtime_error(name + ": 엔진을 시작하지 못했다");
 }

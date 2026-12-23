@@ -15,6 +15,7 @@ struct Spread {
   double median = 0.0, p95 = 0.0, max = 0.0;
 };
 [[nodiscard]] Spread spread(std::vector<double> values);
+[[nodiscard]] srf_engine::msgs::Pose2D relative(const srf_engine::msgs::Pose2D& from, const srf_engine::msgs::Pose2D& to);  // from 에서 본 to
 
 // 같은 간격 (0.01 s) 으로 잰 리더 · 팔로워 관절
 struct Tracking {

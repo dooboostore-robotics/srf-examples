@@ -45,6 +45,12 @@ class PhoneAlignCollector final : public srf_engine::Node {
   }
   ~PhoneAlignCollector() override { shutdown(); }
 
+  // 모은 것을 버리고 처음부터 다시 (노드 이름은 지워도 다시 못 쓰니 새로 만들지 않는다)
+  void clear() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    camera_.clear(), phone_.clear();
+  }
+
   struct Data {
     std::vector<CameraTurn> camera;
     std::vector<PhoneTurn> phone;

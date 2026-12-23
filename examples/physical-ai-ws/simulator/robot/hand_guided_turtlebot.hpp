@@ -6,8 +6,8 @@
 #include <optional>
 #include <string>
 
+#include "robot/varied_turtlebot.hpp"
 #include "srf_engine/msgs.hpp"
-#include "srf_simulator/robots/robotis/turtlebot3_manipulation/turtlebot3_manipulation.hpp"
 
 namespace physical_ai::sim {
 
@@ -16,15 +16,15 @@ struct Hand {
   std::optional<srf_engine::msgs::Pose2D> base;                          // 몸을 미는 목표 (월드). 없으면 팔만 잡는다
 };
 
-class HandGuidedTurtleBot final : public srf_simulator::robots::robotis::TurtleBot3Manipulation {
+class HandGuidedTurtleBot final : public VariedTurtleBot {
  public:
-  using TurtleBot3Manipulation::TurtleBot3Manipulation;
+  using VariedTurtleBot::VariedTurtleBot;
 
   void guide(const std::optional<Hand>& hand) { hand_ = hand; }  // 시뮬레이션 스레드
 
  protected:
   void tick_parts(srf_simulator::Physics* physics, double time, double dt) override {
-    TurtleBot3Manipulation::tick_parts(physics, time, dt);
+    VariedTurtleBot::tick_parts(physics, time, dt);
     if (physics == nullptr || physics->model() == nullptr) return;
     const mjModel* m = physics->model();
     mjData* d = physics->data();

@@ -9,7 +9,6 @@
 #include "srf_engine/math.hpp"
 #include "srf_engine/urdf.hpp"
 #include "srf_manipulation/arm_chain.hpp"
-#include "srf_simulator/robots/robot_descriptions.hpp"
 
 namespace physical_ai::sim {
 
@@ -93,7 +92,7 @@ void Operator::step() {
 std::vector<KeyFrame> pick_script(const Pose2D& target, const Pose2D& base) {
   std::string error;
   auto chain = srf_manipulation::ArmChain::from_urdf(
-      srf_engine::parse_urdf(srf_simulator::robots::robot_description("robotis/turtlebot3_manipulation_description/urdf/turtlebot3_manipulation.urdf")), "base_footprint",
+      srf_engine::parse_urdf(read_urdf()), "base_footprint",
       "end_effector_link", {"joint1", "joint2", "joint3", "joint4"}, error);
   if (!chain) throw std::runtime_error("팔 URDF: " + error);
   using Arm = srf_simulator::robots::robotis::OpenManipulatorX;

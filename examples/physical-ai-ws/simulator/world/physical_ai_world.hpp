@@ -20,7 +20,8 @@ class PhysicalAiWorld final : public srf_simulator::World, public srf_simulator:
   static constexpr double kDeskDepth = 0.30, kDeskWidth = 0.60;
   static constexpr double kObjectHeight = 0.07;
 
-  explicit PhysicalAiWorld(bool desk);
+  // room = 벽 넷 (라이다가 볼 것). seams = 바닥 이음매: 1.5 mm 턱이 0.4 m 마다 (모델에 없는 효과)
+  explicit PhysicalAiWorld(bool desk, bool room = false, bool seams = false);
 
   // 물체를 책상 위에 놓는다 (물리가 한 번 돈 뒤 — 시뮬레이션 스레드). target = 집을 물체의 자리, 나머지 둘은 양옆
   void place_objects(const srf_engine::msgs::Pose2D& target);

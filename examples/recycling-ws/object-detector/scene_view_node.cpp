@@ -11,6 +11,7 @@
 #include "srf_engine/math.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_point_cloud_reconstruction/cloud_io.hpp"
+#include "srf_simulator/render/surface_instance.hpp"
 
 namespace srf_recycling_ws::sim {
 namespace {
@@ -81,55 +82,6 @@ std::array<std::uint8_t, 3> height_color(double h) {
   if (h < 0.01) return {40, 220, 90};
   if (h < 0.15) return hue_color(120.0 * (1.0 - (h - 0.01) / 0.14));
   return hue_color(360.0 - 60.0 * std::min(1.0, (h - 0.15) / 0.10));
-}
-
-// TSDF 메시 → 그릴 면. 렌더러 메시는 색이 재질 하나라, 꼭짓점 색은 텍스처로: 삼각형마다 2x2 텍셀 (꼭짓점 0 · 1 · 2 와 1·2 사이 보정)
-//   에 UV 를 텍셀 가운데로 — 쌍선형이 삼각형 안에서 세 색을 섞는다. 삼각형은 블록 순서라 텍스처에서 이웃한 칸이 공간에서도 가깝다 (밉맵 번짐이 덜 보인다)
-std::optional<srf_simulator::render::Instance> surface_instance(const srf_point_cloud_reconstruction::TsdfMesh& m) {
-  if (m.triangles.empty()) return std::nullopt;
-  const int count = static_cast<int>(m.triangles.size());
-  const int cols = std::max(1, static_cast<int>(std::ceil(std::sqrt(static_cast<double>(count)))));
-  const int rows = (count + cols - 1) / cols;
-  auto texture = std::make_shared<srf_simulator::render::Texture>();
-  texture->width = cols * 2, texture->height = rows * 2;
-  texture->rgba.assign(static_cast<std::size_t>(texture->width) * static_cast<std::size_t>(texture->height) * 4, 255);
-  auto mesh = std::make_shared<srf_simulator::render::Mesh>();
-  mesh->positions.reserve(m.triangles.size()), mesh->normals.reserve(m.triangles.size()), mesh->uvs.reserve(m.triangles.size());
-  const float tw = static_cast<float>(texture->width), th = static_cast<float>(texture->height);
-  for (int t = 0; t < count; ++t) {
-    const auto& tri = m.triangles[static_cast<std::size_t>(t)];
-    const int x = (t % cols) * 2, y = (t / cols) * 2;
-    const auto texel = [&](int dx, int dy, const std::array<int, 3>& c) {
-      std::uint8_t* px = &texture->rgba[(static_cast<std::size_t>(y + dy) * static_cast<std::size_t>(texture->width) + static_cast<std::size_t>(x + dx)) * 4];
-      for (int k = 0; k < 3; ++k) px[k] = static_cast<std::uint8_t>(std::clamp(c[static_cast<std::size_t>(k)], 0, 255));
-    };
-    const auto color = [&](int i) {
-      const auto& c = m.colors[tri[static_cast<std::size_t>(i)]];
-      return std::array<int, 3>{c[0], c[1], c[2]};
-    };
-    const auto c0 = color(0), c1 = color(1), c2 = color(2);
-    texel(0, 0, c0), texel(1, 0, c1), texel(0, 1, c2);
-    texel(1, 1, {c1[0] + c2[0] - c0[0], c1[1] + c2[1] - c0[1], c1[2] + c2[2] - c0[2]});  // 1·2 모서리 가운데가 (c1 + c2) / 2 가 되게
-    const auto p = [&](int i) {
-      const auto& v = m.positions[tri[static_cast<std::size_t>(i)]];
-      return srf_simulator::render::F3{v[0], v[1], v[2]};
-    };
-    const auto n = [&](int i) {
-      const auto& v = m.normals[tri[static_cast<std::size_t>(i)]];
-      return srf_simulator::render::F3{v[0], v[1], v[2]};
-    };
-    mesh->add({p(0), p(1), p(2)}, {n(0), n(1), n(2)},
-              {srf_simulator::render::UV{(static_cast<float>(x) + 0.5F) / tw, (static_cast<float>(y) + 0.5F) / th},
-               srf_simulator::render::UV{(static_cast<float>(x) + 1.5F) / tw, (static_cast<float>(y) + 0.5F) / th},
-               srf_simulator::render::UV{(static_cast<float>(x) + 0.5F) / tw, (static_cast<float>(y) + 1.5F) / th}});
-  }
-  mesh->finish();
-  srf_simulator::render::Instance instance;
-  instance.mesh = std::move(mesh);
-  instance.material.texture = std::move(texture);
-  instance.material.specular = 0.05F;
-  instance.material.emissive = 0.7F;  // 색은 카메라 RGB 그대로에 가깝게 (빛은 30 % 만 — 굴곡이 보일 만큼)
-  return instance;
 }
 
 // 3D 마커 (pose + scale) 의 상자 모서리 (노랑) 와 장축 (local x, 빨강 — 가운데를 지나) 을 점으로
@@ -323,13 +275,13 @@ void SceneViewNode::set_mesh(const std::shared_ptr<const srf_point_cloud_reconst
     const auto it = floor_z.find({static_cast<int>(std::floor(x / cell)), static_cast<int>(std::floor(y / cell))});
     return it == floor_z.end() ? 0.0 : it->second;
   };
-  auto instance = mesh ? surface_instance(*mesh) : std::nullopt;
+  auto instance = mesh ? srf_simulator::render::surface_instance(mesh->positions, mesh->normals, mesh->colors, mesh->triangles) : std::nullopt;
   std::optional<srf_simulator::render::Instance> height_instance;  // 같은 면을 바닥에서 높이 색으로 (이음선과 같은 색)
   if (mesh) {
     auto colored = *mesh;
     for (std::size_t i = 0; i < colored.positions.size(); ++i)
       colored.colors[i] = height_color(colored.positions[i][2] - floor_at(colored.positions[i][0], colored.positions[i][1]));
-    height_instance = surface_instance(colored);
+    height_instance = srf_simulator::render::surface_instance(colored.positions, colored.normals, colored.colors, colored.triangles);
   }
   auto edges = std::make_shared<srf_simulator::render::PointSet>();
   edges->lines = true;

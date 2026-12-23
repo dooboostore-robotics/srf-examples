@@ -1,0 +1,4 @@
+# truth App 설정 — 진짜 역할의 시뮬 로봇 (physical_ai_truth --live, :9310)
+network:
+  servers:
+    - {host: 127.0.0.1, port: 9100}  # viz 서버 (./run-viz-web.sh)

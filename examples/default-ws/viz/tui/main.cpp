@@ -10,6 +10,7 @@
 #include "srf_viz/tui/launch/launcher.hpp"
 #include "tui/frames_plugin.hpp"
 #include "tui/lds03_plugin.hpp"
+#include "tui/map_surface_plugin.hpp"
 #include "tui/markers_plugin.hpp"
 #include "tui/navigation_plugin.hpp"
 #include "tui/odometry_plugin.hpp"
@@ -37,6 +38,7 @@ int main(int argc, char** argv) {
   registry.add("navigation", [] { return std::make_unique<srf_nav::viz::NavigationTuiPlugin>(); });
   registry.add("tf", [] { return std::make_unique<srf_tf::viz::FramesTuiPlugin>(); });
   registry.add("odometry", [] { return std::make_unique<srf_localization::viz::OdometryTuiPlugin>(); });
+  registry.add("map_surface", [] { return std::make_unique<srf_map::viz::MapSurfaceTuiPlugin>(); });
   registry.add("markers", [] { return std::make_unique<srf_map::viz::MarkersTuiPlugin>(); });
   registry.add("resources", [] { return std::make_unique<srf_system_agent::viz::ResourcesTuiPlugin>(); });
   registry.add("opencr", [] { return std::make_unique<opencr_srf::viz::OpenCrTuiPlugin>(); });

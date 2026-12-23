@@ -294,14 +294,14 @@ inline PhoneAlignment align_phone(const std::vector<CameraTurn>& camera, const s
   char text[256] = "";
   if (one_axis && out.sigma_deg > kSigma) {
     const auto& w = out.weakest;
-    const char* other = std::abs(w[2]) > std::abs(w[0]) && std::abs(w[2]) > std::abs(w[1]) ? "위아래 · 옆으로" : std::abs(w[1]) > std::abs(w[0]) ? "좌우 · 옆으로" : "좌우 · 위아래로";
+    const char* other = std::abs(w[2]) > std::abs(w[0]) && std::abs(w[2]) > std::abs(w[1]) ? "끄덕이기 · 기울이기" : std::abs(w[1]) > std::abs(w[0]) ? "좌우 · 기울이기" : "좌우 · 끄덕이기";
     std::snprintf(text, sizeof(text), "덜 돌렸다: 한 축으로만 돌아 그 둘레의 각도를 모른다 (σ %.1f°) - %s 더 돌린다", out.sigma_deg, other);
   } else if (out.residual > kResidual) {
     std::snprintf(text, sizeof(text), "카메라와 폰이 다르게 움직였다 (안 맞는 회전 %.0f %%) - 폰을 단단히 묶고, 벽 · 가구가 보이는 곳에서 한 번에 2 초쯤 크게 돌린다", 100.0 * out.residual);
   } else if (out.spread_deg > kSpread) {
     std::snprintf(text, sizeof(text), "돌리는 동안 각도가 달라졌다 (%.1f°) - 폰이 헐겁다, 단단히 묶고 다시 한다", out.spread_deg);
   } else if (out.sigma_deg > kSigma) {
-    std::snprintf(text, sizeof(text), "아직 덜 정확하다 (σ %.1f°) - 좌우 · 위아래 · 옆으로 더 돌린다", out.sigma_deg);
+    std::snprintf(text, sizeof(text), "아직 덜 정확하다 (σ %.1f°) - 좌우 · 끄덕이기 · 기울이기를 더 한다", out.sigma_deg);
   }
   out.doubt = text;
   return out;

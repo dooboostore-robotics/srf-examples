@@ -1,10 +1,15 @@
 // 물리 시뮬 (두 로봇 · 같은 Engine): 토크 끄기, 따라가기 오차 · 지연, 집기, 바퀴 어긋남, 녹화 → 되틀기
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <thread>
 
 #include "replay.hpp"
+#include "srf_tf/tf_topics.hpp"
 #include "test_framework.hpp"
 #include "trial.hpp"
 
@@ -136,4 +141,25 @@ SRF_TEST(recording_replays_and_the_tool_sees_a_difference) {
   std::printf("%s", same.text().c_str());
   std::filesystem::remove(bag);
   CHECK_THROWS_AS(replay("/nonexistent.mcap"), std::runtime_error);
+}
+
+SRF_TEST(wrist_camera_rides_on_the_arm) {
+  SimulationOptions options;
+  options.with_leader = false, options.wrist_camera = true;
+  Simulation simulation(options);
+  auto& topics = simulation.follower().app->context().topics();
+  std::atomic<int> color{0}, depth{0}, points{0};
+  auto a = topics.subscribe<srf_engine::msgs::Image>("camera/color/image_raw", [&](const auto&) { ++color; }, srf_engine::QOS_SENSOR_DATA);
+  auto b = topics.subscribe<srf_engine::msgs::Image>("camera/depth/image_rect_raw", [&](const auto&) { ++depth; }, srf_engine::QOS_SENSOR_DATA);
+  auto c = topics.subscribe<srf_engine::msgs::PointCloud2>("camera/depth/color/points", [&](const auto& m) { points = std::max<int>(points, static_cast<int>(m.width * m.height)); }, srf_engine::QOS_SENSOR_DATA);
+  srf_tf::Buffer buffer;
+  srf_engine::Node node(simulation.follower().app->context(), "test");
+  srf_tf::TransformListener listener(buffer, node);
+  for (int i = 0; i < 300; ++i) simulation.step(), std::this_thread::sleep_for(std::chrono::milliseconds(5));  // 그리는 스레드가 따로 돈다
+  const auto low = buffer.lookup_transform("base_footprint", "camera_color_optical_frame").transform.translation;
+  topics.publish("arm_joint_command", arm_command({0.6, -0.8, 0.6, 0.3, 0.0}), srf_engine::QOS_COMMAND);
+  for (int i = 0; i < 300; ++i) simulation.step(), std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  const auto moved = buffer.lookup_transform("base_footprint", "camera_color_optical_frame").transform.translation;
+  CHECK(color > 0), CHECK(depth > 0), CHECK(points > 1000);
+  CHECK(std::hypot(moved.x - low.x, moved.y - low.y, moved.z - low.z) > 0.05);
 }

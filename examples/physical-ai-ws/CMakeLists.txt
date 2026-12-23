@@ -18,16 +18,21 @@ foreach(lib srf-engine srf-mux srf-control srf-tf srf-viz srf-teleop srf-map srf
 endforeach()
 
 # 로봇 스택 (engine/): 실기 · 시뮬이 같이 쓴다 (장치만 바꿔 끼운다)
-add_library(physical_ai_engine STATIC engine/engine.cpp)
+# 로봇은 recycling-ws 의 것 (손목 D435 가 달린 터틀봇 + 팔). 몸 설명 (URDF · SRDF · 메시) 과 그리퍼 가림은 그 폴더의 한 벌을 같이 쓴다: 여기에 베끼지 않는다
+set(_robot ${CMAKE_CURRENT_SOURCE_DIR}/../recycling-ws)
+add_library(physical_ai_engine STATIC engine/engine.cpp ${_robot}/engine/nodes/camera/gripper_mask.cpp)
+target_compile_definitions(physical_ai_engine PUBLIC
+  PHYSICAL_AI_URDF="${_robot}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+  PHYSICAL_AI_SRDF="${_robot}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf"
+  PHYSICAL_AI_GRIPPER_MASKS="${_robot}/artifacts/srf_recycling_ws/configs/detector")
+target_include_directories(physical_ai_engine PRIVATE ${_robot}/engine)
 target_include_directories(physical_ai_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/engine)
 target_link_libraries(physical_ai_engine PUBLIC srf_engine::srf_engine srf_control::srf_control opencr_srf::opencr_srf PRIVATE srf_tf::srf_tf srf_mux::srf_mux srf_teleop::srf_teleop srf_nav::srf_nav lds03_srf::lds03_srf realsense_srf::realsense_srf)
 target_compile_options(physical_ai_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 # 실기 로봇 프로그램
-set(PHYSICAL_AI_URDF "${CMAKE_CURRENT_SOURCE_DIR}/../../libs/srf-simulator/data/robots/robotis/turtlebot3_manipulation_description/urdf/turtlebot3_manipulation.urdf")
 add_executable(physical_ai_robot engine/main.cpp)
 target_link_libraries(physical_ai_robot PRIVATE physical_ai_engine lds03_srf::lds03_srf realsense_srf::realsense_srf srf::bag)
-target_compile_definitions(physical_ai_robot PRIVATE PHYSICAL_AI_URDF="${PHYSICAL_AI_URDF}")
 target_compile_options(physical_ai_robot PRIVATE -Wall -Wextra -Wpedantic)
 if(TARGET realsense_srf::device)  # librealsense2 가 있을 때만
   target_link_libraries(physical_ai_robot PRIVATE realsense_srf::device)
@@ -49,7 +54,8 @@ foreach(lib realsense-srf lds03-srf opencr-srf)  # 시뮬 장치 (srf-simulator 
   add_subdirectory(${_libs}/${lib}/sim ${lib}_sim_build)
 endforeach()
 
-add_library(physical_ai_sim STATIC simulator/simulation.cpp simulator/operator.cpp simulator/trial.cpp simulator/replay.cpp simulator/world/physical_ai_world.cpp)
+add_library(physical_ai_sim STATIC simulator/simulation.cpp simulator/operator.cpp simulator/trial.cpp simulator/motion.cpp simulator/replay.cpp simulator/world/physical_ai_world.cpp
+  simulator/robot/robot_physics.cpp simulator/robot/varied_turtlebot.cpp)
 target_include_directories(physical_ai_sim PUBLIC simulator)
 target_link_libraries(physical_ai_sim PUBLIC physical_ai_engine srf_simulator::robots srf_simulator::render opencr_srf::sim lds03_srf::sim realsense_srf::sim lds03_srf::lds03_srf
   PRIVATE srf_manipulation::srf_manipulation srf::bag)
@@ -61,10 +67,39 @@ foreach(tool trial replay)  # 숫자 표 · 녹화 되틀기
   target_compile_options(physical_ai_${tool} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 
+# 진짜 역할 (truth) ↔ 복제 (twin): 맞추기 · 채점
+add_library(physical_ai_twin_core STATIC twin/scan_match.cpp twin/fit.cpp twin/live.cpp)
+target_include_directories(physical_ai_twin_core PUBLIC twin)
+target_link_libraries(physical_ai_twin_core PUBLIC physical_ai_sim)
+target_compile_options(physical_ai_twin_core PRIVATE -Wall -Wextra -Wpedantic)
+foreach(tool truth twin twin_calibrate twin_score)
+  string(REPLACE "twin_" "" _main ${tool})
+  add_executable(physical_ai_${tool} twin/${_main}_main.cpp)
+  target_link_libraries(physical_ai_${tool} PRIVATE physical_ai_twin_core)
+  target_compile_options(physical_ai_${tool} PRIVATE -Wall -Wextra -Wpedantic)
+endforeach()
+foreach(tool truth twin)  # 창이 있는 둘
+  target_link_libraries(physical_ai_${tool} PRIVATE srf_simulator::scene Qt6::Widgets)
+endforeach()
+
+# 녹화로 만든 지도 (surface.ply) 가 시뮬의 세상이 된다
+add_library(physical_ai_map_world_core STATIC twin/map_world.cpp)
+target_include_directories(physical_ai_map_world_core PUBLIC twin)
+target_link_libraries(physical_ai_map_world_core PUBLIC physical_ai_sim)
+target_compile_options(physical_ai_map_world_core PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(physical_ai_map_world twin/map_world_main.cpp)
+target_link_libraries(physical_ai_map_world PRIVATE physical_ai_map_world_core Qt6::Gui)
+target_compile_options(physical_ai_map_world PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(physical_ai_map_world_score twin/map_world_score_main.cpp)
+target_link_libraries(physical_ai_map_world_score PRIVATE physical_ai_map_world_core)
+target_compile_options(physical_ai_map_world_score PRIVATE -Wall -Wextra -Wpedantic)
+
 # 시험 (./run-tests.sh)
-add_executable(physical_ai_tests tests/test_leader_link.cpp tests/test_simulation.cpp ${_libs}/srf-engine/tests/test_main.cpp)
+add_executable(physical_ai_tests tests/test_leader_link.cpp tests/test_simulation.cpp tests/test_twin.cpp ${_libs}/srf-engine/tests/test_main.cpp)
 target_include_directories(physical_ai_tests PRIVATE ${_libs}/srf-engine/tests)
-target_link_libraries(physical_ai_tests PRIVATE physical_ai_sim srf_teleop::srf_teleop)
+target_link_libraries(physical_ai_tests PRIVATE physical_ai_twin_core srf_teleop::srf_teleop srf_tf::srf_tf)
+add_dependencies(physical_ai_tests physical_ai_truth physical_ai_twin_calibrate physical_ai_twin_score)  # test_twin 이 프로그램으로 부른다
+target_compile_definitions(physical_ai_tests PRIVATE TRUTH_PROGRAM="$<TARGET_FILE:physical_ai_truth>" CALIBRATE_PROGRAM="$<TARGET_FILE:physical_ai_twin_calibrate>" SCORE_PROGRAM="$<TARGET_FILE:physical_ai_twin_score>")
 target_compile_options(physical_ai_tests PRIVATE -Wall -Wextra -Wpedantic)
 
 # 시뮬레이터 (진실 화면 창, --headless 면 창 없이)

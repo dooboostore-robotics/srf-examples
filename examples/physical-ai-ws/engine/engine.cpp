@@ -1,10 +1,12 @@
 #include "engine.hpp"
 
+#include <memory>
 #include <string_view>
 #include <utility>
 
 #include "lds03_srf/lds_device.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
+#include "nodes/camera/gripper_mask.hpp"  // recycling-ws 의 것
 #include "opencr_srf/nodes/opencr_node.hpp"
 #include "opencr_srf/nodes/torque_node.hpp"
 #include "opencr_srf/opencr_control.hpp"
@@ -49,11 +51,11 @@ class StartPoseNode final : public srf_engine::Node {  // 고정 TF map → odom
 }  // namespace
 
 std::vector<std::string> recorded_topics() {
-  return {"leader/joint_states", "leader_follower/state", "joint_states", "arm_joint_command", "cmd_vel", "odom",
-          "camera/color/image_raw", "camera/color/camera_info", "tf", "tf_static", "robot_description"};
+  return {"leader/joint_states", "leader_follower/state", "joint_states", "arm_joint_command", "arm/torque_state", "cmd_vel", "odom", "scan",
+          "camera/color/image_raw", "camera/color/camera_info", "camera/depth/image_rect_raw", "camera/depth/camera_info", "desk_camera/color/image_raw", "desk_camera/color/camera_info", "tf", "tf_static", "robot_description"};
 }
 
-Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, lds03_srf::LdsDevice* lidar, realsense_srf::RealSenseCamera* camera,
+Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, lds03_srf::LdsDevice* lidar, realsense_srf::RealSenseCamera* camera, realsense_srf::RealSenseCamera* desk_camera,
                srf_engine::Context* leader, const EngineOptions& o)
     : context_(context), controls_(context) {
   const auto add = [this](std::unique_ptr<srf_engine::Node> node) { nodes_.push_back(std::move(node)); };
@@ -97,7 +99,14 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
                {"polygons", Strings{"PolygonStop"}}, {"PolygonStop.points", std::vector<double>{0.13, 0.14, 0.13, -0.14, 0.0, -0.14, 0.0, 0.14}},
                {"ignore_collision_during_teleop", true}}));
   }
-  if (camera != nullptr) add(std::make_unique<realsense_srf::RealSenseNode>(context, *camera, "realsense", Params{{"enable_depth", false}}));
+  if (camera != nullptr) {  // 손목 D435. 끄고 켜기: realsense 노드의 enable_color · enable_depth · pointcloud (실행 중에도)
+    auto wrist = std::make_unique<realsense_srf::RealSenseNode>(context, *camera, "realsense", Params{{"pointcloud", true}, {"pointcloud_period", 0.2}, {"mask_shadow", 0.1}});  // recycling-ws 와 같은 값
+    const auto mask = std::make_shared<const srf_recycling_ws::detector::GripperMask>(o.gripper_mask);
+    if (!mask->empty())  // 그리퍼는 깊이의 최소 거리보다 가까워 점이 없다: 그 뒤의 점에 그리퍼 색이 칠해지지 않게 뺀다
+      wrist->set_mask_provider([mask](const srf_tf::Buffer& tf, double stamp) { return mask->at(tf.lookup_transform("link5", "gripper_left_link", stamp).transform.translation.y - 0.021); });
+    add(std::move(wrist));
+  }
+  if (desk_camera != nullptr) add(std::make_unique<realsense_srf::RealSenseNode>(context, *desk_camera, "desk_realsense", Params{{"camera_name", std::string("desk_camera")}, {"enable_depth", false}}));
   if (leader != nullptr) {
     auto parameters = o.leader_follower;
     parameters.insert({{"wheel_radius", o.wheel_radius}, {"wheel_separation", o.wheel_separation}});

@@ -26,6 +26,7 @@ namespace physical_ai {
 
 struct EngineOptions {
   std::string robot_description;    // URDF 본문
+  std::string gripper_mask;         // 손목 카메라에 비친 그리퍼 자리 (PHYSICAL_AI_GRIPPER_MASKS 의 파일). 비면 점구름에서 안 거른다
   double wheel_radius = 0.033;      // m
   double wheel_separation = 0.287;  // m (실측, recycling-ws 와 같다)
   std::map<std::string, srf_engine::ParamValue> leader_follower;  // leader_follower 노드의 파라미터 (leader_follower.yaml 의 parameters)
@@ -37,8 +38,8 @@ std::vector<std::string> recorded_topics();
 
 class Engine {
  public:
-  // lidar · camera · leader 는 없으면 nullptr. leader = 리더 App 만 보는 Context (leader_link.hpp) — Engine 보다 오래 산다
-  Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, lds03_srf::LdsDevice* lidar, realsense_srf::RealSenseCamera* camera,
+  // lidar · camera (손목 D435) · desk_camera (책상 옆에 세운 것) · leader 는 없으면 nullptr. leader = 리더 App 만 보는 Context (leader_link.hpp) — Engine 보다 오래 산다
+  Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, lds03_srf::LdsDevice* lidar, realsense_srf::RealSenseCamera* camera, realsense_srf::RealSenseCamera* desk_camera,
          srf_engine::Context* leader, const EngineOptions& options);
   ~Engine();
 

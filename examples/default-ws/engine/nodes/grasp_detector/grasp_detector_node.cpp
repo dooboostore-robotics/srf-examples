@@ -163,7 +163,7 @@ GraspDetectorNode::GraspDetectorNode(srf_engine::Context& context, std::string c
                 objects_topic_.c_str());
 }
 
-GraspDetectorNode::~GraspDetectorNode() = default;
+GraspDetectorNode::~GraspDetectorNode() { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
 void GraspDetectorNode::detect() {
   srf_engine::msgs::Image color;
@@ -345,7 +345,7 @@ GraspDetectorNode::GraspDetectorNode(srf_engine::Context& context, std::string c
   logger().warn("GraspDetector: OpenCV 없음 — 실기 물체 검출 비활성");
 }
 
-GraspDetectorNode::~GraspDetectorNode() = default;
+GraspDetectorNode::~GraspDetectorNode() { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
 void GraspDetectorNode::detect() {}
 

@@ -57,7 +57,7 @@ SRF_TEST(phone_align_doubts_one_axis_and_a_loose_phone) {
   const auto mounted = [](double) { return srf_engine::math::from_rpy(0.3, 0.2, 0.1); };
   const auto yaw_only = record(24.0, 0.0, [](double t) { return Vec3{0.0, 0.0, 0.5 * std::sin(M_PI * t)}; }, mounted);
   const auto one = align_phone(yaw_only.camera, yaw_only.phone);
-  CHECK(one.doubt.find("위아래 · 옆으로 더") != std::string::npos);
+  CHECK(one.doubt.find("끄덕이기 · 기울이기 더") != std::string::npos);
   CHECK(std::abs(one.weakest[2]) > 0.99);
   const auto slipped = record(24.0, 0.0, [](double t) { return every_way(std::fmod(2.0 * t, 24.0)); }, [](double t) { return srf_engine::math::from_rpy(0.3, 0.2, t < 12.0 ? 0.1 : 0.3); });
   const auto loose = align_phone(slipped.camera, slipped.phone);

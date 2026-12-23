@@ -1,0 +1,6 @@
+# G: icp_odometry_real_b.yaml (밝기 + 면) + 묶은 폰의 자이로. 폰의 각도를 찾기 전 · 폰이 끊긴 동안은 B 와 같다
+extends: icp_odometry_real_b.yaml
+enable_imu_fusion: true
+# 아이폰은 영점을 스스로 뺀다 (책상에서 0.03 – 0.4e-3 rad/s): 손 떨림을 영점으로 배우지 않게 묶는다.
+# 진짜 영점이 크면 망친다 (10e-3 에서 yaw 24 – 30°). 다른 폰은 먼저 책상에 30 초 놓고 angular_velocity 의 평균을 본다: 축마다 1e-3 아래여야 하고, 넘으면 이 줄을 지운다
+gyro_bias_sigma: 0.0001

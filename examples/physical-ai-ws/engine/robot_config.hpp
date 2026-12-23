@@ -1,9 +1,12 @@
 #pragma once
 // artifacts/<로봇>/configs/app.yaml 에서 이 앱이 쓰는 것. configs.leader_follower 가 있으면 그 로봇은 팔로워다.
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -32,6 +35,14 @@ struct RobotConfig {
     return out;
   }
 };
+
+// 로봇의 URDF 본문. 못 읽으면 std::runtime_error
+inline std::string read_urdf(const std::string& path = PHYSICAL_AI_URDF) {
+  std::ostringstream text;
+  text << std::ifstream(path).rdbuf();
+  if (text.str().empty()) throw std::runtime_error("URDF 를 읽지 못했다: " + path);
+  return text.str();
+}
 
 // 리더 App 만 보는 작은 App. 듣지 (listen) 않고 아무것도 내지 않는다 — 리더의 토픽이 이 로봇의 cmd_vel · tf 와 섞이지 않게 로봇 App 과 따로 둔다
 inline std::unique_ptr<srf_engine::Context> make_leader_link(srf_engine::net::PeerServer leader, std::shared_ptr<srf_engine::TimeSource> time_source) {

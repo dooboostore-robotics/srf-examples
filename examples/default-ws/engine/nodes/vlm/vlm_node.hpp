@@ -13,7 +13,7 @@ class VlmNode final : public srf_engine::Node {
  public:
   VlmNode(srf_engine::Context& context, std::string url, std::string camera_topic,
           double timeout_s);
-  ~VlmNode() override = default;
+  ~VlmNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
   VlmNode(const VlmNode&) = delete;
   VlmNode& operator=(const VlmNode&) = delete;

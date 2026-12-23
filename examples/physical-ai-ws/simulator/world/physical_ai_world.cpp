@@ -10,9 +10,17 @@ using srf_simulator::Color;
 using srf_simulator::SolidShape;
 }  // namespace
 
-PhysicalAiWorld::PhysicalAiWorld(bool desk) {
+PhysicalAiWorld::PhysicalAiWorld(bool desk, bool room, bool seams) {
   enable_physics();
   add(std::make_unique<srf_simulator::ParquetFloor>(6.0, 5.0, 1), Pose2D{0.0, 0.6, 0.0});
+  if (room) {
+    constexpr double x0 = -2.2, x1 = 2.0, y0 = -1.6, y1 = 1.9, half = 0.03;
+    add_wall({(x0 + x1) / 2, y0, (x1 - x0) / 2, half}), add_wall({(x0 + x1) / 2, y1, (x1 - x0) / 2, half});
+    add_wall({x0, (y0 + y1) / 2, half, (y1 - y0) / 2}), add_wall({x1, (y0 + y1) / 2, half, (y1 - y0) / 2});
+  }
+  if (seams)
+    for (int i = 0; i < 10; ++i)
+      add(std::make_unique<srf_simulator::Solid>(std::vector<srf_simulator::SolidPart>{srf_simulator::box(0, 0, 0.004, 1.5, 0.0, 0.0015, {0.35, 0.25, 0.18})}, 0.0), Pose2D{-2.0 + 0.4 * i, 0.1, 0.12});  // 살짝 비스듬해 두 바퀴가 따로 넘는다
   if (!desk) return;
   add(std::make_unique<srf_simulator::Solid>(std::vector<srf_simulator::SolidPart>{srf_simulator::box(0, 0, kDeskDepth / 2, kDeskWidth / 2, 0.0, kDeskTop, {0.86, 0.80, 0.70}).with({"wood", 0.6, 0.2})}, 0.0),
       Pose2D{kDeskDepth / 2, 0.0, 0.0});  // 앞 모서리가 x = 0

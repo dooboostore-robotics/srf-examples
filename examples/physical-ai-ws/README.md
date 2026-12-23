@@ -2,9 +2,10 @@
 
 사람이 리더 로봇을 손으로 움직이면 팔로워 로봇이 따라 하고, 그것을 녹화하는 ws. 녹화는 나중에 모방학습에 쓴다. 짜임은 [multi-control-ws](../multi-control-ws) 와 같다 (`engine/` · `simulator/` · `viz/web` · 실행 스크립트).
 
-- **리더** = OpenMANIPULATOR-X 가 달린 터틀봇. 팔과 바퀴의 토크를 끄고 사람이 움직이고 민다. **팔로워** = 같은 로봇 하나.
+- 로봇 = [recycling-ws](../recycling-ws) 의 로봇: OpenMANIPULATOR-X 가 달린 터틀봇, 손목 (link5) 에 RealSense D435. 몸 설명 (URDF · SRDF · 메시) 과 그리퍼 가림은 그 폴더의 것을 바로 읽는다. 고치려면 거기서 고친다.
+- **리더** = 그 로봇. 팔과 바퀴의 토크를 끄고 사람이 움직이고 민다. **팔로워** = 같은 로봇 하나.
 - 로봇 이름 = App 이름 (`leader` · `follower`). 실기와 시뮬이 같은 엔진 코드로 돈다 (OpenCR · LDS-03 · RealSense 장치만 바꿔 끼운다).
-- 지금은 1 단계다: 시뮬에서만 확인했고, 실물 로봇에서는 아직 돌리지 않았다.
+- 지금은 시뮬에서만 확인했고, 실물 로봇에서는 아직 돌리지 않았다.
 
 ![카메라가 본 팔로워 (앞) 와 리더 (뒤)](docs/images/web-camera.png)
 
@@ -60,13 +61,38 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 
 ## 녹화와 되틀기
 
-`--record FILE.mcap` (시뮬레이터 · 실기 둘 다) 은 팔로워 App 의 토픽을 한 파일에 담는다: `leader/joint_states` · `joint_states` (둘 다 바퀴 속도까지) · `arm_joint_command` · `cmd_vel` · `odom` · `camera/color/image_raw` · `tf` · `leader_follower/state`. `srf bag info` · `export` 로 본다.
+`--record FILE.mcap` (시뮬레이터 · 실기 둘 다) 은 팔로워 App 의 토픽을 한 파일에 담는다: `leader/joint_states` · `joint_states` (둘 다 바퀴 속도까지) · `arm_joint_command` · `cmd_vel` · `odom` · `scan` · `arm/torque_state` · 카메라의 색 · 깊이 · `camera_info` · `desk_camera/color/image_raw` · `tf` · `tf_static` · `robot_description` · `leader_follower/state`. `srf bag info` · `export` 로 본다.
 
 ```bash
 ./build/physical_ai_replay run.mcap        # 녹화의 명령을 시뮬 팔로워에 같은 박자로 넣고, 관절 · 바퀴가 얼마나 다르게 움직였는지 찍는다
 ```
 
 실물 녹화를 넣으면 실물과 시뮬의 차이가 나온다. 물체는 정해진 자리에 놓이므로 물체에 닿는 구간의 숫자는 그만큼 덜 믿는다.
+
+## 진짜 ↔ 복제
+
+진짜 로봇과 똑같이 움직이는 시뮬 (복제) 을 만든다. 아직 실물이 없어서, 물리값을 몰래 어긋나게 한 시뮬이 진짜 역할 (truth) 을 한다. 둘 사이에는 실물 로봇과 같은 토픽 · 녹화만 오간다.
+
+```bash
+./run-twin.sh                      # 왼쪽 "진짜" · 오른쪽 "복제". 왼쪽 창에서 W A S D 와 팔 슬라이더로 몬다
+./run-twin.sh --demo approach      # 저절로 다가가서 집는다 (curve = 굽은 길)
+./run-twin.sh --seed 102           # 숨긴 값이 다른 진짜. 처음 한 번은 맞추기를 한다 (8 분쯤)
+```
+
+복제 창에 진짜와의 차이가 맞추기 전 · 맞춘 뒤로 나온다 (관절 ° · 손끝 mm · 바퀴 ° · 몸 자리 mm · °). 몸 자리는 라이다로 잰다. 그래서 켤 때 진짜가 1 초쯤 서 있어야 한다. 창 아래 메뉴에서 보이는 것을 바꾼다: 맞춘 복제 · 안 맞춘 복제 · 거울 (진짜에서 잰 값을 그대로 그린다).
+
+| 프로그램 | |
+|---|---|
+| `physical_ai_truth --seed N --answers DIR` | 진짜 역할. `--live` 는 창 · 실시간, `--motion arm --record FILE` 은 창 없이 동작 하나를 빨리 |
+| `physical_ai_twin_calibrate --arm FILE --base FILE --out DIR` | 정해진 두 동작의 녹화로 물리값 30 개를 찾는다. `found.yaml` · `sigma.yaml` · `report.txt` (녹화로 못 가리는 값은 "가릴 수 없음"). 잔차가 크면 실패로 끝난다 |
+| `physical_ai_twin --found FILE --robot HOST:PORT` | 복제. 진짜의 App 에서 받기만 한다 |
+| `physical_ai_twin_score` | 채점. 숨긴 값을 읽는 것은 이것뿐이다 (맞추기가 그 폴더를 열면 시험이 실패한다) |
+
+웹에서 겹쳐 보기: `./run-viz-web.sh` → Apps 탭에서 truth · twin 을 둘 다 "대상으로" → "3D 맵 열기". 텔레옵은 진짜만 듣는다. 웹의 자리는 바퀴로 센 것이라 몸이 미끄러진 차이는 안 보인다.
+
+진짜 로봇이 생기면 `--record` 로 같은 두 동작을 녹화해 맞추고 `./run-twin.sh --robot HOST:PORT --found FILE` 로 붙인다. 그 동작을 진짜 로봇에 보내는 프로그램은 아직 없다.
+
+아직 안 되는 것: 로봇이 스캔한 방을 시뮬의 세상으로 만드는 일 (`physical_ai_map_world`) 은 시험 중이고 합격선을 못 넘었다 (진짜와 견준 깊이가 중앙 7 cm, 목표 3 cm). `./build.sh all` 은 이 프로그램을 만들지 않는다.
 
 ## 시뮬에서 잰 값
 
@@ -87,6 +113,15 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 - 시뮬의 바퀴 모터는 짐이 걸리면 명령보다 3 % 쯤 느리게 돈다 (속도 비례 제어만). 직진 어긋남의 대부분이 이것이라 실물에서는 다를 수 있다. 토크를 끈 바퀴의 뻑뻑함 (0.05 N·m·s/rad) 도 잰 값이 아니다.
 - 토크를 끈 팔은 시뮬에서도 처진다: 손을 놓으면 0.5 s 에 joint2 가 36° 떨어진다.
 
+## 카메라
+
+| | 토픽 | 기본 |
+|---|---|---|
+| 손목 D435 (로봇마다) | `camera/color/image_raw` · `camera/depth/image_rect_raw` (5 Hz) · `camera/depth/color/points` (5 Hz), 자리는 TF | 켬. `--no-camera` 로 끈다 |
+| 책상 옆에 세운 것 | `desk_camera/color/image_raw`, 자리는 TF 에 없다 | 끔. 시뮬레이터 `--desk-camera`, 실기는 app.yaml 의 `configs.desk_realsense` |
+
+도는 중에는 `realsense` 노드의 파라미터 `enable_color` · `enable_depth` · `pointcloud` 로 끄고 켠다. 점구름을 받는 노드가 아직 없어 바닥 맞춤 · 몸 상자 거르기 (recycling-ws 의 depth_processor) 는 달지 않았다.
+
 ## 실기 로봇
 
 아직 실물에서 돌리지 않았다. 가짜 OpenCR (시리얼 줄만 흉내) 두 대로 아래 프로그램이 끝까지 도는 것만 보았다.
@@ -97,7 +132,7 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 ./build/physical_ai_robot --name follower --config artifacts/follower/configs/app.yaml --opencr /dev/opencr --record run.mcap
 ```
 
-처음 켤 때: 바퀴를 띄우고, 팔로워 팔 둘레를 비우고, 팔만 먼저 켠다. 바퀴 부호는 recycling-ws 의 로봇 (pak · pa23) 과 같다고 보았다. 카메라는 팔로워를 보는 자리에 세운 RealSense 이고 ([realsense.yaml](artifacts/follower/configs/realsense.yaml)) 그 위치는 TF 에 없다.
+처음 켤 때: 바퀴를 띄우고, 팔로워 팔 둘레를 비우고, 팔만 먼저 켠다. 바퀴 부호는 recycling-ws 의 로봇 (pak · pa23) 과 같다고 보았다. 손목 카메라의 설정은 [realsense.yaml](artifacts/follower/configs/realsense.yaml) 이다.
 
 ## 폴더
 
@@ -105,6 +140,7 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 engine/       engine (노드 묶음) · main (실기) · (leader_follower 노드는 srf-teleop, torque 노드는 opencr-srf)
 simulator/    simulation (월드 + 두 로봇) · robot (손으로 잡는 로봇) · operator (가짜 손) · trial · replay · world
 tools/        trial (숫자 표) · replay (녹화 되틀기) · set (서비스 켜고 끄기)
+twin/         truth (진짜 역할) · twin (복제) · calibrate (물리값 맞추기) · score (채점) · map_world (스캔한 방, 시험 중)
 tests/        리더 링크 · 물리 시뮬 (따라가기의 안전 규칙은 srf-teleop 의 tests/)
 viz/web/      있는 플러그인만 붙인 웹 viz
 artifacts/    App 마다 설정

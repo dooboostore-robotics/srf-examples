@@ -1,4 +1,4 @@
-# 팔로워를 보는 RealSense (책상 옆에 세운 것). serial 이 비면 찾은 첫 장치. 시뮬레이터는 이 파일을 쓰지 않는다
+# 손목 D435. serial 이 비면 찾은 첫 장치 (책상 옆 카메라 desk_realsense 도 쓰면 둘 다 적는다). 시뮬레이터는 이 파일을 쓰지 않는다
 serial: ""
 color_width: 640
 color_height: 360

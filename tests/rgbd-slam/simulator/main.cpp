@@ -278,6 +278,7 @@ int main(int argc, char** argv) {
   camera_options.lighting = office_light;
   if (noisy) camera_options.exposure = 0.03, camera_options.auto_exposure_target = 105.0;  // 실물 121005 · 130220: 실내 노출 약 30 ms · 밝기는 0.3 초쯤에 따라온다
   camera_options.model.depth_width = 424, camera_options.model.depth_height = 240;  // 실기 손 몸 (rgbd_slam_real) 과 같게: 848×480 을 2 로 솎는다
+  camera_options.model.min_z = 0.169;  // 848 폭에서는 이보다 가까운 면이 안 나온다 (실물 녹화 20261223-134922)
   // 구름을 만드는 화각 = 렌더하는 카메라의 화각 (640×360 기준 초점거리에서)
   const auto fov_deg = [](double pixels, double focal) { return 2.0 * std::atan(pixels / 2.0 / focal) * 180.0 / std::numbers::pi; };
   bot.engine.camera_color_hfov_deg = fov_deg(640.0, camera_options.model.color.fx);

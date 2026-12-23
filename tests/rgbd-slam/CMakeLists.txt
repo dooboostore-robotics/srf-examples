@@ -50,7 +50,7 @@ if(TARGET realsense_srf::device)
 endif()
 add_executable(rgbd_slam_real_test real/real_app_test.cpp)
 target_include_directories(rgbd_slam_real_test PRIVATE ${_libs}/iphone-srf/sim/include)  # 가짜 usbmuxd (헤더만)
-target_link_libraries(rgbd_slam_real_test PRIVATE rgbd_slam_real_app srf::bag)
+target_link_libraries(rgbd_slam_real_test PRIVATE rgbd_slam_real_app srf::bag srf_map::srf_map)
 target_compile_definitions(rgbd_slam_real_test PRIVATE RGBD_SLAM_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/configs/real.yaml")
 target_compile_options(rgbd_slam_real_test PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME rgbd_slam_real_test COMMAND rgbd_slam_real_test)  # 약 70 초
