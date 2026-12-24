@@ -18,7 +18,6 @@
 #include "engine/engine.hpp"
 #include "engine/robot_config.hpp"
 #include "lds03_srf/sim/simulated_lds.hpp"
-#include "map_world.hpp"
 #include "opencr_srf/sim/simulated_opencr.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
 #include "robot/hand_guided_turtlebot.hpp"
@@ -29,9 +28,10 @@
 #include "srf_simulator/render/gpu_renderer.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/simulator.hpp"
+#include "srf_twin/world/map_world.hpp"
 
 using namespace physical_ai;
-using twin::MapWorld;
+using srf_twin::MapWorld;
 using srf_engine::msgs::Pose2D;
 namespace render = srf_simulator::render;
 

@@ -1,4 +1,4 @@
-// 진짜 역할 (truth) ↔ 복제 (twin): 숨긴 값이 새지 않는가, 맞추기 계산, 살아 있는 복제
+// 진짜 역할 (truth) ↔ 복제 (twin): 숨긴 값이 새지 않는가, 살아 있는 복제 (맞추기 계산은 srf-twin 의 tests/)
 #include <spawn.h>
 #include <sys/inotify.h>
 #include <sys/wait.h>
@@ -11,9 +11,8 @@
 #include <thread>
 #include <vector>
 
-#include "fit.hpp"
-#include "live.hpp"
 #include "scene.hpp"
+#include "sim_robot.hpp"
 #include "test_framework.hpp"
 
 using namespace physical_ai;
@@ -70,23 +69,6 @@ SRF_TEST(calibration_never_opens_the_answers) {
   std::filesystem::remove_all(root);
 }
 
-// 잔차에 나타나는 값은 찾고, 안 나타나는 값은 보통 값 · 보통 폭 그대로 남는다 ("가릴 수 없음")
-SRF_TEST(fit_finds_what_the_residuals_show) {
-  sim::RobotPhysics hidden;
-  hidden[sim::kGain1] += 5.0, hidden[sim::kZero1] = 0.01;
-  const auto residuals = [&](const sim::RobotPhysics& p) {
-    std::vector<double> out;
-    for (int i = 0; i < 4000; ++i) out.push_back((p[sim::kGain1] - hidden[sim::kGain1]) * std::sin(0.01 * i) + (p[sim::kZero1] - hidden[sim::kZero1]) * 1e3 * std::cos(0.013 * i));
-    return out;
-  };
-  const auto fit = twin::fit({}, {sim::kGain1, sim::kZero1, sim::kGripForce}, residuals, 2, 0.1, 16);
-  CHECK_NEAR(hidden[sim::kGain1], fit.found[sim::kGain1], 0.1);
-  CHECK_NEAR(hidden[sim::kZero1], fit.found[sim::kZero1], 2e-4);
-  CHECK(fit.sigma[0] < 0.5 * sim::kPhysics[sim::kGain1].spread);
-  CHECK_NEAR(sim::kPhysics[sim::kGripForce].typical, fit.found[sim::kGripForce], 1e-6);
-  CHECK_NEAR(sim::kPhysics[sim::kGripForce].spread, fit.sigma[2], 1e-6);
-}
-
 // 네트워크로 붙은 복제: 진짜의 cmd_vel 로 같이 가고, 맞는 물리값의 복제가 보통 값의 복제보다 가깝다. 진짜에는 아무것도 내지 않는다
 SRF_TEST(live_twin_follows_the_real_robot) {
   constexpr int kPort = 9391;
@@ -101,7 +83,7 @@ SRF_TEST(live_twin_follows_the_real_robot) {
   real.simulator().runner().add_listener([&](srf_simulator::World& world) {
     if (world.time() > 4.0 && world.time() < 8.0) real.follower().app->context().topics().publish("cmd_vel", srf_engine::msgs::Twist{{0.15, 0.0, 0.0}, {0.0, 0.0, 0.0}}, srf_engine::QOS_CMD_VEL);
   });
-  twin::LiveTwin live({.robot = srf_engine::net::PeerServer("127.0.0.1:" + std::to_string(kPort)), .found = hidden, .scene = twin::scene("curve"), .config = {}, .port = 0});
+  srf_twin::LiveTwin live(twin::live_options({.robot = srf_engine::net::PeerServer("127.0.0.1:" + std::to_string(kPort)), .found = hidden, .scene = twin::scene("curve"), .config = {}, .port = 0}));
   real.simulator().start();
   live.start();
   std::this_thread::sleep_for(std::chrono::seconds(10));

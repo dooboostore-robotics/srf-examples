@@ -30,8 +30,9 @@
 #include "srf_engine/util/random.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_simulator/scene/shared_scene.hpp"
+#include "srf_twin/mirror/window.hpp"
+#include "srf_twin/track.hpp"
 #include "trial.hpp"
-#include "window.hpp"
 
 namespace {
 using namespace physical_ai;
@@ -46,7 +47,7 @@ RobotPhysics draw(std::uint32_t seed) {
 }
 
 // 사람의 손이 리더로 집기를 할 때 팔로워가 받은 명령 (1 단계의 시뮬, 물리값은 보통 로봇)
-sim::Commands picked_by_hand(const std::string& motion, const std::string& scratch) {
+srf_twin::Commands picked_by_hand(const std::string& motion, const std::string& scratch) {
   sim::SimulationOptions options;
   options.record = scratch;
   const auto trial = sim::run_pick(twin::kPickSeed, motion == "pick" ? sim::Pick::Arm : sim::Pick::Look, options);
@@ -70,7 +71,7 @@ class ArmPanel final : public QWidget {
     subscription_ = node.subscribe<srf_engine::msgs::JointState>("joint_states", [this](const srf_engine::msgs::JointState& m) {
       std::lock_guard<std::mutex> lock(mutex_);
       const char* names[] = {"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"};
-      for (std::size_t i = 0; i < 5; ++i) measured_[i] = sim::value_of(m, names[i], m.position);
+      for (std::size_t i = 0; i < 5; ++i) measured_[i] = srf_twin::value_of(m, names[i], m.position);
     });
     auto* timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [this] { tick(); });
@@ -112,7 +113,7 @@ struct Live {
 };
 
 // 실시간: 사람이 몬다 (창의 키보드 · 슬라이더, 웹 텔레옵). 동작을 주면 5 초 뒤에 한 번 튼다
-int run_live(int argc, char** argv, sim::SimulationOptions options, const std::optional<sim::Commands>& commands, const Live& live) {
+int run_live(int argc, char** argv, sim::SimulationOptions options, const std::optional<srf_twin::Commands>& commands, const Live& live) {
   sigset_t stop;
   sigemptyset(&stop), sigaddset(&stop, SIGINT), sigaddset(&stop, SIGTERM);
   std::unique_ptr<QApplication> application;
@@ -160,7 +161,7 @@ int run_live(int argc, char** argv, sim::SimulationOptions options, const std::o
     auto* dock = new QDockWidget("팔", &window);
     dock->setWidget(new ArmPanel(node));
     window.addDockWidget(Qt::BottomDockWidgetArea, dock);
-    twin::place_window(window, live.place);
+    srf_twin::place_window(window, live.place);
     window.show();
     if (live.duration > 0.0)
       QTimer::singleShot(static_cast<int>(live.duration * 1000), &window, [&] {
@@ -201,7 +202,7 @@ int run(int argc, char** argv) {
   options.status_period = 0.05;  // 실기 펌웨어
   options.record = record;
   if (unmodeled) options.unmodeled = {0.25 * sim::kDeg, 0.10, 60.0}, options.seams = true;
-  std::optional<sim::Commands> played;
+  std::optional<srf_twin::Commands> played;
   if (!name.empty()) played = name == "pick" || name == "approach" ? picked_by_hand(name, answers + "/hand_" + name + ".mcap") : sim::motion(name);
   if (live) {
     options.network = true, options.wrist_camera = !args.flag("--no-camera");

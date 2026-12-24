@@ -5,14 +5,9 @@
 #include <cstddef>
 #include <string>
 
-namespace physical_ai::sim {
+#include "srf_twin/calibration/fit.hpp"
 
-struct PhysicsValue {
-  const char* name;
-  const char* unit;
-  double typical, spread;
-  const char* why;
-};
+namespace physical_ai::sim {
 
 inline constexpr double kDeg = 3.14159265358979323846 / 180.0;
 
@@ -23,7 +18,7 @@ enum P : std::size_t {
   kPhysicsCount
 };
 
-inline constexpr std::array<PhysicsValue, kPhysicsCount> kPhysics{{
+inline constexpr std::array<srf_twin::Parameter, kPhysicsCount> kPhysics{{
     {"wheel_left_ratio", "배", 1.0, 0.02, "명령한 바퀴 속도 대비 실제 (XM430 속도 눈금 0.229 rpm = 0.2 m/s 에서 0.4 %, 짐이 걸리면 더 처진다)"},
     {"wheel_right_ratio", "배", 1.0, 0.02, "같다"},
     {"wheel_left_radius", "m", 0.033, 0.0005, "고무 바퀴 닳음 · 눌림 (지름 66 mm 에 ±1 mm)"},

@@ -13,6 +13,9 @@ namespace physical_ai::sim {
 using srf_engine::msgs::JointState;
 using srf_engine::msgs::Pose2D;
 using srf_engine::msgs::Twist;
+using srf_twin::Commands;
+using srf_twin::Recording;
+using srf_twin::Track;
 
 namespace {
 constexpr const char* kArmJoints[] = {"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"};
@@ -65,35 +68,6 @@ JointState arm_command(const Joints& joints) {
   JointState out;
   for (std::size_t i = 0; i < 5; ++i) out.name.push_back(kArmJoints[i]), out.position.push_back(joints[i]);
   return out;
-}
-
-double value_of(const JointState& state, const std::string& name, const std::vector<double>& values) {
-  const auto at = std::find(state.name.begin(), state.name.end(), name);
-  const auto i = static_cast<std::size_t>(at - state.name.begin());
-  return at != state.name.end() && i < values.size() ? values[i] : NAN;
-}
-
-Track<JointState> fresh(const Track<JointState>& joints, double period) {
-  Track<JointState> out;
-  const JointState* last = nullptr;
-  for (const auto& [time, state] : joints) {
-    bool changed = false;
-    if (last != nullptr)
-      for (const char* name : {"joint1", "joint2", "joint3", "joint4"})
-        changed = changed || value_of(state, name, state.position) != value_of(*last, name, last->position) || value_of(state, name, state.velocity) != value_of(*last, name, last->velocity) ||
-                  value_of(state, name, state.effort) != value_of(*last, name, last->effort);
-    if (changed || out.empty() || time - out.back().first >= period - 1e-3) out.emplace_back(time, state);
-    last = &state;
-  }
-  return out;
-}
-
-double Commands::end() const {
-  double end = 0.0;
-  if (!arm.empty()) end = std::max(end, arm.back().first);
-  if (!base.empty()) end = std::max(end, base.back().first);
-  if (!torque.empty()) end = std::max(end, torque.back().first);
-  return end;
 }
 
 Commands motion(const std::string& name) {

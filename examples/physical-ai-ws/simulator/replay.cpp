@@ -13,24 +13,18 @@ namespace physical_ai::sim {
 using srf_engine::msgs::JointState;
 using srf_engine::msgs::Odometry;
 using srf_engine::msgs::Pose2D;
+using srf_twin::Recording;
+using srf_twin::Response;
+using srf_twin::Track;
+using srf_twin::value_of;
 
 namespace {
 Pose2D moved(const Track<Odometry>& odom) {
   if (odom.empty()) return {};
   const auto pose = [](const Odometry& o) { return Pose2D{o.pose.pose.position.x, o.pose.pose.position.y, srf_engine::math::yaw_of(o.pose.pose.orientation)}; };
-  return relative(pose(odom.front().second), pose(odom.back().second));
+  return srf_twin::relative(pose(odom.front().second), pose(odom.back().second));
 }
 }  // namespace
-
-double sample(const Track<JointState>& track, double t, const std::string& name, bool velocity) {
-  const auto after = std::lower_bound(track.begin(), track.end(), t, [](const auto& item, double time) { return item.first < time; });
-  if (after == track.end() || (after == track.begin() && after->first > t)) return NAN;
-  const auto read = [&](const JointState& s) { return value_of(s, name, velocity ? s.velocity : s.position); };
-  if (after == track.begin()) return read(after->second);
-  const auto before = std::prev(after);
-  const double k = (t - before->first) / std::max(1e-9, after->first - before->first);
-  return read(before->second) * (1.0 - k) + read(after->second) * k;
-}
 
 Response respond(const Recording& recording, SimulationOptions options, double phase) {
   options.with_leader = false;
@@ -82,10 +76,10 @@ ReplayReport replay(const std::string& bag, SimulationOptions options, double co
   const auto compare = [&](const std::string& name, bool velocity) {
     std::vector<double> errors;
     for (const auto& [time, state] : recording.joints) {
-      const double error = sample(twin.joints, time, name, velocity) - value_of(state, name, velocity ? state.velocity : state.position);
+      const double error = srf_twin::sample(twin.joints, time, name, velocity) - value_of(state, name, velocity ? state.velocity : state.position);
       if (std::isfinite(error)) errors.push_back(error);
     }
-    return spread(std::move(errors));
+    return srf_twin::spread(std::move(errors));
   };
   for (const char* name : {"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}) report.position[name] = compare(name, false);
   for (const char* name : {"wheel_left_joint", "wheel_right_joint"}) report.wheel_velocity[name] = compare(name, true);

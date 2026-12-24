@@ -18,17 +18,18 @@
 #include <string>
 #include <thread>
 
-#include "live.hpp"
 #include "scene.hpp"
+#include "sim_robot.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
-#include "window.hpp"
+#include "srf_twin/mirror/live.hpp"
+#include "srf_twin/mirror/window.hpp"
 
 using namespace physical_ai;
 
 namespace {
-QString table(const twin::LiveState& s) {
-  const auto row = [](const char* name, const twin::Difference& d, const char* color) {
+QString table(const srf_twin::LiveState& s) {
+  const auto row = [](const char* name, const srf_twin::Difference& d, const char* color) {
     return QString("<tr><td style='color:%1'><b>%2</b></td><td>%3 °</td><td>%4 mm</td><td>%5 °</td><td>%6 mm</td><td>%7 °</td></tr>")
         .arg(color, name)
         .arg(d.joint / sim::kDeg, 0, 'f', 2)
@@ -42,7 +43,7 @@ QString table(const twin::LiveState& s) {
   return out + "</table><small>관절 · 손끝 = 최근 10 초 (RMS · 중앙값), 바퀴 · 몸 = 시작한 뒤로 쌓인 것 (몸은 라이다로 잰다)<br>" + QString::fromStdString(s.status) + QString(" · 뒤처짐 %1 s").arg(s.behind, 0, 'f', 2) + "</small>";
 }
 
-void print(const twin::LiveState& s) {
+void print(const srf_twin::LiveState& s) {
   std::printf("[twin] %.1f s %s", s.time, s.status.c_str());
   if (s.running)
     for (const auto& [name, d] : {std::pair{"전", s.before}, std::pair{"후", s.after}})
@@ -65,7 +66,7 @@ int run(int argc, char** argv) {
                          "  진짜가 서 있을 때 켠다 (첫 1 초의 스캔이 몸 자리의 기준). --scene 은 진짜가 선 판과 같게\n");
     return args.help() ? 0 : 2;
   }
-  twin::LiveOptions options{.robot = srf_engine::net::PeerServer(robot, token), .found = sim::RobotPhysics::load(found), .scene = twin::scene(scene_name), .config = {}, .camera = !args.flag("--no-camera"), .port = port};
+  twin::TwinOptions options{.robot = srf_engine::net::PeerServer(robot, token), .found = sim::RobotPhysics::load(found), .scene = twin::scene(scene_name), .config = {}, .camera = !args.flag("--no-camera"), .port = port};
   if (!config.empty()) options.config = RobotConfig::load(config);
 
   sigset_t stop;
@@ -78,8 +79,8 @@ int run(int argc, char** argv) {
     if (!screenshot.empty()) qputenv("SRF_SIM_VIEW", "cpu");  // 시뮬레이터 (simulator/main.cpp) 와 같다: 그림으로 저장할 때는 CPU 렌더러
     application = std::make_unique<QApplication>(argc, argv);
   }
-  twin::LiveTwin live(std::move(options));
-  live.show(shown == "mirror" ? twin::Shown::Mirror : shown == "before" ? twin::Shown::Before : twin::Shown::After);
+  srf_twin::LiveTwin live(twin::live_options(options));
+  live.show(shown == "mirror" ? srf_twin::Shown::Mirror : shown == "before" ? srf_twin::Shown::Before : srf_twin::Shown::After);
   if (headless) {
     live.start();
     const auto began = std::chrono::steady_clock::now();
@@ -112,12 +113,12 @@ int run(int argc, char** argv) {
   column->addWidget(text), column->addWidget(choice), column->addWidget(again);
   dock->setWidget(body);
   window.addDockWidget(Qt::BottomDockWidgetArea, dock);
-  QObject::connect(choice, &QComboBox::currentIndexChanged, &window, [&live](int i) { live.show(static_cast<twin::Shown>(i)); });
+  QObject::connect(choice, &QComboBox::currentIndexChanged, &window, [&live](int i) { live.show(static_cast<srf_twin::Shown>(i)); });
   QObject::connect(again, &QPushButton::clicked, &window, [&live] { live.restart(); });
   QTimer refresh;
   QObject::connect(&refresh, &QTimer::timeout, &window, [&] { text->setText(table(live.state())); });
   refresh.start(200);
-  twin::place_window(window, place);
+  srf_twin::place_window(window, place);
   live.start();
   window.show();
   if (duration > 0.0)

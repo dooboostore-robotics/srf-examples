@@ -50,6 +50,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarc
 endif()
 add_subdirectory(${_libs}/srf-simulator srf_simulator_build)  # 첫 빌드는 MuJoCo 를 받아 빌드한다 (몇 분)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets OPTIONAL_COMPONENTS OpenGLWidgets)
+add_subdirectory(${_libs}/srf-twin srf_twin_build)  # 맞추기 · 따라가기 · 지도로 만든 세상의 엔진 (srf-simulator · Qt 뒤에)
 foreach(lib realsense-srf lds03-srf opencr-srf)  # 시뮬 장치 (srf-simulator · Qt 뒤에)
   add_subdirectory(${_libs}/${lib}/sim ${lib}_sim_build)
 endforeach()
@@ -57,7 +58,7 @@ endforeach()
 add_library(physical_ai_sim STATIC simulator/simulation.cpp simulator/operator.cpp simulator/trial.cpp simulator/motion.cpp simulator/replay.cpp simulator/world/physical_ai_world.cpp
   simulator/robot/robot_physics.cpp simulator/robot/varied_turtlebot.cpp)
 target_include_directories(physical_ai_sim PUBLIC simulator)
-target_link_libraries(physical_ai_sim PUBLIC physical_ai_engine srf_simulator::robots srf_simulator::render opencr_srf::sim lds03_srf::sim realsense_srf::sim lds03_srf::lds03_srf
+target_link_libraries(physical_ai_sim PUBLIC physical_ai_engine srf_twin::srf_twin srf_simulator::robots srf_simulator::render opencr_srf::sim lds03_srf::sim realsense_srf::sim lds03_srf::lds03_srf
   PRIVATE srf_manipulation::srf_manipulation srf::bag)
 target_compile_options(physical_ai_sim PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -67,15 +68,11 @@ foreach(tool trial replay)  # 숫자 표 · 녹화 되틀기
   target_compile_options(physical_ai_${tool} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 
-# 진짜 역할 (truth) ↔ 복제 (twin): 맞추기 · 채점
-add_library(physical_ai_twin_core STATIC twin/scan_match.cpp twin/fit.cpp twin/live.cpp)
-target_include_directories(physical_ai_twin_core PUBLIC twin)
-target_link_libraries(physical_ai_twin_core PUBLIC physical_ai_sim)
-target_compile_options(physical_ai_twin_core PRIVATE -Wall -Wextra -Wpedantic)
+# 진짜 역할 (truth) ↔ 복제 (twin): 맞추기 · 채점. 엔진은 srf-twin, 여기는 실행하는 것
 foreach(tool truth twin twin_calibrate twin_score)
   string(REPLACE "twin_" "" _main ${tool})
   add_executable(physical_ai_${tool} twin/${_main}_main.cpp)
-  target_link_libraries(physical_ai_${tool} PRIVATE physical_ai_twin_core)
+  target_link_libraries(physical_ai_${tool} PRIVATE physical_ai_sim)
   target_compile_options(physical_ai_${tool} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 foreach(tool truth twin)  # 창이 있는 둘
@@ -83,21 +80,17 @@ foreach(tool truth twin)  # 창이 있는 둘
 endforeach()
 
 # 녹화로 만든 지도 (surface.ply) 가 시뮬의 세상이 된다
-add_library(physical_ai_map_world_core STATIC twin/map_world.cpp)
-target_include_directories(physical_ai_map_world_core PUBLIC twin)
-target_link_libraries(physical_ai_map_world_core PUBLIC physical_ai_sim)
-target_compile_options(physical_ai_map_world_core PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(physical_ai_map_world twin/map_world_main.cpp)
-target_link_libraries(physical_ai_map_world PRIVATE physical_ai_map_world_core Qt6::Gui)
+target_link_libraries(physical_ai_map_world PRIVATE physical_ai_sim Qt6::Gui)
 target_compile_options(physical_ai_map_world PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(physical_ai_map_world_score twin/map_world_score_main.cpp)
-target_link_libraries(physical_ai_map_world_score PRIVATE physical_ai_map_world_core)
+target_link_libraries(physical_ai_map_world_score PRIVATE physical_ai_sim)
 target_compile_options(physical_ai_map_world_score PRIVATE -Wall -Wextra -Wpedantic)
 
 # 시험 (./run-tests.sh)
 add_executable(physical_ai_tests tests/test_leader_link.cpp tests/test_simulation.cpp tests/test_twin.cpp ${_libs}/srf-engine/tests/test_main.cpp)
-target_include_directories(physical_ai_tests PRIVATE ${_libs}/srf-engine/tests)
-target_link_libraries(physical_ai_tests PRIVATE physical_ai_twin_core srf_teleop::srf_teleop srf_tf::srf_tf)
+target_include_directories(physical_ai_tests PRIVATE twin ${_libs}/srf-engine/tests)
+target_link_libraries(physical_ai_tests PRIVATE physical_ai_sim srf_teleop::srf_teleop srf_tf::srf_tf)
 add_dependencies(physical_ai_tests physical_ai_truth physical_ai_twin_calibrate physical_ai_twin_score)  # test_twin 이 프로그램으로 부른다
 target_compile_definitions(physical_ai_tests PRIVATE TRUTH_PROGRAM="$<TARGET_FILE:physical_ai_truth>" CALIBRATE_PROGRAM="$<TARGET_FILE:physical_ai_twin_calibrate>" SCORE_PROGRAM="$<TARGET_FILE:physical_ai_twin_score>")
 target_compile_options(physical_ai_tests PRIVATE -Wall -Wextra -Wpedantic)

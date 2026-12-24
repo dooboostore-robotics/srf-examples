@@ -7,15 +7,9 @@
 
 #include "operator.hpp"
 #include "simulation.hpp"
+#include "srf_twin/track.hpp"
 
 namespace physical_ai::sim {
-
-// 값들의 중앙값 · 95 % · 최대 (크기)
-struct Spread {
-  double median = 0.0, p95 = 0.0, max = 0.0;
-};
-[[nodiscard]] Spread spread(std::vector<double> values);
-[[nodiscard]] srf_engine::msgs::Pose2D relative(const srf_engine::msgs::Pose2D& from, const srf_engine::msgs::Pose2D& to);  // from 에서 본 to
 
 // 같은 간격 (0.01 s) 으로 잰 리더 · 팔로워 관절
 struct Tracking {
@@ -25,7 +19,7 @@ struct Tracking {
   void add(Simulation& sim);
   void append(const Tracking& other);  // 다른 판을 뒤에 잇는다
   // 팔로워가 리더보다 lag 걸음 늦다고 보고 관절 joint 의 어긋남
-  [[nodiscard]] Spread error(std::size_t joint, std::size_t lag = 0) const;
+  [[nodiscard]] srf_twin::Spread error(std::size_t joint, std::size_t lag = 0) const;
   // 어긋남 (제곱 평균) 이 가장 작은 늦음 (걸음). 그 관절이 거의 안 움직였으면 -1
   [[nodiscard]] int lag(std::size_t joint) const;
 };

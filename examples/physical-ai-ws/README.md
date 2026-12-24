@@ -71,7 +71,7 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 
 ## 진짜 ↔ 복제
 
-진짜 로봇과 똑같이 움직이는 시뮬 (복제) 을 만든다. 아직 실물이 없어서, 물리값을 몰래 어긋나게 한 시뮬이 진짜 역할 (truth) 을 한다. 둘 사이에는 실물 로봇과 같은 토픽 · 녹화만 오간다.
+진짜 로봇과 똑같이 움직이는 시뮬 (복제) 을 만든다. 아직 실물이 없어서, 물리값을 몰래 어긋나게 한 시뮬이 진짜 역할 (truth) 을 한다. 둘 사이에는 실물 로봇과 같은 토픽 · 녹화만 오간다. 맞추고 따라가는 엔진은 [srf-twin](../../libs/srf-twin) 이고, 이 앱은 그것을 실행해 눈으로 확인한다.
 
 ```bash
 ./run-twin.sh                      # 왼쪽 "진짜" · 오른쪽 "복제". 왼쪽 창에서 W A S D 와 팔 슬라이더로 몬다
@@ -140,8 +140,8 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 engine/       engine (노드 묶음) · main (실기) · (leader_follower 노드는 srf-teleop, torque 노드는 opencr-srf)
 simulator/    simulation (월드 + 두 로봇) · robot (손으로 잡는 로봇) · operator (가짜 손) · trial · replay · world
 tools/        trial (숫자 표) · replay (녹화 되틀기) · set (서비스 켜고 끄기)
-twin/         truth (진짜 역할) · twin (복제) · calibrate (물리값 맞추기) · score (채점) · map_world (스캔한 방, 시험 중)
-tests/        리더 링크 · 물리 시뮬 (따라가기의 안전 규칙은 srf-teleop 의 tests/)
+twin/         실행하는 것: truth (진짜 역할) · twin (복제) · calibrate (물리값 맞추기) · score (채점) · map_world (스캔한 방, 시험 중). 엔진은 srf-twin
+tests/        리더 링크 · 물리 시뮬 (따라가기의 안전 규칙은 srf-teleop, 맞추기 계산은 srf-twin 의 tests/)
 viz/web/      있는 플러그인만 붙인 웹 viz
 artifacts/    App 마다 설정
 ```

@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
     for (std::size_t j = 0; j < 5; ++j) {
       const double unit = j == 4 ? 1e3 : kDegrees;
       const int lag = all.lag(j);
-      const Spread raw = all.error(j), late = all.error(j, static_cast<std::size_t>(std::max(0, lag)));
+      const srf_twin::Spread raw = all.error(j), late = all.error(j, static_cast<std::size_t>(std::max(0, lag)));
       std::printf("  %-8s 어긋남 중앙 %5.2f · 95%% %5.2f · 최대 %5.2f %s   지연 %4d ms   지연을 빼면 중앙 %5.2f · 95%% %5.2f\n", kNames[j], raw.median * unit, raw.p95 * unit, raw.max * unit, j == 4 ? "mm" : "° ",
                   lag < 0 ? -1 : lag * 10, late.median * unit, late.p95 * unit);
     }
@@ -49,8 +49,8 @@ int main(int argc, char** argv) {
                   t.follower_odom.x, t.follower_odom.theta * kDegrees);
       x.push_back(t.drift.x), y.push_back(t.drift.y), yaw.push_back(t.drift.yaw);
     }
-    std::printf("  크기 중앙 (최대): x %.1f (%.1f) · y %.1f (%.1f) mm · yaw %.2f (%.2f)°\n", spread(x).median * 1e3, spread(x).max * 1e3, spread(y).median * 1e3, spread(y).max * 1e3, spread(yaw).median * kDegrees,
-                spread(yaw).max * kDegrees);
+    std::printf("  크기 중앙 (최대): x %.1f (%.1f) · y %.1f (%.1f) mm · yaw %.2f (%.2f)°\n", srf_twin::spread(x).median * 1e3, srf_twin::spread(x).max * 1e3, srf_twin::spread(y).median * 1e3, srf_twin::spread(y).max * 1e3, srf_twin::spread(yaw).median * kDegrees,
+                srf_twin::spread(yaw).max * kDegrees);
   }
   {
     std::printf("\n[토크를 끈 팔에서 손을 놓으면]\n");

@@ -1,7 +1,5 @@
 // 지도로 만든 세상 (map_world) 의 채점 재료를 글 · 원본으로 낸다: 상자 · 로봇을 놓았을 때의 부딪힘 · 시뮬 D435 의 깊이
 //   physical_ai_map_world_score --map DIR | --maze SEED  [--boxes OUT] [--poses FILE --out OUT] [--cameras FILE --out OUT]
-#include <mujoco/mujoco.h>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -14,7 +12,6 @@
 #include <string>
 #include <vector>
 
-#include "map_world.hpp"
 #include "realsense_srf/sim/depth_model.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
 #include "robot/hand_guided_turtlebot.hpp"
@@ -22,6 +19,8 @@
 #include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/physics.hpp"
 #include "srf_simulator/worlds/maze_world.hpp"
+#include "srf_twin/world/clearance.hpp"
+#include "srf_twin/world/map_world.hpp"
 
 using namespace physical_ai;
 
@@ -57,36 +56,18 @@ std::unique_ptr<std::FILE, int (*)(std::FILE*)> open(const std::string& path) {
   return file;
 }
 
-// 자리 (x y yaw) 마다 로봇을 놓고 바닥 아닌 것과의 가장 가까운 거리 (m). 음수 = 겹친 깊이, kReach = 그보다 멀다
+// 자리 (x y yaw) 마다 로봇을 놓고 가장 가까운 거리 (m) 를 한 줄에 하나씩
 void probe(srf_simulator::World& world, const std::string& file_in, const std::string& out) {
-  constexpr double kReach = 0.06;
   const auto poses = read_rows<3>(file_in);
   world.add(std::make_unique<sim::HandGuidedTurtleBot>(false, 1, PHYSICAL_AI_URDF, PHYSICAL_AI_SRDF), srf_engine::msgs::Pose2D{poses[0][0], poses[0][1], 0.0});
   world.step(0.01);
-  auto& physics = *world.physics();
-  auto* m = const_cast<mjModel*>(physics.model());  // 여기서만 쓰고 버리는 모델: 닿기 전의 거리도 접촉으로 받는다
-  auto* d = physics.data();
-  const auto robot = [&](int g) { return m->geom_group[g] == srf_simulator::kRobotGroup; };
-  for (int g = 0; g < m->ngeom; ++g)
-    if (!robot(g) && m->geom_type[g] != mjGEOM_PLANE) m->geom_margin[g] = kReach;
   const auto file = open(out);
-  for (const auto& [x, y, yaw] : poses) {
-    physics.place("base_footprint", {x, y, 0.0, {std::cos(yaw / 2), 0.0, 0.0, std::sin(yaw / 2)}});
-    mj_fwdPosition(m, d);
-    double nearest = kReach;
-    for (int i = 0; i < d->ncon; ++i) {
-      const auto& c = d->contact[i];
-      if (m->geom_type[c.geom1] != mjGEOM_PLANE && m->geom_type[c.geom2] != mjGEOM_PLANE && robot(c.geom1) != robot(c.geom2)) nearest = std::min(nearest, static_cast<double>(c.dist));
-    }
-    std::fprintf(file.get(), "%.4f\n", nearest);
-  }
-  for (int i = 0; i < mjNWARNING; ++i)
-    if (d->warning[i].number > 0) throw std::runtime_error(std::string("MuJoCo: ") + mju_warningText(i, d->warning[i].lastinfo));
+  for (const double nearest : srf_twin::clearances(world, "base_footprint", poses)) std::fprintf(file.get(), "%.4f\n", nearest);
 }
 
 // 카메라 자리 (광학 프레임, x y z + 회전 행렬 9) 마다 시뮬 D435 의 깊이 (16UC1, mm) 를 이어 쓴다
 //   filled = 채운 (짐작한) 면도 그린다. lens = 폭 높이 fx fy cx cy: 견줄 진짜 카메라의 공장 보정값
-void shoot(const twin::MapWorld& world, const std::string& cameras, const std::vector<double>& lens, const std::string& out, bool noisy, bool filled) {
+void shoot(const srf_twin::MapWorld& world, const std::string& cameras, const std::vector<double>& lens, const std::string& out, bool noisy, bool filled) {
   realsense_srf::sim::SimulatedRealSenseOptions options;
   options.model.depth_width = static_cast<int>(lens[0]), options.model.depth_height = static_cast<int>(lens[1]);
   const double sx = 640.0 / lens[0], sy = 360.0 / lens[1];  // 모델의 값은 640x360 에서 쓴다
@@ -122,7 +103,7 @@ int run(int argc, char** argv) {
     probe(truth, poses, out);
     return 0;
   }
-  twin::MapWorld world(map + "/surface.ply");
+  srf_twin::MapWorld world(map + "/surface.ply");
   if (!boxes.empty()) {
     const auto file = open(boxes);
     for (const auto& b : world.boxes()) std::fprintf(file.get(), "%.3f %.3f %.3f %.3f %.3f %.3f\n", b.low[0], b.low[1], b.low[2], b.high[0], b.high[1], b.high[2]);

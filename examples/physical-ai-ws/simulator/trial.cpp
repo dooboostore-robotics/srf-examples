@@ -43,24 +43,12 @@ Trial play(Simulation& sim, std::vector<KeyFrame> script, bool arm, bool push, s
   for (int i = 0; i < 50; ++i) sim.step(), person.step();  // 늦은 만큼 마저 온다
   leader_odom.cancel(), follower_odom.cancel(), cmd_vel.cancel();
   trial.error = person.error();
-  trial.leader_moved = relative(leader, sim.leader().body->pose);
-  const Pose2D moved = relative(follower, sim.follower().body->pose);
+  trial.leader_moved = srf_twin::relative(leader, sim.leader().body->pose);
+  const Pose2D moved = srf_twin::relative(follower, sim.follower().body->pose);
   trial.drift = {moved.x - trial.leader_moved.x, moved.y - trial.leader_moved.y, std::remainder(moved.theta - trial.leader_moved.theta, 360.0 * kDegree)};
   return trial;
 }
 }  // namespace
-
-Pose2D relative(const Pose2D& from, const Pose2D& to) {
-  const double c = std::cos(from.theta), s = std::sin(from.theta), dx = to.x - from.x, dy = to.y - from.y;
-  return {c * dx + s * dy, -s * dx + c * dy, std::remainder(to.theta - from.theta, 360.0 * kDegree)};
-}
-
-Spread spread(std::vector<double> values) {
-  if (values.empty()) return {};
-  for (double& v : values) v = std::abs(v);
-  std::sort(values.begin(), values.end());
-  return {values[values.size() / 2], values[std::min(values.size() - 1, values.size() * 95 / 100)], values.back()};
-}
 
 void Tracking::add(Simulation& sim) {
   leader.push_back(measured(*sim.leader().body));
@@ -75,11 +63,11 @@ void Tracking::append(const Tracking& other) {
   for (const std::size_t at : other.first) first.push_back(at + offset);
 }
 
-Spread Tracking::error(std::size_t joint, std::size_t lag) const {
+srf_twin::Spread Tracking::error(std::size_t joint, std::size_t lag) const {
   std::vector<double> errors;
   for (std::size_t i = lag; i < follower.size(); ++i)
     if (i - lag >= first[i]) errors.push_back(follower[i][joint] - leader[i - lag][joint]);
-  return spread(std::move(errors));
+  return srf_twin::spread(std::move(errors));
 }
 
 int Tracking::lag(std::size_t joint) const {
@@ -115,12 +103,12 @@ PickSetup setup_pick(std::uint32_t seed, Pick pick, SimulationOptions options) {
   if (pick == Pick::Look) {
     const Pose2D guess{random.normal(0.0, 0.005), random.normal(0.0, 0.005), random.normal(0.0, 1.0 * kDegree)};
     setup.look = [target = setup.target, end, guess](Simulation& sim) {
-      auto seen = relative(sim.follower().body->pose, target);
+      auto seen = srf_twin::relative(sim.follower().body->pose, target);
       seen.x += guess.x, seen.y += guess.y + guess.theta * seen.x;
       return pick_script(seen, end);
     };
   } else {
-    for (const auto& key : pick_script(relative(kAtDesk, setup.target), end)) setup.script.push_back(key);
+    for (const auto& key : pick_script(srf_twin::relative(kAtDesk, setup.target), end)) setup.script.push_back(key);
   }
   options.seed = seed;
   options.leader_start = {start.x, start.y + 1.3, start.theta};
