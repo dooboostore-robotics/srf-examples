@@ -1,0 +1,24 @@
+# 배울 세상을 꺼내는 도구 (export_world.cpp). examples/recycling-ws 의 세상 · 로봇을 고치지 않고 불러 쓴다.
+#   cmake -S tests/rl_recycling/ml/rl_nav/world -B tests/rl_recycling/ml/rl_nav/world/build -DCMAKE_BUILD_TYPE=Release && cmake --build tests/rl_recycling/ml/rl_nav/world/build --target export_world -j
+#   mkdir -p tests/rl_recycling/ml/rl_nav/world/out && tests/rl_recycling/ml/rl_nav/world/build/export_world tests/rl_recycling/ml/rl_nav/world/out
+cmake_minimum_required(VERSION 3.25)
+project(rl_nav_world LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+foreach(option SRF_BUILD_TESTS SRF_BUILD_BENCH SRF_BUILD_VIZ SRF_BUILD_EXAMPLES SRF_BUILD_TOOLS SRF_SIMULATOR_BUILD_TESTS)
+  set(${option} OFF)
+endforeach()
+get_filename_component(root ${CMAKE_CURRENT_SOURCE_DIR}/../../../../.. ABSOLUTE)  # srf-examples
+set(libs ${root}/libs)
+set(app ${root}/examples/recycling-ws)
+foreach(lib engine tf localization map nav simulator)
+  if(NOT TARGET srf_${lib}::srf_${lib})
+    add_subdirectory(${libs}/srf-${lib} ${lib})
+  endif()
+endforeach()
+find_package(Qt6 REQUIRED COMPONENTS Gui)
+add_executable(export_world export_world.cpp ${app}/simulator/world/recycling_world.cpp ${app}/simulator/world/items.cpp)
+target_include_directories(export_world PRIVATE ${app}/simulator)
+target_compile_definitions(export_world PRIVATE SRF_RECYCLING_WS_DESCRIPTION="${app}/engine/description/srf_recycling_ws_description")
+target_compile_options(export_world PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(export_world PRIVATE srf_map::srf_map srf_nav::srf_nav srf_simulator::robots srf_simulator::assets srf_simulator::render Qt6::Gui)
