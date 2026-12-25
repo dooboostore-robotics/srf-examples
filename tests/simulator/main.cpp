@@ -1,6 +1,6 @@
 // 시나리오를 창으로 보면서 실시간으로 돌린다 (srf-simulator 의 SceneWindow: 진실 화면 · WASD/QZ 주행 · Ctrl 끌기로 물체 편집 · 오른쪽 카메라 탭). 끝나면 판정을 찍고, 통과면 0 / 아니면 1 로 나간다.
 //   simulator_scenario                  시나리오 목록
-//   simulator_scenario drone_walls      그 시나리오     --speed 2 (배속)   --headless (창 없이)   --hold (끝나도 창을 둔다)   --screenshot 파일.png
+//   simulator_scenario drone_walls      그 시나리오     --speed 2 (배속)   --headless (창 없이)   --hold (끝나도 창을 둔다)   --world 파일.yaml (configs/worlds 의 것 대신)   --screenshot 파일.png
 #include <QApplication>
 #include <QTimer>
 #include <QToolBar>
@@ -83,7 +83,7 @@ int main(int argc, char** argv) {
     if (candidate.name == wanted) scene = &candidate;
   }
   if (scene == nullptr) {
-    std::printf("usage: simulator_scenario <name> [--speed N] [--headless] [--hold] [--screenshot file.png [--shot-after S]] [--tf-check]\n");
+    std::printf("usage: simulator_scenario <name> [--world FILE.yaml] [--speed N] [--headless] [--hold] [--screenshot file.png [--shot-after S]] [--tf-check]\n");
     for (const auto& candidate : scenes) std::printf("  %-16s %s (%.0f s)\n", candidate.name.c_str(), candidate.about.c_str(), candidate.seconds);
     return wanted.empty() ? 0 : 2;
   }
@@ -94,9 +94,15 @@ int main(int argc, char** argv) {
   options.name = "simulator_scenario";
   srf_engine::App app(nullptr, options);
 
-  const auto world_owner = scenario::new_world(*scene);
+  std::unique_ptr<srf_simulator::World> world_owner;
+  try {
+    world_owner = scenario::new_world(*scene, args.get("--world", std::string()));
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "[scenario] %s\n", error.what());
+    return 2;
+  }
   auto& world = *world_owner;
-  auto* robot = scene->build(world);
+  auto* robot = scenario::robot_of(world);
   srf_simulator::Simulator simulator(app.context(), world, *robot);
   simulator.runner().set_speed(args.get("--speed", 1.0));
 

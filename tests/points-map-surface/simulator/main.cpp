@@ -1,7 +1,7 @@
 // points-map-surface ws 의 시뮬레이터: 월드 하나에 로봇 여러 대 (진실 화면 창이 뜬다, --headless 면 창 없이).
 //   로봇 하나 = App 하나 (실기 플릿처럼 — 앱 이름 = 로봇 이름, 포트도 따로). viz 는 앱 이름으로 로봇을 가린다 (net::app_named).
 //   srf-simulator 가 로봇 ↔ App 을 묶는다 (Simulator::add_robot): 모든 App 이 한 시뮬레이션 시계를 따르고, 로봇끼리 부딪히고 서로의 센서에 보인다.
-//   world/      월드 = srf-simulator 의 월드 파일 (brick-room · town · arena) → PointsMapSurfaceWorld (물리 + 렌더 장면 = 물체 + 열기구 + 로봇들)
+//   world/      월드 = 월드 파일 (configs/worlds: srf-simulator 의 brick-room · town · arena + 로봇들) → PointsMapSurfaceWorld (물리 + 렌더 장면 = 물체 + 열기구 + 로봇들)
 //   robots/     로봇마다 파일 하나 (robots/robot.hpp 의 SimRobot — 몸 · 하드웨어 시뮬 장치 · engine 설정 · 화면 탭):
 //                 turtlebot (기본)       TurtleBot3: 2D 라이다 (scan) + 카메라. cartographer 는 scan + points
 //                 turtlebot-camera       TurtleBot3 에서 2D 라이다를 뺀 것: 카메라만. cartographer 는 points 만 (collision_monitor 없음)
@@ -27,6 +27,10 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <stdexcept>
+#include <map>
+#include <algorithm>
+#include <filesystem>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -42,10 +46,15 @@
 #include "srf_engine/qos.hpp"
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
+#include "srf_engine/util/json.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_simulator/scene/shared_scene.hpp"
 #include "srf_simulator/simulator.hpp"
+#include "srf_simulator/robots/wheeled_robot.hpp"
+#include "srf_simulator/robots/flying_robot.hpp"
+#include "srf_simulator/robots/arm_robot.hpp"
+#include "srf_simulator/config/world_config.hpp"
 #include "world/points_map_surface_world.hpp"
 #include "world/world_profile.hpp"
 
@@ -148,7 +157,7 @@ class Lidar3dWorker {
 
 // 시뮬레이터에 올린 로봇 하나: 그 로봇의 App · 몸 · 장치 · 엔진
 struct Bot {
-  RobotSpec spec;
+  std::string name, kind;
   std::unique_ptr<App> app;
   SimRobot sim;
   std::unique_ptr<realsense_srf::sim::SimulatedRealSense> camera;
@@ -162,10 +171,11 @@ struct Bot {
 int main(int argc, char** argv) {
   const Args args(argc, argv);
   if (args.help()) {
-    std::printf("usage: points_map_surface_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena] [--port 9000] [--config APP_YAML] [--maps DIR] [--artifacts DIR] [--altitude M]\n"
+    std::printf("usage: points_map_surface_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena|FILE.yaml] [--port 9000] [--config APP_YAML] [--maps DIR] [--artifacts DIR] [--altitude M]\n"
                 "         [--points-topic NAME|\"\"] [--points-min-height 0.05] [--points-max-height 0.5] [--seed 42] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
+                "  월드와 로봇: configs/worlds/<이름>.yaml (안 주면 room). --robots 를 주면 파일의 로봇 대신 그 로봇들\n"
                 "  종류: %s.  예: --robots t1:turtlebot,t2:turtlebot@1.5;0;3.14,d1:drone@0;1.5\n"
-                "  로봇 하나 (예전 옵션): [--robot 종류] [--name 이름] — --robots 가 없을 때\n"
+                "  로봇 하나 (예전 옵션): [--robot 종류] [--name 이름] — 둘 다 없으면 월드 파일의 로봇\n"
                 "  포트: 첫 로봇 --port, 다음 로봇은 +1 씩. 로봇마다 App 의 파일 폴더 = --artifacts/<이름> (지도 = 그 아래 maps — 로봇마다 자기 디스크처럼 겹치지 않게)\n"
                 "  --points-min-height · --points-max-height: 3D 점 중 이 높이 구간 (바닥에서, m) 만 2D 지도의 장애물이 된다\n",
                 kKinds);
@@ -179,7 +189,7 @@ int main(int argc, char** argv) {
       return 2;
     }
     specs = *parsed;
-  } else {  // 로봇 하나 (예전 옵션)
+  } else if (args.value("--robot") || args.value("--name")) {  // 로봇 하나 (예전 옵션)
     RobotSpec one{points_map_surface::robot_name(args.get("--name", std::string("points_map_surface_sim"))), args.get("--robot", std::string("turtlebot")), std::nullopt};
     if (!known_kind(one.kind)) {
       std::fprintf(stderr, "--robot 은 %s\n", kKinds);
@@ -187,17 +197,16 @@ int main(int argc, char** argv) {
     }
     specs.push_back(one);
   }
-  bool all_fly = true;
-  for (const auto& spec : specs) all_fly &= spec.kind == "drone" || spec.kind == "drone-lidar";
-  const std::string world_name = args.get("--world", std::string(all_fly ? "town" : "room"));  // 드론만이면 지붕 · 빌딩이 있는 마을, 아니면 방
-  const auto chosen = points_map_surface::sim::find_world_profile(world_name);
-  if (!chosen) {
-    std::fprintf(stderr, "--world 는 room|town|arena\n");
-    return 2;
-  }
-  const int port0 = args.get("--port", 9000);
+  const bool all_fly = !specs.empty() && std::all_of(specs.begin(), specs.end(), [](const RobotSpec& spec) { return spec.kind.starts_with("drone"); });
+  // 월드 파일: 이름 (room · town · arena) 이면 configs/worlds/<이름>.yaml. 드론만이면 지붕 · 빌딩이 있는 마을, 아니면 방
+  std::string world_file = args.get("--world", std::string(all_fly ? "town" : "room"));
+  if (world_file.find_first_of("./") == std::string::npos) world_file = std::string(POINTS_MAP_SURFACE_CONFIGS_DIR) + "/worlds/" + world_file + ".yaml";
+  const auto profile = points_map_surface::sim::world_profile(std::filesystem::path(world_file).stem().string());
+  Json devices = Json::object();  // 로봇 이름 → 장치
   const auto config_path = args.value("--config");
   const auto config = config_path ? AppConfig::load(*config_path) : AppConfig();  // network: 보안 · 열쇠 · 받는 App 의 목록
+  if (const auto listed = config.config("devices")) devices = *listed;
+  const int port0 = args.get("--port", 9000);
   const std::string artifacts = args.get("--artifacts", std::string(POINTS_MAP_SURFACE_ARTIFACTS_DIR));  // 기본: simulator/artifacts — 로봇마다 그 아래 <이름>/ (viz 중앙 서버는 viz/artifacts)
   const auto seed = static_cast<std::uint32_t>(args.get("--seed", 42));
   const bool noisy = !args.flag("--no-noise");
@@ -217,22 +226,66 @@ int main(int argc, char** argv) {
   }
 
   // 선언 차례 = 수명: 월드 > 로봇들 (App · 장치 플러그인) > 시뮬레이터. 시뮬레이터가 먼저 멈추고 플러그인을 정리한 뒤 로봇들이 사라진다
-  points_map_surface::sim::PointsMapSurfaceWorld world(*chosen);
-  const points_map_surface::sim::WorldProfile& profile = world.profile();
+  // 월드 파일의 로봇을 쓴다. 명령줄에 로봇이 있으면 파일의 로봇 대신 그 로봇들 (configs/robots 의 그 종류)
+  std::map<std::string, std::string> packages = config.packages();
+  packages.insert({"points_map_surface_description", std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description"});
+  srf_simulator::WorldConfig world_config;
+  std::unique_ptr<points_map_surface::sim::PointsMapSurfaceWorld> world_owner;
+  try {
+    const auto known = srf_simulator::with_simulator_package(packages);
+    world_config = srf_simulator::WorldConfig::load(world_file, known);
+    if (!specs.empty()) {
+      std::erase_if(world_config.objects, [&](const auto& object) { return std::any_of(world_config.robots.begin(), world_config.robots.end(), [&](const auto& robot) { return robot.object == object.name; }); });
+      world_config.robots.clear();
+    }
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+      const auto& spec = specs[i];
+      const std::string kind = spec.kind == "turtlebot-camera" ? "turtlebot" : spec.kind == "drone-lidar" ? "drone" : spec.kind;
+      const std::string file = std::string(POINTS_MAP_SURFACE_CONFIGS_DIR) + "/robots/" + kind;
+      auto body = srf_simulator::ObjectConfig::load(file + ".yaml", known);
+      auto robot = srf_simulator::RobotConfig::load(file + "_robot.yaml", known, body.urdf);
+      // 출발 자리 = 지도 원점: 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비키고, 로봇끼리 0.8 m 씩 띄운다
+      const msgs::Pose2D start = spec.start.value_or(msgs::Pose2D{0.02 + 0.8 * static_cast<double>(i), 0.02, 0.0});
+      body.name = robot.name = robot.object = spec.name;
+      body.pose.x = start.x, body.pose.y = start.y, body.pose.yaw = start.theta;
+      if (robot.fly) robot.fly->altitude = profile.drone_altitude;
+      if (spec.kind == "turtlebot-camera") devices[spec.name]["lidar"] = Json(false);
+      if (spec.kind == "drone-lidar") devices[spec.name]["lidar3d"] = Json(true);
+      world_config.objects.push_back(body), world_config.robots.push_back(robot);
+    }
+    if (world_config.robots.empty()) throw std::runtime_error(world_file + ": robots 에 로봇이 없다");
+    if (args.value("--altitude"))
+      for (auto& robot : world_config.robots)
+        if (robot.fly) robot.fly->altitude = args.get("--altitude", 0.0);
+    for (const auto& [name, unused] : devices.as_object())
+      if (std::none_of(world_config.robots.begin(), world_config.robots.end(), [&name](const auto& robot) { return robot.name == name; })) std::fprintf(stderr, "[points_map_surface_sim] devices 의 %s 는 이번에 띄우는 로봇이 아니다\n", name.c_str());
+    world_owner = std::make_unique<points_map_surface::sim::PointsMapSurfaceWorld>(world_config, profile, [noisy](const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot) -> std::unique_ptr<srf_simulator::SimulatorRobot> {
+      if (robot.fly) return std::make_unique<srf_simulator::robots::FlyingRobot>(body, robot, noisy, 42U);
+      if (robot.arm) return std::make_unique<srf_simulator::robots::ArmRobot>(body, robot, noisy, 42U);
+      return std::make_unique<srf_simulator::robots::WheeledRobot>(body, robot, noisy, 42U);
+    });
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "[points_map_surface_sim] %s\n", error.what());
+    return 2;
+  }
+  auto& world = *world_owner;
   std::vector<std::unique_ptr<Bot>> bots;
   srf_simulator::Simulator simulator(world);
   const auto time_source = std::make_shared<SimulatedTimeSource>();  // 모든 로봇 App 이 같은 시뮬레이션 시계
-  for (std::size_t i = 0; i < specs.size(); ++i) {
+  for (std::size_t i = 0; i < world_config.robots.size(); ++i) {
     auto bot = std::make_unique<Bot>();
-    bot->spec = specs[i];
-    const bool flies = bot->spec.kind == "drone" || bot->spec.kind == "drone-lidar";
+    const auto& robot = world_config.robots[i];
+    const Json& more = std::as_const(devices)[robot.name];  // lidar: false = 2D 라이다를 안 쓴다, lidar3d: true = 드론의 3D 라이다
+    const bool flies = robot.fly.has_value(), scans = !flies && more["lidar"].as_bool(true), scans3d = flies && more["lidar3d"].as_bool();
+    bot->name = robot.name;
+    bot->kind = flies ? (scans3d ? "drone-lidar" : "drone") : robot.arm ? "turtlebot-manipulator" : scans ? "turtlebot" : "turtlebot-camera";
     const int port = port0 + static_cast<int>(i);
     // 로봇의 App: 앱 이름 = 로봇 이름, 포트 따로. 실기 로봇처럼 viz 서버로 붙어 간다 (SRF_VIZ_SERVER=127.0.0.1:9100)
     Context::Options options;
     options.time_source = time_source;
-    options.name = bot->spec.name;
+    options.name = bot->name;
     options.artifacts_directory = artifacts;  // 이 로봇 App 의 파일 = artifacts/<로봇 이름>/ (지도 …) — Context 가 이름을 붙여 만든다
-    options.packages = {{"points_map_surface_description", std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description"}};  // package:// 메시 (SLAM · 재구성의 자기 몸 거르기)
+    options.packages = packages;  // package:// 메시 (SLAM · 재구성의 자기 몸 거르기)
     options.network.name = options.name;
     options.network.host = "0.0.0.0";
     options.network.port = static_cast<std::uint16_t>(port);
@@ -242,12 +295,9 @@ int main(int argc, char** argv) {
     bot->app = std::make_unique<App>(nullptr, options);
     Context& context = bot->app->context();
 
-    // 몸 · 장치 · engine 설정 (robots/). 출발 자리 = 지도 원점: 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비키고, 로봇끼리 0.8 m 씩 띄운다
-    const msgs::Pose2D start = bot->spec.start.value_or(msgs::Pose2D{0.02 + 0.8 * static_cast<double>(i), 0.02, 0.0});
-    const RobotArgs robot_args{context, world, start, noisy, args, profile};
-    bot->sim = bot->spec.kind == "turtlebot" || bot->spec.kind == "turtlebot-camera" ? make_turtlebot(robot_args)
-               : bot->spec.kind == "turtlebot-manipulator"                         ? make_turtlebot_manipulator(robot_args)
-                                                                                    : make_drone(robot_args, bot->spec.kind == "drone-lidar");
+    // 장치 · engine 설정 (robots/)
+    const RobotArgs robot_args{context, dynamic_cast<srf_simulator::SimulatorRobot&>(*world.find(robot.object)), robot};
+    bot->sim = flies ? make_drone(robot_args, scans3d) : robot.arm ? make_turtlebot_manipulator(robot_args) : make_turtlebot(robot_args);
     if (bot->sim.engine.robot_description.empty()) {
       std::fprintf(stderr, "URDF 를 읽지 못했다 (%s)\n", POINTS_MAP_SURFACE_DESCRIPTION_DIR);
       return 1;
@@ -260,7 +310,7 @@ int main(int argc, char** argv) {
     const std::string mesh_dir = std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/urdf";  // package:// 메시를 찾는 기준 (이 앱의 패키지)
     realsense_srf::sim::SimulatedRealSenseOptions camera_options;
     camera_options.model = realsense_srf::sim::DepthModel::d435();
-    camera_options.serial = bot->spec.name;  // 탭 이름 · stats 에 로봇 이름이 나온다
+    camera_options.serial = bot->name;  // 탭 이름 · stats 에 로봇 이름이 나온다
     camera_options.urdf_text = bot->sim.engine.robot_description;
     camera_options.urdf_dir = mesh_dir;
     camera_options.color_link = bot->sim.engine.camera_color_frame, camera_options.depth_link = bot->sim.engine.camera_depth_frame;  // 메시지의 frame_id 와 같은 자리에서 본다
@@ -281,12 +331,12 @@ int main(int argc, char** argv) {
     if (flies && profile.town) engine.points_min_height = 0.2, engine.points_max_height = 3.0;  // 마을 위의 드론: 바닥은 빼고 집 · 빌딩 벽이 2D 지도가 된다
     engine.points_min_height = args.get("--points-min-height", engine.points_min_height);
     engine.points_max_height = args.get("--points-max-height", engine.points_max_height);
-    // turtlebot-camera: 라이다 장치를 engine 에 안 넣는다 (장치는 몸에 붙어 있다 — URDF 의 라이다 모양도 그대로)
-    lds03_srf::LdsDevice* lidar = bot->spec.kind == "turtlebot-camera" ? nullptr : bot->sim.lidar.get();
+    // lidar: false (turtlebot-camera): 라이다 장치를 engine 에 안 넣는다 (장치는 몸에 붙어 있다 — URDF 의 라이다 모양도 그대로)
+    lds03_srf::LdsDevice* lidar = scans ? bot->sim.lidar.get() : nullptr;
     bot->engine = std::make_unique<points_map_surface::Engine>(context, bot->sim.opencr.get(), lidar, engine, bot->camera.get());
     bot->ui = std::make_unique<Node>(context, "sim_ui");
     if (bot->sim.lidar3d) bot->lidar3d = std::make_unique<Lidar3dWorker>(*bot->ui, noisy, seed + static_cast<std::uint32_t>(i));
-    if (bot->sim.ui) bot->panel = bot->sim.ui(bot->spec.name);
+    if (bot->sim.ui) bot->panel = bot->sim.ui(bot->name);
     bots.push_back(std::move(bot));
   }
 
@@ -333,7 +383,7 @@ int main(int argc, char** argv) {
     std::vector<srf_simulator::SharedScene::Label> labels;
     for (auto& bot : bots) {  // 로봇 머리 위에 이름 (GPU 화면)
       const auto* robot = bot->sim.robot;
-      labels.push_back({{robot->pose.x, robot->pose.y, robot->z + 0.45}, bot->spec.name});
+      labels.push_back({{robot->pose.x, robot->pose.y, robot->z + 0.45}, bot->name});
     }
     std::lock_guard<std::mutex> lock(shared_scene.mutex);
     shared_scene.instances = std::move(instances);
@@ -344,16 +394,16 @@ int main(int argc, char** argv) {
   simulator.runner().set_speed(speed);
   for (auto& bot : bots) {
     if (!bot->engine->start()) {
-      std::fprintf(stderr, "[points_map_surface_sim] %s engine 시작 실패\n", bot->spec.name.c_str());
+      std::fprintf(stderr, "[points_map_surface_sim] %s engine 시작 실패\n", bot->name.c_str());
       return 1;
     }
   }
-  std::printf("[points_map_surface_sim] 월드 %s (3D 지도 칸 %.0f cm) · 로봇 %zu 대\n", world_name.c_str(), profile.voxel * 100, bots.size());
+  std::printf("[points_map_surface_sim] 월드 %s (3D 지도 칸 %.0f cm) · 로봇 %zu 대\n", world_file.c_str(), profile.voxel * 100, bots.size());
   for (std::size_t i = 0; i < bots.size(); ++i) {
     const auto& bot = *bots[i];
-    std::printf("[points_map_surface_sim]   %s (%s) · peer 0.0.0.0:%d · 지도 %s · cartographer scan=%s points=%s · camera[%s]%s\n", bot.spec.name.c_str(), bot.spec.kind.c_str(),
+    std::printf("[points_map_surface_sim]   %s (%s) · peer 0.0.0.0:%d · 지도 %s · cartographer scan=%s points=%s · camera[%s]%s\n", bot.name.c_str(), bot.kind.c_str(),
                 port0 + static_cast<int>(i), bot.sim.engine.maps_directory.c_str(),
-                bot.spec.kind == "turtlebot-camera" || !bot.sim.lidar ? "(끔)" : bot.sim.engine.scan_topic.c_str(),
+                bot.kind == "turtlebot-camera" || !bot.sim.lidar ? "(끔)" : bot.sim.engine.scan_topic.c_str(),
                 bot.sim.engine.points_topic.empty() ? "(끔)" : bot.sim.engine.points_topic.c_str(), bot.camera->noise_summary().c_str(),
                 bot.lidar3d ? (" lidar3d[" + bot.lidar3d->noise_summary() + "]").c_str() : "");
   }
@@ -368,7 +418,7 @@ int main(int argc, char** argv) {
     realsense_srf::sim::RealSenseSimUiPlugin cameras;  // 붙은 시뮬 RealSense 전부 (탭 이름 = D435 <로봇 이름>). 창보다 먼저 만든다: 창이 사라질 때 탭을 부른다
     srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), *bots.front()->ui, "cmd_vel_teleop", nullptr,
                                       [&simulator](double next) { simulator.runner().set_speed(next); }, speed);
-    window.setWindowTitle(QString::fromStdString("points-map-surface simulator — " + std::to_string(bots.size()) + " robot(s), " + world_name));
+    window.setWindowTitle(QString::fromStdString("points-map-surface simulator — " + std::to_string(bots.size()) + " robot(s), " + profile.name));
     window.setAttribute(Qt::WA_ShowWithoutActivating);  // 켜질 때 포커스를 가져가지 않는다 (터미널에 치던 키가 창으로 가지 않게)
     window.set_simulation(&simulator.host());
     window.add_plugin(cameras);

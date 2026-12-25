@@ -47,7 +47,7 @@ Mapping starts at once: drive, and the map grows. Saving in the Map panel writes
 ## Options
 | Option | Default | Meaning |
 |---|---|---|
-| `--world room\|town\|arena` | room (town with drones only) | brick room 5 × 4 m · town 12 × 12 m · acrylic maze 4.8 × 4.4 m |
+| `--world room\|town\|arena\|FILE.yaml` | room (town with drones only) | world file in `configs/worlds`: the things, the robot and its start (edit with `srf_simulator_editor FILE.yaml --package points_map_surface_description=engine/description/points_map_surface_description`). brick room 5 × 4 m · town 12 × 12 m · acrylic maze 4.8 × 4.4 m |
 | `--altitude` | 0.3 (town 1.0) | height at which the drone flies (m) |
 | `--points-topic` | by robot | point cloud input of cartographer. `""` = lidar only (for comparing) |
 | `--points-min-height` · `--points-max-height` | 0.05 · 0.5 (drones in town 0.2 · 3.0) | height band that becomes an obstacle of the 2D map (m) |

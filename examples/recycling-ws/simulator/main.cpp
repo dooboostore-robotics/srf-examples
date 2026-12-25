@@ -163,6 +163,7 @@ int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
     std::cout << "usage: srf_recycling_ws_simulator [--port 9000] [--duration SEC] [--seed N]\n"
+                 "         [--world FILE.yaml]   (시설 · 로봇과 그 자리. 기본: configs/worlds/recycling-facility.yaml)\n"
                  "         [--scene normal|multi|ambiguous|absent] [--target can|pet|paper] [--items N]\n"
                  "         [--lying-ratio 0~1] [--obstacles N]\n"
                  "         [--bin-capacity 5]\n"
@@ -198,6 +199,7 @@ int main(int argc, char** argv) {
   std::string map_name;  // --map 으로 정하면 그 지도, 없으면 마지막 지도 (없으면 recycling_facility), "-" = --no-map
   bool noisy = true;
   bool slam = false;
+  std::string world_file;  // 비면 configs/worlds/recycling-facility.yaml
   try {
     port = args.get("--port", port);
     duration = args.get("--duration", duration);
@@ -234,6 +236,7 @@ int main(int argc, char** argv) {
     // 손목 RealSense 장착 오차 (렌더만, 도): 실기 카메라 각 · 롤이 모델 (URDF) 과 1 ~ 1.4° 달라 바닥 한쪽이 2 ~ 3 cm 떠 보였다 — 시뮬에서도 그렇게 (사용자 2026-12-14)
     if (const auto v = args.numbers("--camera-mount-deg"); v && v->size() == 3) camera_mount_deg = {(*v)[0], (*v)[1], (*v)[2]};
     slam = args.flag("--slam");
+    world_file = args.get("--world", world_file);
   } catch (const std::invalid_argument& error) {
     std::cerr << error.what() << "\n";
     return 2;
@@ -279,12 +282,16 @@ int main(int argc, char** argv) {
   }
 
   scene.seed = seed;
-  auto world = std::make_unique<srf_recycling_ws::sim::RecyclingWorld>();
-  world->randomize(scene);
-  auto robot_holder = std::make_unique<srf_recycling_ws::sim::WafflePiArm>(noisy, seed, SRF_RECYCLING_WS_URDF_PATH,
-                                                                           SRF_RECYCLING_WS_SRDF_PATH);
-  auto* robot_model = static_cast<srf_recycling_ws::sim::WafflePiArm*>(
-      world->add(std::move(robot_holder), world->layout().robot_start));
+  std::unique_ptr<srf_recycling_ws::sim::RecyclingWorld> world;
+  srf_recycling_ws::sim::WafflePiArm* robot_model = nullptr;  // 월드가 가진다
+  try {
+    world = std::make_unique<srf_recycling_ws::sim::RecyclingWorld>(world_file, config);
+    world->randomize(scene);
+    robot_model = static_cast<srf_recycling_ws::sim::WafflePiArm*>(world->add(std::make_unique<srf_recycling_ws::sim::WafflePiArm>(world->robot_body(), world->robot_config(), noisy, seed)));
+  } catch (const std::exception& error) {
+    std::cerr << "[srf_recycling_ws_sim] 월드를 만들지 못했다: " << error.what() << "\n";
+    return 1;
+  }
   // MoveIt이 기본 제어자다. 패널에서 슬라이더를 움직이면 수동으로 전환된다.
   robot_model->set_manual_arm(false);
 

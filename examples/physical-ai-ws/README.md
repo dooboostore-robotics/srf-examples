@@ -97,6 +97,14 @@ It reads `artifacts/<robot>/configs/app.yaml`. The robot that has `configs.leade
 
 A recording of real robots gives the difference between real and simulated. Objects are placed at fixed positions, so trust the numbers less where the robot touches an object.
 
+### World files
+
+The world is in `configs/worlds/`: `desk.yaml` for the simulator (`--world FILE.yaml` for another), `room.yaml` and `desk-room.yaml` (and `…-seams.yaml`) for the real role and its copy. They are put together from `configs/worlds/parts/` (floor, walls, seams, desk, robots). Change the file, save it and start again: that is what appears. Edit it by hand, or with the editor, where things are dragged (built with `srf-simulator`). The fake hand (`--hand`) knows the desk and puts the robots in front of it itself: if the desk moves, change `simulator/operator.cpp` too.
+
+```bash
+srf_simulator_editor configs/worlds/desk.yaml --package srf_recycling_ws_description=../recycling-ws/engine/description/srf_recycling_ws_description
+```
+
 ## Real ↔ copy
 
 This makes a simulation (the copy) that moves exactly like the real robot. There is no real robot yet, so a simulation whose physical values are secretly off plays the real one (truth). Only the topics and recordings a real robot would have pass between the two. The engine that matches and follows is [srf-twin](https://github.com/dooboostore-robotics/srf-twin); this app runs it and lets you check by eye.

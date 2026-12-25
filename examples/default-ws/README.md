@@ -352,6 +352,12 @@ Pi에서는 타깃을 만들지 않는다.
 ./run-simulator.sh --port 0 --duration 5  # 네트워크 없이 5초
 ```
 
+월드 (미로 · 퍽 · 로봇과 그 자리) 는 `configs/worlds/maze.yaml`에 있다. 다른 파일은 `--world 파일.yaml`. `--pucks` · `--seed`를 주면 파일의 값 대신 쓴다. 이 파일을 고쳐 저장하고 다시 켜면 그대로 나온다: 손으로, 또는 화면에서 끌어 옮기는 편집기로 (`srf-simulator` 를 지으면 나온다).
+
+```bash
+srf_simulator_editor configs/worlds/maze.yaml --package default_ws_description=engine/description/default_ws_description
+```
+
 Qt 창에서 `W/A/S/D` 텔레옵, `L` 라이다 표시 토글, 드래그 orbit, 휠 zoom을 쓸 수 있다.
 오른쪽에는 **REALSENSE D435 (SIM)** 카메라 패널(color/depth)과 `MANIPULATOR` 패널이 붙는다.
 카메라는 월드 벽/퍽을 2.5D 레이캐스트해서 만들고, joint1~4/gripper는 수동 조작하거나

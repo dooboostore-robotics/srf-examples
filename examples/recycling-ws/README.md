@@ -75,6 +75,12 @@ Commands: `분리수거해` (sort the recycling) · `중지` (stop) · `중지�
 ./run-simulator-vizweb.sh                              # simulator + web Viz (:8080)
 ```
 
+The facility, the three bins and the robot with its start are in `configs/worlds/recycling-facility.yaml` (`--world FILE.yaml` for another). Boxes and items are not in it: they are scattered by `--seed`, clear of what the file holds. Change the file, save it and start again: that is what appears. Edit it by hand, or with the editor, where things are dragged (built with `srf-simulator`). Bins can be moved but not turned; the map the robot uses has to be made again after moving walls or bins.
+
+```bash
+srf_simulator_editor configs/worlds/recycling-facility.yaml --package srf_recycling_ws_description=engine/description/srf_recycling_ws_description
+```
+
 Layout (`RecyclingFacilityLayout` of srf-simulator, `srf_simulator/worlds/recycling_facility_world.hpp`; origin = lower-left corner of the outer tape line):
 
 | Item | Details |
@@ -108,7 +114,7 @@ Physics · sensors:
 - Detection emulation (`run-object-detector.sh --sim`): 0.55 s latency · 30 % drops · 8 % class flips (`SRF_SIM_DETECT_LATENCY/DROP/FLIP`).
 - Penalties: counted each time a part of the robot body other than the arm tip, gripper or camera newly touches a box or wall.
 
-Main options (`simulator/main.cpp`): `--seed` `--scene` `--target` `--items` `--lying-ratio` `--obstacles` `--bin-capacity` `--camera WxH` `--no-noise`
+Main options (`simulator/main.cpp`): `--world` `--seed` `--scene` `--target` `--items` `--lying-ratio` `--obstacles` `--bin-capacity` `--camera WxH` `--no-noise`
 `--map NAME` `--no-map` `--slam` `--speed X` (0 = paused) `--headless` `--screenshot PATH` `--duration SEC` `--port` (default 9000).
 
 Ground truth · test tools:

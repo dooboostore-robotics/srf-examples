@@ -153,7 +153,7 @@ int main(int argc, char** argv) {
   RecyclingWorld world;
   world.randomize(scene);
   if (world.obstacles().size() != kBoxes) return std::fprintf(stderr, "상자 %d 개를 못 놓았다\n", kBoxes), 1;
-  auto* robot = static_cast<WafflePiArm*>(world.add(std::make_unique<WafflePiArm>(false, 1, description + "/urdf/turtlebot3_manipulation.urdf", description + "/srdf/turtlebot3_manipulation.srdf"), world.layout().robot_start));
+  auto* robot = static_cast<WafflePiArm*>(world.add(std::make_unique<WafflePiArm>(world.robot_body(), world.robot_config(), false, 1)));
   robot->set_manual_arm(false);
   robot->set_arm_command({kCruise[0], kCruise[1], kCruise[2], kCruise[3], 0.019});  // 손 열림
   for (int i = 0; i < 400; ++i) world.step(0.01);

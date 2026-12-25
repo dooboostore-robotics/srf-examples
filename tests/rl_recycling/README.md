@@ -53,6 +53,8 @@ tests/build/rl_recycling/rl_recycling --port 9700 --relay          # the app (no
 tests/rl_recycling/run-viz-web.sh                                   # web page http://localhost:8080/
 ```
 
+World files: `configs/worlds/recycling-facility.yaml` holds the facility, the bins and the robot with its start (`--world FILE.yaml` for another). Items and boxes are scattered by `--seed`. Edit it by hand or with `srf_simulator_editor FILE.yaml --package rl_recycling_description=engine/description/rl_recycling_description`.
+
 ![Web page: the robot on the saved map, search points and bins](docs/images/viz-2d.png)
 
 The policies are off by default. The driving policy can be switched on only with a lidar (without one the app says why and does not start).

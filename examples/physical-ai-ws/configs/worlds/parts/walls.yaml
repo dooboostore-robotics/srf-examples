@@ -1,0 +1,6 @@
+# 방의 벽 넷 (라이다가 볼 것): 4.2 × 3.5 m
+objects:
+  wall_south: {extends: package://srf_simulator/objects/wall.yaml, size: [4.2, 0.06, 0.25], pose: {x: -0.1, y: -1.6}}
+  wall_north: {extends: package://srf_simulator/objects/wall.yaml, size: [4.2, 0.06, 0.25], pose: {x: -0.1, y: 1.9}}
+  wall_west: {extends: package://srf_simulator/objects/wall.yaml, size: [0.06, 3.5, 0.25], pose: {x: -2.2, y: 0.15}}
+  wall_east: {extends: package://srf_simulator/objects/wall.yaml, size: [0.06, 3.5, 0.25], pose: {x: 2.0, y: 0.15}}

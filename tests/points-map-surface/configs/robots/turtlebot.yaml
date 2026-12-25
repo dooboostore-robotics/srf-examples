@@ -1,0 +1,2 @@
+# 터틀봇의 몸 (월드의 objects 에서 extends). 이 앱의 URDF: 몸 앞 RealSense
+urdf: package://points_map_surface_description/urdf/turtlebot3_waffle_pi.urdf

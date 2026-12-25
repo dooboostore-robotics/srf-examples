@@ -208,6 +208,7 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
     message(STATUS "srf_default_ws: Qt6Multimedia 없음 — 시뮬레이터 버저 소리 비활성")
   endif()
   target_compile_definitions(srf_default_ws_simulator PRIVATE
+    SRF_DEFAULT_WS_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs"
     SRF_DEFAULT_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
     SRF_DEFAULT_WS_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts"  # App 파일 뿌리 — 로봇 App 폴더 = artifacts/<App 이름>/ (maps · models)
     SRF_DEFAULT_WS_MODELS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/srf_default_ws/models")
@@ -264,6 +265,7 @@ if(SRF_DEFAULT_WS_BUILD_TESTS)
     target_link_libraries(srf_default_ws_tests PRIVATE srf_simulator::assets realsense_srf::sim)
   endif()
   target_compile_definitions(srf_default_ws_tests PRIVATE
+    SRF_DEFAULT_WS_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs"
     SRF_DEFAULT_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
     SRF_DEFAULT_WS_MODELS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/srf_default_ws/models")
   if(SRF_DEFAULT_WS_RL_NAV_FOUND)

@@ -127,6 +127,7 @@ HEIGHT=1.3 IMU_XYZ=0,0,0.08 CALIBRATE=true ./visual-real.sh artifacts/real/F.mca
   `--seed` 를 따른다), 돌 때 빨라졌다 느려지는 것 (walker.hpp `surge`). `--no-noise` 면 깊이 잡음과 손 흔들림이 꺼진다. sim/truth 는 흔들린 몸의 x · y · z · yaw · roll · pitch 다. 그 전의 기록과 난이도가 달라 숫자를 바로 견주지 않는다.
 - 교실 (`--world classroom`): 실물 녹화 (2026-12-22, 171532 · 172113 · 181941 · 182236) 의 길을 옮긴 11 × 17 m 방 한 바퀴 60 m — 0.67 m/s, 카메라 아래로 20° (`--tilt-deg` 로 바꾼다), 화이트보드 벽을 1 m 옆에 두고 14 m 지난다. `--walk once --duration 118` 이면 한 바퀴다.
 - 색 화각 밖의 점: `--allow-no-texture-points` 면 깊이 화각 (90°) 전부를 구름에 담는다 (rgb 0 = 색 없음). 기록 하나로 있고 없고를 견줄 수 있다. 실기는 `configs/realsense_real.yaml` 의 `pointcloud.allow_no_texture_points` (기본 끔).
+- 월드 파일: `configs/worlds/*.yaml` 에 월드의 물건과 몸의 출발 자리 · 높이가 있다. `--world 파일.yaml` 이면 다른 파일. 손으로 또는 `srf_simulator_editor 파일.yaml` 로 고친다. 길은 simulator/routes.hpp 에 있다: 출발 자리나 벽을 옮기면 `rgbd_slam` 시험을 돌린다 (모든 길을 걸어 본다). 이름이 다른 파일에는 길이 없어 서 있는다.
 - 월드 (`--world office | coworking | maze | classroom`) 마다 길 (simulator/routes.hpp): 루프가 닫히고 제자리 360° (천천히 · 빠르게) · 좌우 둘러보기 · 뒤돌아 되걷기가 든다.
 
 ## 몸 (`--body`)

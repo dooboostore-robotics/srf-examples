@@ -1,0 +1,7 @@
+# 리더 (사람이 손으로 움직이는 로봇) 와 팔로워. 이름을 바꾸지 않는다. 시험 · 복제가 출발 자리를 정하면 그 자리가 여기보다 먼저다
+objects:
+  leader: {extends: ../../robots/turtlebot.yaml, pose: {x: -0.169, y: 1.3}}
+  follower: {extends: ../../robots/turtlebot.yaml, pose: {x: -0.169, y: 0.0}}
+robots:
+  leader: {extends: ../../robots/turtlebot_robot.yaml, object: leader}
+  follower: {extends: ../../robots/turtlebot_robot.yaml, object: follower}

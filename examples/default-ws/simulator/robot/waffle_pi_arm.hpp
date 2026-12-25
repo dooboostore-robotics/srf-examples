@@ -35,6 +35,8 @@ class WafflePiArm final : public srf_simulator::SimulatorRobot,
  public:
   explicit WafflePiArm(bool noisy = false, std::optional<std::uint32_t> seed = std::nullopt,
                        std::string urdf_path = {});
+  // 월드 파일의 로봇: 이름 · 자리 · URDF 를 파일에서 (World 의 make_robot 자리)
+  WafflePiArm(const srf_simulator::ObjectConfig& body, bool noisy, std::uint32_t seed) : WafflePiArm(noisy, seed, body.urdf) { configure(body); }
   ~WafflePiArm() override;
 
   [[nodiscard]] std::string kind() const override { return "waffle_pi_arm"; }

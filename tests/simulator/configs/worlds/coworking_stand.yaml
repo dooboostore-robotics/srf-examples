@@ -1,0 +1,8 @@
+# 코워킹 사무실 22 × 14 m 의 곡선 책상 뒤에 이동 매니퓰레이터
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/coworking_stand.yaml. 명령과 판정은 scenarios.hpp 에 있다: 자리를 옮기면 판정도 맞춘다
+# 길이 m, 각도 rad
+extends: package://srf_simulator/worlds/coworking.yaml
+objects:
+  mobile_manipulator: {extends: ../robots/mobile_manipulator.yaml, pose: {x: 9.0, y: 5.3}}
+robots:
+  mobile_manipulator: {extends: ../robots/mobile_manipulator_robot.yaml, object: mobile_manipulator}

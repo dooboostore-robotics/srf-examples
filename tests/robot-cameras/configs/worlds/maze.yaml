@@ -1,0 +1,6 @@
+# 미로에 터틀봇 + 팔 하나. 손목 RealSense 와 앞 파이캠은 시험 (robot_cameras.cpp) 이 단다
+extends: package://srf_simulator/worlds/maze.yaml
+objects:
+  turtlebot: {extends: package://srf_simulator/robots/turtlebot3_manipulation.yaml}
+robots:
+  turtlebot: {extends: package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml, object: turtlebot}

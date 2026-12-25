@@ -1,8 +1,10 @@
 #include "simulation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <stdexcept>
 #include <utility>
 
 #include "srf/bag/recorder.hpp"
@@ -39,8 +41,33 @@ class Simulation::Stand final : public srf_simulator::mounts::CameraMount {
   srf_simulator::mounts::CameraClock clock_;
 };
 
+namespace {
+srf_simulator::WorldConfig world_config(const SimulationOptions& options) {
+  std::string file = options.world;
+  if (file.empty()) {
+    for (const auto& [on, name] : {std::pair{options.desk, "desk"}, {options.room, "room"}, {options.seams, "seams"}})
+      if (on) file += (file.empty() ? "" : "-") + std::string(name);
+    file = std::string(PHYSICAL_AI_CONFIGS_DIR) + "/worlds/" + (file.empty() ? "floor" : file) + ".yaml";
+  }
+  auto config = srf_simulator::WorldConfig::load(file, packages());
+  for (const auto& [name, start] : {std::pair{std::string("leader"), options.leader_start}, {std::string("follower"), options.follower_start}}) {
+    const auto robot = std::find_if(config.robots.begin(), config.robots.end(), [&](const auto& one) { return one.name == name; });
+    const auto body = std::find_if(config.objects.begin(), config.objects.end(), [&](const auto& one) { return one.name == name; });
+    if (robot == config.robots.end() || body == config.objects.end() || robot->object != name || !robot->arm) throw std::runtime_error(file + ": 팔 달린 로봇 " + name + " (몸의 이름도 " + name + ") 가 없다");
+    if (name == "leader" && !options.with_leader) config.robots.erase(robot), config.objects.erase(body);
+    else if (start) body->pose.x = start->x, body->pose.y = start->y, body->pose.yaw = start->theta;
+  }
+  if (config.robots.size() != (options.with_leader ? 2U : 1U)) throw std::runtime_error(file + ": 로봇은 leader 와 follower 둘이다");
+  return config;
+}
+}  // namespace
+
 Simulation::Simulation(SimulationOptions options)
-    : options_(std::move(options)), time_(std::make_shared<srf_engine::SimulatedTimeSource>()), world_(options_.desk, options_.room, options_.seams), simulator_(std::make_unique<srf_simulator::Simulator>(world_)) {
+    : options_(std::move(options)), time_(std::make_shared<srf_engine::SimulatedTimeSource>()), 
+      world_(world_config(options_), [this](const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot) {  // 몸은 진실만, 잡음은 장치가 넣는다
+        return std::make_unique<HandGuidedTurtleBot>(body, robot, false, options_.seed + (robot.name == "leader" ? 0 : 1));
+      }),
+       simulator_(std::make_unique<srf_simulator::Simulator>(world_)) {
   if (options_.desk_camera) {
     realsense_srf::sim::SimulatedRealSenseOptions camera;
     camera.serial = "sim";
@@ -54,7 +81,7 @@ Simulation::Simulation(SimulationOptions options)
     simulator_->runner().add_listener([this](srf_simulator::World& world) { stand_->step(world.time(), simulator_->runner().dt()); });
   }
   if (options_.with_leader) {
-    add_robot(leader_, "leader", options_.leader, options_.leader_start, options_.port, options_.seed);
+    add_robot(leader_, "leader", options_.leader, options_.port, options_.seed);
     if (options_.network) {
       srf_engine::net::PeerNetworkOptions door;  // 리더의 보안이 켜져 있으면 그 공개키로 붙는다 (leader_link 가 목록에, 팔로워의 app.yaml 에 비밀키가 있어야 한다)
       options_.leader.app.add_network(door);
@@ -62,7 +89,7 @@ Simulation::Simulation(SimulationOptions options)
       link_ = make_leader_link(srf_engine::net::PeerServer(host + ":" + std::to_string(options_.port), door.security_on() && !door.secret_key.empty() ? srf_engine::net::public_key_of(door.secret_key) : ""), time_, options_.follower.app);
     }
   }
-  add_robot(follower_, options_.follower_name, options_.follower, options_.follower_start, options_.port + 1, options_.seed + 1);
+  add_robot(follower_, options_.follower_name, options_.follower, options_.port + 1, options_.seed + 1);
 }
 
 Simulation::~Simulation() {
@@ -80,7 +107,7 @@ Simulation::~Simulation() {
   }
 }
 
-void Simulation::add_robot(Robot& robot, const std::string& name, const RobotConfig& config, const Pose2D& start, int port, std::uint32_t seed) {
+void Simulation::add_robot(Robot& robot, const std::string& name, const RobotConfig& config, int port, std::uint32_t seed) {
   const bool follower = &robot == &follower_;
   srf_engine::Context::Options app;
   app.name = app.network.name = name;
@@ -102,7 +129,8 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
   }
   robot.app = std::make_unique<srf_engine::App>(nullptr, app, std::move(extensions));
 
-  robot.body = static_cast<HandGuidedTurtleBot*>(world_.add(std::make_unique<HandGuidedTurtleBot>(false, seed, PHYSICAL_AI_URDF, PHYSICAL_AI_SRDF), start));  // 몸은 진실만, 잡음은 장치가 넣는다
+  robot.body = &dynamic_cast<HandGuidedTurtleBot&>(*world_.find(follower ? "follower" : "leader"));
+  const Pose2D start = robot.body->pose;
   robot.body->set_manual_arm(false);
   if (follower && options_.follower_physics) robot.body->set_physics(*options_.follower_physics, options_.noisy, options_.unmodeled);
   const std::string urdf = read_urdf();

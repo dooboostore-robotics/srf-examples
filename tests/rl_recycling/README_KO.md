@@ -53,6 +53,8 @@ tests/build/rl_recycling/rl_recycling --port 9700 --relay          # 앱 (창 �
 tests/rl_recycling/run-viz-web.sh                                   # 웹 화면 http://localhost:8080/
 ```
 
+월드 파일: 시설 · 수거함 · 로봇과 출발 자리는 `configs/worlds/recycling-facility.yaml` 에 있다 (다른 파일은 `--world 파일.yaml`). 물품과 상자는 `--seed` 로 흩뿌린다. 손으로 고치거나 `srf_simulator_editor 파일.yaml --package rl_recycling_description=engine/description/rl_recycling_description` 로 고친다.
+
 ![웹 화면: 저장된 지도 위의 로봇, 찾는 자리와 통](docs/images/viz-2d.png)
 
 정책은 기본으로 꺼져 있다. 주행 정책은 라이다가 있을 때만 켤 수 있다 (없으면 앱이 까닭을 말하고 뜨지 않는다).

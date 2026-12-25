@@ -1,0 +1,3 @@
+# 터틀봇 + 팔을 움직이는 법 (월드의 robots 에서 extends). 닳은 바퀴 · 마찰 같은 그 로봇만의 물리값은 simulator/robot/robot_physics.hpp 가 덮는다
+extends: package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml
+arm: {srdf: package://srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf}   # 자기 충돌에서 뺄 쌍

@@ -1,0 +1,3 @@
+# 손에 든 몸을 움직이는 법 (월드의 robots 에서 extends)
+extends: package://srf_simulator/robots/drone_robot.yaml
+fly: {altitude: 1.3}   # 손 높이 (바닥에서, m)

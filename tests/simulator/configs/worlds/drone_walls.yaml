@@ -1,0 +1,9 @@
+# 드론 앞에 낮은 턱 (10 cm) 과 높은 벽 (1 m)
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/drone_walls.yaml. 명령과 판정은 scenarios.hpp 에 있다: 자리를 옮기면 판정도 맞춘다
+# 길이 m, 각도 rad
+objects:
+  sill: {extends: package://srf_simulator/objects/wall.yaml, size: [0.1, 2.0, 0.10], pose: {x: 0.6}}
+  wall: {extends: package://srf_simulator/objects/wall.yaml, size: [0.1, 2.0, 1.00], pose: {x: 1.6}}
+  drone: {extends: package://srf_simulator/robots/drone.yaml}
+robots:
+  drone: {extends: package://srf_simulator/robots/drone_robot.yaml, object: drone}

@@ -23,7 +23,6 @@ set(_robot ${CMAKE_CURRENT_SOURCE_DIR}/../recycling-ws)
 add_library(physical_ai_engine STATIC engine/engine.cpp ${_robot}/engine/nodes/camera/gripper_mask.cpp)
 target_compile_definitions(physical_ai_engine PUBLIC
   PHYSICAL_AI_URDF="${_robot}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
-  PHYSICAL_AI_SRDF="${_robot}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf"
   PHYSICAL_AI_GRIPPER_MASKS="${_robot}/artifacts/srf_recycling_ws/configs/detector")
 target_include_directories(physical_ai_engine PRIVATE ${_robot}/engine)
 target_include_directories(physical_ai_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/engine)
@@ -60,6 +59,7 @@ add_library(physical_ai_sim STATIC simulator/simulation.cpp simulator/operator.c
 target_include_directories(physical_ai_sim PUBLIC simulator)
 target_link_libraries(physical_ai_sim PUBLIC physical_ai_engine srf_twin::srf_twin srf_simulator::robots srf_simulator::render opencr_srf::sim lds03_srf::sim realsense_srf::sim lds03_srf::lds03_srf
   PRIVATE srf_manipulation::srf_manipulation srf::bag)
+target_compile_definitions(physical_ai_sim PRIVATE PHYSICAL_AI_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs")  # 월드 · 로봇 파일
 target_compile_options(physical_ai_sim PRIVATE -Wall -Wextra -Wpedantic)
 
 foreach(tool trial replay)  # 숫자 표 · 녹화 되틀기

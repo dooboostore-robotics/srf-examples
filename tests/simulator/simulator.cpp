@@ -9,7 +9,7 @@ SRF_TEST(simulator_scenarios_pass_headless) {
   for (const auto& scene : scenario::all()) {
     const auto owner = scenario::new_world(scene);
     auto& world = *owner;
-    auto* robot = scene.build(world);
+    auto* robot = scenario::robot_of(world);
     CHECK(robot != nullptr);
     if (robot == nullptr) continue;
     for (int step = 0; step * kDt < scene.seconds; ++step) {

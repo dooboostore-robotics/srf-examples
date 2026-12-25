@@ -20,7 +20,7 @@
 #include "lds03_srf/sim/simulated_lds.hpp"
 #include "opencr_srf/sim/simulated_opencr.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
-#include "robot/hand_guided_turtlebot.hpp"
+#include "world/physical_ai_world.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
@@ -47,7 +47,7 @@ class MapSimulation {
     app.name = "map_world";
     app.time_source = time_;
     app_ = std::make_unique<srf_engine::App>(nullptr, app);
-    body_ = static_cast<sim::HandGuidedTurtleBot*>(world_.add(std::make_unique<sim::HandGuidedTurtleBot>(false, seed, PHYSICAL_AI_URDF, PHYSICAL_AI_SRDF), start));
+    body_ = static_cast<sim::HandGuidedTurtleBot*>(world_.add(sim::turtlebot("robot", start, seed)));
     body_->set_manual_arm(false);
     const std::string urdf = read_urdf();
     auto mesh = std::make_shared<render::RobotMesh>(urdf, std::filesystem::path(PHYSICAL_AI_URDF).parent_path().string());

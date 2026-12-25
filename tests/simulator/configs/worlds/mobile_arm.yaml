@@ -1,0 +1,7 @@
+# 빈 바닥에 이동 매니퓰레이터 (팔 관절 · 그리퍼)
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/mobile_arm.yaml. 명령과 판정은 scenarios.hpp 에 있다: 자리를 옮기면 판정도 맞춘다
+# 길이 m, 각도 rad
+objects:
+  mobile_manipulator: {extends: ../robots/mobile_manipulator.yaml, pose: {x: 0.0, y: 0.0}}
+robots:
+  mobile_manipulator: {extends: ../robots/mobile_manipulator_robot.yaml, object: mobile_manipulator}

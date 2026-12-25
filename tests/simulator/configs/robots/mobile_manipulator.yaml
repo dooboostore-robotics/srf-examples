@@ -1,0 +1,2 @@
+# 이동 매니퓰레이터의 몸. 진짜 모양 · 무게 · 모터는 코드다 (robot/mobile_manipulator/): 이 URDF 는 거기서 뽑아 둔 것이고, 월드 파일이 로봇으로 알아보고 편집기가 그리는 데 쓴다
+urdf: ../../artifacts/urdf/mobile_manipulator.urdf

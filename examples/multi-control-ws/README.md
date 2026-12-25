@@ -36,7 +36,7 @@ The robots are not connected to each other, and the central server does not pass
 ## Starting
 
 ```
-./run-simulators.sh        # one simulator with robot1 :9000 · robot2 :9001 (one world, a window) — change with ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200, no window with --headless
+./run-simulators.sh        # one simulator with robot1 :9000 · robot2 :9001 (one world, a window: `configs/worlds/room.yaml`) — other robots with ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200, no window with --headless
 ./run-viz-web.sh           # http://localhost:8080/  (robots connect to :9100). To see it from a phone too: BIND=0.0.0.0 ./run-viz-web.sh → the address and a 6-digit PIN appear in the terminal
 SERVERS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # desktop (Qt), terminal: ./run-viz-tui.sh. These connect to the robots directly
 ./stop-simulator.sh
@@ -53,7 +53,13 @@ SRF_VIZ_SERVER=127.0.0.1:9100 ./build/multi_control_simulator --robots "t1:turtl
 Choosing a robot in the menu above the truth view sends following (F) · lidar points (L) · keyboard driving (WASD, for a drone also U/O · I/K) to that robot. Tabs on the right = camera (`D435 <name>`) · arm of each robot.
 Kinds: `turtlebot` · `turtlebot-camera` · `turtlebot-manipulator` · `drone` · `drone-lidar`. A single robot can also be started with `--robot kind --name name`.
 
-`--world room|town|arena` (town when there are only drones, arena = the arena of lessons 20 · 21) · `--port` · `--artifacts` (default `artifacts` — `<name>/` below it for each robot, maps in `<name>/maps`. The central viz server (App name `viz`) uses `artifacts/viz`).
+**World files**: `configs/worlds/room.yaml` · `arena.yaml` · `town.yaml` hold the things in the world, the robots and where they start. Without `--robots` the robots of the file are used (in `room`: robot1 and robot2). Change the file, save it and start again: that is what appears. Edit it by hand, or with the editor, where things are dragged (built with `srf-simulator`).
+
+```bash
+srf_simulator_editor configs/worlds/room.yaml --package multi_control_description=engine/description/multi_control_description
+```
+
+`--world room|town|arena|FILE.yaml` (room; town when `--robots` has only drones; arena = the arena of lessons 20 · 21) · `--port` · `--artifacts` (default `artifacts` — `<name>/` below it for each robot, maps in `<name>/maps`. The central viz server (App name `viz`) uses `artifacts/viz`).
 
 ### Adding a phone · Raspberry Pi camera (simulator)
 

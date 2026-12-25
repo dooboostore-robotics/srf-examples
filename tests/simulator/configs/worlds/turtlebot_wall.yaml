@@ -1,0 +1,8 @@
+# 터틀봇 앞에 벽
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/turtlebot_wall.yaml. 명령과 판정은 scenarios.hpp 에 있다: 자리를 옮기면 판정도 맞춘다
+# 길이 m, 각도 rad
+objects:
+  wall: {extends: package://srf_simulator/objects/wall.yaml, size: [0.1, 2.0, 0.5], pose: {x: 1.2}}
+  turtlebot: {extends: package://srf_simulator/robots/turtlebot3_waffle_pi.yaml}
+robots:
+  turtlebot: {extends: package://srf_simulator/robots/turtlebot3_waffle_pi_robot.yaml, object: turtlebot}

@@ -1,0 +1,2 @@
+# 걷는 몸 (월드의 objects 에서 extends): 떠서 다니는 작은 쿼드콥터. 카메라 · 라이다의 자리는 engine/description 의 URDF (--body) 가 정한다
+extends: package://srf_simulator/robots/drone.yaml

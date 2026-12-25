@@ -4,7 +4,8 @@ set(_libs ${PROJECT_SOURCE_DIR}/../libs)
 # 1) ctest: 걷는 사람 (웨이포인트 따라가기) · 사무실 문이 길을 막지 않는지 — 엔진 없이
 srf_examples_test(rgbd_slam rgbd_slam.cpp phone_align_test.cpp)
 target_include_directories(rgbd_slam PRIVATE simulator real)
-target_link_libraries(rgbd_slam PRIVATE srf_engine::srf_engine srf_simulator::assets)
+target_link_libraries(rgbd_slam PRIVATE srf_engine::srf_engine srf_simulator::assets srf_simulator::robots)
+target_compile_definitions(rgbd_slam PRIVATE RGBD_SLAM_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs")
 
 # 2) 스택 (engine/): RealSense 장치 (실기든 시뮬레이터의 대역이든) 를 받아 드라이버 노드와 SLAM 스택을 띄운다 — 바퀴 · IMU · 라이다는 없다
 add_library(rgbd_slam_engine STATIC engine/engine.cpp)
@@ -28,7 +29,8 @@ add_executable(rgbd_slam_simulator simulator/main.cpp simulator/robots/handheld.
 target_include_directories(rgbd_slam_simulator PRIVATE simulator)
 target_link_libraries(rgbd_slam_simulator PRIVATE rgbd_slam_engine srf_simulator::assets srf_simulator::scene realsense_srf::sim realsense_srf::sim_qt iphone_srf::sim android_srf::sim srf_tf::srf_tf Qt6::Widgets srf::bag)
 target_compile_definitions(rgbd_slam_simulator PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rgbd_slam_description/urdf"
-  RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps")
+  RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
+  RGBD_SLAM_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs")
 target_compile_options(rgbd_slam_simulator PRIVATE -Wall -Wextra -Wpedantic)
 
 # 3-1) 실기: 손에 든 RealSense D435 하나 — librealsense2 가 있을 때만 (./run-real.sh)

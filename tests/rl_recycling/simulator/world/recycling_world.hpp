@@ -116,6 +116,7 @@ void build_item(RecyclableItem& item, std::mt19937& rng);
 
 class RecyclingWorld final : public RecyclingFacilityWorld {
  public:
+  using RecyclingFacilityWorld::RecyclingFacilityWorld;
   // 미션 물품을 지우고 장면 설정대로 새로 놓는다 (박스는 장면 설정의 수만큼 시설 쪽에서 다시 놓는다). 시뮬레이션 스레드에서 부른다.
   void randomize(const SceneConfig& config);
 

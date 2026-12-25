@@ -1,0 +1,2 @@
+# 터틀봇 + 팔의 몸. 이 앱의 URDF: 손목 RealSense
+urdf: package://points_map_surface_description/urdf/turtlebot3_manipulation.urdf

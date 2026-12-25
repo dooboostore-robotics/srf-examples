@@ -31,9 +31,10 @@ using namespace physical_ai;
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-noise", "--no-camera", "--desk-camera"});
   if (args.help()) {
-    std::printf("usage: physical_ai_simulator [--hand arm|approach] [--seed 1] [--record FILE.mcap] [--port 9000] [--bind ADDRESS] [--artifacts DIR]\n"
+    std::printf("usage: physical_ai_simulator [--hand arm|approach] [--seed 1] [--record FILE.mcap] [--world FILE.yaml] [--port 9000] [--bind ADDRESS] [--artifacts DIR]\n"
                 "         [--no-camera] [--desk-camera] [--no-noise] [--speed 1] [--headless] [--duration SEC] [--screenshot PATH]\n"
                 "  --hand arm: 리더를 책상 앞에 두고 팔만 · approach: 0.5 m 뒤에서 밀고 와서 집기. 끝난 뒤에도 계속 돈다 (Ctrl-C)\n"
+                "  --world: 월드 파일 (물건 · 두 로봇과 그 자리). 기본 configs/worlds/desk.yaml\n"
                 "  --port: leader, follower 는 +1.  --artifacts: 로봇마다 그 아래 <이름>/configs/app.yaml\n"
                 "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. 두 app.yaml 에 network.security: true 가 없으면 누구나 붙는다 (있으면 network.clients 의 App 만)\n"
                 "  --no-camera: 두 로봇의 손목 D435 를 끈다.  --desk-camera: 책상 옆에 세운 카메라도 켠다 (desk_camera/…)\n"
@@ -54,6 +55,7 @@ int main(int argc, char** argv) {
   options.wrist_camera = !args.flag("--no-camera"), options.desk_camera = args.flag("--desk-camera");
   options.noisy = !args.flag("--no-noise");
   options.record = args.get("--record", "");
+  options.world = args.get("--world", "");
   const auto seed = static_cast<std::uint32_t>(args.get("--seed", 1));
   if (!args.unknown().empty()) {
     std::fprintf(stderr, "모르는 인자: %s\n", args.unknown().front().c_str());
@@ -81,7 +83,15 @@ int main(int argc, char** argv) {
   }
 
   auto setup = sim::setup_pick(seed, hand == "approach" ? sim::Pick::Look : sim::Pick::Arm, options);
-  sim::Simulation simulation(setup.options);
+  if (hand.empty()) setup.options.leader_start.reset(), setup.options.follower_start.reset();  // 대본이 없으면 월드 파일의 자리
+  std::unique_ptr<sim::Simulation> owner;
+  try {
+    owner = std::make_unique<sim::Simulation>(setup.options);
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "[physical_ai_sim] %s\n", error.what());
+    return 1;
+  }
+  sim::Simulation& simulation = *owner;
   std::unique_ptr<sim::Operator> person;
   srf_simulator::SharedScene scene;
   bool placed = false;

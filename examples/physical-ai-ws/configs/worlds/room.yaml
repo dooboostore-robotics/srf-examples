@@ -1,0 +1,5 @@
+# 벽이 있는 빈 방: 진짜 역할 · 복제 (./run-twin.sh) 의 맞추기 동작
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/room.yaml --package srf_recycling_ws_description=../recycling-ws/engine/description/srf_recycling_ws_description
+#   여기에 objects: 를 적으면 이 월드만, parts/ 를 고치면 그것을 쓰는 월드가 다 바뀐다
+# 길이 m, 각도 rad
+extends: [parts/floor.yaml, parts/walls.yaml, parts/robots.yaml]

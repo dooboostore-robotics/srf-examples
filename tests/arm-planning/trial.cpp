@@ -57,7 +57,7 @@
 #include "srf_point_cloud_reconstruction/nodes/esdf_node.hpp"
 #include "srf_point_cloud_reconstruction/tsdf_map.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"
-#include "srf_simulator/config/object_config.hpp"
+#include "srf_simulator/config/world_config.hpp"
 #include "srf_simulator/render/gpu_renderer.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/robots/arm_collision.hpp"
@@ -90,10 +90,24 @@ std::unique_ptr<Solid> make_can(bool crushed, unsigned seed) { return make_objec
 std::unique_ptr<Solid> make_carton_box(const std::array<double, 3>& half) {
   return std::make_unique<Solid>(std::vector{srf_simulator::box(0, 0, half[0], half[1], 0, 2 * half[2], {1.0, 1.0, 1.0}).with({"cardboard_plain", 0.12, 0.05})}, 0.15);
 }
-std::unique_ptr<Robot> make_robot(unsigned seed, const std::string& urdf, const std::string& srdf) {
-  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({}));
-  config.arm->srdf = srdf;
-  return std::make_unique<Robot>(config, urdf, false, seed);
+// 방 · 책상 · 로봇 (configs/worlds/desk.yaml). 책상 높이와 로봇의 URDF · SRDF 는 부르는 쪽의 것으로 바꾼다. desk_top 0 = 책상 없이
+srf_simulator::WorldConfig desk_world(double desk_top, const std::string& urdf, const std::string& srdf) {
+  auto config = srf_simulator::WorldConfig::load(ARM_PLANNING_WORLD, srf_simulator::with_simulator_package({}));
+  const auto of = [&](const std::string& name) {
+    const auto found = std::find_if(config.objects.begin(), config.objects.end(), [&](const auto& object) { return object.name == name; });
+    if (found == config.objects.end()) throw std::runtime_error(config.path + ": " + name + " 이 없다");
+    return found;
+  };
+  if (config.robots.size() != 1 || !config.robots[0].arm || config.robots[0].object != "robot") throw std::runtime_error(config.path + ": 팔 달린 robot 하나만 둔다");
+  of("robot")->urdf = urdf, config.robots[0].arm->srdf = srdf;
+  const auto desk = of("desk");
+  auto& top = desk->parts.at(0).second;
+  const auto same = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+  if (!same(desk->pose.x, kDeskX + kDeskDepth / 2) || !same(desk->pose.y, 0.0) || !same(desk->pose.yaw, 0.0) || !same(top.a, kDeskDepth / 2) || !same(top.b, kDeskWidth / 2))
+    throw std::runtime_error(config.path + ": desk 의 자리 · 크기가 채점이 아는 값 (trial.cpp 의 kDeskX · kDeskDepth · kDeskWidth) 과 다르다");
+  top.height = desk_top;
+  if (desk_top <= 0.0) config.objects.erase(desk);
+  return config;
 }
 
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
@@ -114,9 +128,11 @@ struct Shape {  // 진실의 모양: 상자 (half) · 원기둥 (half[0] = 반�
 };
 
 struct Setup {
+  Setup(double top, unsigned seed, const std::string& urdf, const std::string& srdf)
+      : world(desk_world(top, urdf, srdf), [seed](const auto& body, const auto& config) { return std::make_unique<Robot>(body, config, false, seed); }), robot(&dynamic_cast<Robot&>(*world.find("robot"))), desk_top(top) {}
   srf_simulator::World world;
-  Robot* robot = nullptr;
-  double desk_top = 0.0, tallest = 0.0;
+  Robot* robot;
+  double desk_top, tallest = 0.0;
   std::vector<Shape> shapes;
   Shape spare;  // 위험을 잴 때 나중에 놓는 캔 (그때까지는 방 구석에)
   [[nodiscard]] double distance(const std::array<double, 3>& p) const {  // 책상 · 바닥 · 물체까지
@@ -239,18 +255,8 @@ class Trial {
 std::unique_ptr<Setup> Trial::make(std::mt19937& rng, unsigned seed) {
   const auto random = [&](double a, double b) { return std::uniform_real_distribution<double>(a, b)(rng); };
   home_ = seed % 2 != 0 ? kStow : kCruise;
-  auto s = std::make_unique<Setup>();
-  s->world.enable_physics();
-  s->desk_top = random(0.06, 0.12);
-  if (on_floor) s->desk_top = 0.0;
-  // 방 (센서만 본다) · 책상
-  std::vector<srf_simulator::SolidPart> room{srf_simulator::box(0, 0, 2.5, 2.5, 2.4, 0.1, {0.9, 0.9, 0.9}, false)};
-  for (const double side : {-1.0, 1.0}) room.push_back(srf_simulator::box(side * 2.5, 0, 0.05, 2.5, 0, 2.4, {0.85, 0.85, 0.8}, false)), room.push_back(srf_simulator::box(0, side * 2.5, 2.5, 0.05, 0, 2.4, {0.8, 0.85, 0.85}, false));
-  s->world.add(std::make_unique<Solid>(room, 0.0));
-  if (!on_floor) s->world.add(std::make_unique<Solid>(std::vector{srf_simulator::box(kDeskDepth / 2, 0, kDeskDepth / 2, kDeskWidth / 2, 0, s->desk_top, {0.72, 0.55, 0.38})}, 0.0), msgs::Pose2D{kDeskX, 0, 0});
-  auto robot = make_robot(seed, urdf_, srdf_);
-  s->robot = robot.get();
-  s->world.add(std::move(robot), msgs::Pose2D{});
+  const double desk_top = random(0.06, 0.12);
+  auto s = std::make_unique<Setup>(on_floor ? 0.0 : desk_top, seed, urdf_, srdf_);
   s->robot->set_manual_arm(false);
   struct Spot { double x, y, yaw, reach; };
   std::vector<Spot> spots;
@@ -438,15 +444,7 @@ void Trial::run_pieces(unsigned seed, int goals) {
   std::mt19937 rng(seed);
   const auto random = [&](double a, double b) { return std::uniform_real_distribution<double>(a, b)(rng); };
   noise_.seed(seed * 7U + 1U), held_ = {}, stamp_ = 0.0;
-  Setup s;
-  s.desk_top = random(0.06, 0.12);
-  std::vector<srf_simulator::SolidPart> room{srf_simulator::box(0, 0, 2.5, 2.5, 2.4, 0.1, {0.9, 0.9, 0.9}, false)};
-  for (const double side : {-1.0, 1.0}) room.push_back(srf_simulator::box(side * 2.5, 0, 0.05, 2.5, 0, 2.4, {0.85, 0.85, 0.8}, false)), room.push_back(srf_simulator::box(0, side * 2.5, 2.5, 0.05, 0, 2.4, {0.8, 0.85, 0.85}, false));
-  s.world.add(std::make_unique<Solid>(room, 0.0));
-  s.world.add(std::make_unique<Solid>(std::vector{srf_simulator::box(kDeskDepth / 2, 0, kDeskDepth / 2, kDeskWidth / 2, 0, s.desk_top, {0.72, 0.55, 0.38})}, 0.0), msgs::Pose2D{kDeskX, 0, 0});
-  auto robot = make_robot(seed, urdf_, srdf_);
-  s.robot = robot.get();
-  s.world.add(std::move(robot), msgs::Pose2D{});
+  Setup s(random(0.06, 0.12), seed, urdf_, srdf_);
   static const std::array<const char*, 12> kinds{"캔", "찌그러진 캔", "우유곽", "찌그러진 우유곽", "상자 모서리", "봉 5 mm 세움", "봉 5 mm 떠 있음", "봉 10 mm 떠 있음", "2 cm 토막 떠 있음", "봉 3 mm 떠 있음", "봉 5 mm 길이 5 cm 떠 있음", "1 cm 토막 떠 있음"};
   std::vector<std::pair<int, double>> put;  // 종류 · 어깨에서 거리
   for (int bin = 0; bin < 3; ++bin) {

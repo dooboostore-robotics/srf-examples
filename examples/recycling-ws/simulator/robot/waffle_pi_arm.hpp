@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <utility>
 
 #include "srf_simulator/robots/arm_robot.hpp"
 
@@ -17,9 +16,9 @@ namespace srf_recycling_ws::sim {
 //   잡음은 장치 시뮬이 넣는다 (몸은 진실값만 — 두 번 넣지 않게)
 class WafflePiArm final : public srf_simulator::robots::ArmRobot {
  public:
-  // noisy: 장치 시뮬에 잡음을 켰나 (noise_summary 에 적는다 — 몸 자체는 잡음 없이 물리로 돈다)
-  WafflePiArm(bool noisy, std::optional<std::uint32_t> seed, std::string urdf_path, const std::string& srdf_path)
-      : ArmRobot(turtlebot(srdf_path), std::move(urdf_path), false, seed), noisy_(noisy) {}
+  // 몸 · 자리 · 물리값은 월드 파일에서 (RecyclingFacilityWorld::robot_body · robot_config). noisy: 장치 시뮬에 잡음을 켰나 (noise_summary 에 적는다 — 몸 자체는 잡음 없이 물리로 돈다)
+  WafflePiArm(const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot, bool noisy, std::optional<std::uint32_t> seed)
+      : ArmRobot(body, robot, false, seed), noisy_(noisy) {}
 
   [[nodiscard]] std::string kind() const override { return "waffle_pi_arm"; }
   [[nodiscard]] std::string noise_summary() const { return noisy_ ? "wheel slip: physical (MuJoCo contacts)" : "off (--no-noise)"; }
@@ -28,13 +27,6 @@ class WafflePiArm final : public srf_simulator::robots::ArmRobot {
   static constexpr std::array<double, 5> kHome{0.5, -1.75, 1.35, 0.8, 0.0};
   static constexpr std::array<double, 5> kStow{0.0, -1.75, 1.3440, 0.9023, 0.0};
   static constexpr double kCameraPeriod = 1.0 / 30.0;  // 30Hz (실기 D435: color 640x360@30 · depth 640x360@30, 2026-12-10)
-
-  // srf-simulator 가 주는 turtlebot3_manipulation 의 값 (바퀴 · 모터 · 그리퍼) 에 이 로봇의 SRDF
-  static srf_simulator::RobotConfig turtlebot(const std::string& srdf_path) {
-    auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({}));
-    config.arm->srdf = srdf_path;
-    return config;
-  }
 
  private:
   bool noisy_ = false;

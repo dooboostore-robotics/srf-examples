@@ -28,6 +28,7 @@ set_source_files_properties(dataset.cpp PROPERTIES
   COMPILE_DEFINITIONS "main=dataset_main" INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/shaken")
 target_include_directories(data_make PRIVATE ${app}/simulator ${app}/engine)
 target_compile_definitions(data_make PRIVATE
+  RL_RECYCLING_APP_CONFIG="${app}/configs/app.yaml"
   RL_RECYCLING_URDF_PATH="${app}/engine/description/rl_recycling_description/urdf/turtlebot3_manipulation.urdf"
   DATA_MAKE_TEXTURES="${libs}/srf-simulator/data/textures")
 target_compile_options(data_make PRIVATE -Wall -Wextra -Wpedantic)

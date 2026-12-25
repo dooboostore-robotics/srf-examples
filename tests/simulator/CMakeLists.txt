@@ -7,7 +7,8 @@ add_library(simulator_scenario_assets STATIC ${_scenario_sources})
 target_include_directories(simulator_scenario_assets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(simulator_scenario_assets PUBLIC srf_simulator::assets)
 # 로봇 설명 (URDF) 폴더: 생성기가 쓰고, 창 앱 (robot_state_publisher) 과 시험이 읽는다
-target_compile_definitions(simulator_scenario_assets PUBLIC SRF_SCENARIO_URDF_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/urdf")
+target_compile_definitions(simulator_scenario_assets PUBLIC SRF_SCENARIO_URDF_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/urdf"
+  SRF_SCENARIO_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs")
 
 # 시뮬레이터 몸 (진실) 에서 URDF 를 한 번 뽑는 도구
 add_executable(generate_mobile_manipulator_urdf tools/generate_mobile_manipulator_urdf.cpp)

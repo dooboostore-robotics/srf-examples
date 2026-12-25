@@ -1,0 +1,2 @@
+# 터틀봇을 움직이는 법 (월드의 robots 에서 extends): 바퀴 · 모터 · IMU · 2D 라이다
+extends: package://srf_simulator/robots/turtlebot3_waffle_pi_robot.yaml

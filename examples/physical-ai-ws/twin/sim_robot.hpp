@@ -49,7 +49,7 @@ inline srf_twin::LiveOptions live_options(const TwinOptions& twin) {
     }
     return std::make_unique<SimRobot>(std::move(options));
   };
-  return {.connect = [robot = twin.robot, own = twin.config.app] { return make_leader_link(robot, nullptr, own, robot.public_key.empty() ? std::nullopt : std::optional<bool>(true)); }, .spawn = spawn, .start = twin.scene.follower_start, .arm_joints = kArmJoints, .wheel_joints = kWheelJoints, .gripper_joints = kGripperJoints,
+  return {.connect = [robot = twin.robot, own = twin.config.app] { return make_leader_link(robot, nullptr, own, robot.public_key.empty() ? std::nullopt : std::optional<bool>(true)); }, .spawn = spawn, .start = twin.scene.follower_start.value(), .arm_joints = kArmJoints, .wheel_joints = kWheelJoints, .gripper_joints = kGripperJoints,
           .fingertip = fingertip(), .lidar = kLidar, .reading_period = kReadingPeriod};
 }
 

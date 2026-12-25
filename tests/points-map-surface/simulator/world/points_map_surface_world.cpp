@@ -2,14 +2,13 @@
 
 #include <algorithm>
 
-#include "srf_simulator/config/world_config.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 
 namespace points_map_surface::sim {
 
-PointsMapSurfaceWorld::PointsMapSurfaceWorld(const WorldProfile& profile)
-    : World(srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + std::string(profile.name == "room" ? "brick-room" : profile.name) + ".yaml", srf_simulator::with_simulator_package({}))),
+PointsMapSurfaceWorld::PointsMapSurfaceWorld(const srf_simulator::WorldConfig& config, const WorldProfile& profile, const MakeRobot& make_robot)
+    : World(config, make_robot),
       profile_(profile), balloon_(dynamic_cast<srf_simulator::Solid*>(find("hot_air_balloon"))) {
   // 움직이지 않는 물체의 모양은 한 번만 만든다 (움직이는 것 · 로봇은 매 장면마다)
   std::vector<srf_simulator::RobotVisual> visuals;

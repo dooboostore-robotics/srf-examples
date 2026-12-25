@@ -125,22 +125,25 @@ int main(int argc, char** argv) {
 
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
-    std::cout << "usage: srf_default_ws_simulator [--port 9000] [--duration SEC] [--pucks 0-10]\n"
-                 "                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]\n";
+    std::cout << "usage: srf_default_ws_simulator [--port 9000] [--duration SEC] [--world FILE.yaml] [--pucks 0-10]\n"
+                 "                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]\n"
+                 "  --world: 월드 파일 (물건 · 로봇과 그 자리). 기본 configs/worlds/maze.yaml. --pucks · --seed 를 주면 파일의 값 대신 쓴다\n";
     return 0;
   }
   int port = 9000;
   double duration = 0.0;
-  int pucks = 10;
+  std::optional<int> pucks;  // 월드 파일의 puck_1 … 중 앞에서 몇 개. 안 주면 파일대로
+  std::string world_file = std::string(SRF_DEFAULT_WS_CONFIGS_DIR) + "/worlds/maze.yaml";
   std::uint32_t seed = 42;
   bool noisy = true;
   bool slam = false;
-  std::string config;  // App 설정 (app.yaml) — network: 보안 · 열쇠 · 받는 App 의 목록
+  std::string config = std::string(SRF_DEFAULT_WS_CONFIGS_DIR) + "/app.yaml";  // App 설정 (app.yaml) — network: 보안 · 열쇠 · 받는 App 의 목록, packages: 월드 파일의 package://
   bool arm = true;  // srf_default_ws 로봇은 매니퓰레이터/MoveIt 포함이 기본
   try {
     port = args.get("--port", port);
     duration = args.get("--duration", duration);
-    pucks = args.get("--pucks", pucks);
+    if (args.value("--pucks")) pucks = args.get("--pucks", 0);
+    world_file = args.get("--world", world_file);
     seed = args.get("--seed", seed);
     noisy = !args.flag("--no-noise");
     slam = args.flag("--slam");
@@ -173,8 +176,20 @@ int main(int argc, char** argv) {
     context_options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";
   }
   std::unique_ptr<srf_engine::Context> context_holder;
+  std::unique_ptr<srf_simulator::World> world;
+  srf_default_ws::sim::WafflePiArm* robot_model = nullptr;  // 월드가 가진다
   try {
-    if (port > 0) (config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(config)).add_network(context_options.network);
+    const auto app_config = srf_engine::AppConfig::load(config);
+    if (port > 0) app_config.add_network(context_options.network);
+    auto world_config = srf_simulator::WorldConfig::load(world_file, srf_simulator::with_simulator_package(app_config.packages()));
+    if (world_config.robots.size() != 1) throw std::runtime_error(world_file + ": robots 에 로봇이 하나 있어야 한다");
+    if (args.value("--seed")) world_config.seed = srf_simulator::Seed{seed};
+    if (pucks) std::erase_if(world_config.objects, [&](const auto& object) { return object.name.starts_with("puck_") && std::atoi(object.name.c_str() + 5) > *pucks; });
+    world = std::make_unique<srf_simulator::World>(world_config, [&](const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig&) {
+      auto robot = std::make_unique<srf_default_ws::sim::WafflePiArm>(body, noisy, seed);
+      robot_model = robot.get();
+      return robot;
+    });
     context_holder = std::make_unique<srf_engine::Context>(context_options);
   } catch (const std::exception& error) {
     std::cerr << "[srf_default_ws_sim] 시작 실패: " << error.what() << "\n";
@@ -183,13 +198,6 @@ int main(int argc, char** argv) {
   srf_engine::Context& context = *context_holder;
   srf_engine::Node ui_node(context, "sim_ui");
 
-  auto maze = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/maze.yaml", srf_simulator::with_simulator_package({}));
-  maze.seed = srf_simulator::Seed{seed};
-  std::erase_if(maze.objects, [&](const auto& object) { return object.name.starts_with("puck_") && std::stoi(object.name.substr(5)) > pucks; });
-  auto world = std::make_unique<srf_simulator::World>(maze);
-  auto robot_holder = std::make_unique<srf_default_ws::sim::WafflePiArm>(noisy, seed, SRF_DEFAULT_WS_URDF_PATH);
-  auto* robot_model = static_cast<srf_default_ws::sim::WafflePiArm*>(
-      world->add(std::move(robot_holder)));
   // MoveIt이 기본 제어자다. 패널에서 슬라이더를 움직이면 수동으로 전환된다.
   robot_model->set_manual_arm(!arm);
 
@@ -313,7 +321,7 @@ int main(int argc, char** argv) {
   std::printf("[srf_default_ws_sim] noise: body[%s] opencr[%s] lds[%s] camera[%s]\n",
               robot_model->noise_summary().c_str(), opencr.noise_summary().c_str(),
               lds.noise_summary().c_str(), camera.noise_summary().c_str());
-  std::printf("[srf_default_ws_sim] world: pucks=%d seed=%u port=%d\n", pucks, seed, port);
+  std::printf("[srf_default_ws_sim] world: %s seed=%u port=%d\n", world_file.c_str(), seed, port);
   std::printf("[srf_default_ws_sim] 실행. Ctrl+C로 정지한다.\n");
   std::fflush(stdout);
 

@@ -14,11 +14,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <numbers>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -120,7 +122,6 @@ Phone make_phone(srf_engine::Node& ui, Options options, const srf_simulator::sen
   return {std::move(device), std::move(node)};
 }
 
-constexpr double kHoldHeight = 1.3;  // 손 높이 (바닥에서, m)
 constexpr double kVoxel = 0.1;       // 3D 지도 칸 (m) — 30 × 18 m 사무실이라 크게 (map_surface 메시지가 4 MiB 를 넘지 않게)
 }  // namespace
 
@@ -147,7 +148,8 @@ int main(int argc, char** argv) {
                 "  --allow-no-texture-points: 색 화각 (70°) 밖의 깊이 점 (90° 까지) 도 rgb 0 으로 구름에 넣는다 (realsense2_camera 의 pointcloud.allow_no_texture_points)\n"
                 "  --record FILE.mcap: SLAM 없이 (드라이버만) 재생에 필요한 토픽 (카메라 구름 · tf · tf_static · robot_description · sim/truth · 엔진 설정) 을 담는다 → rgbd_slam_replay\n"
                 "  --duration S: 시뮬레이션 S 초 뒤 끝낸다 (기록 파일을 닫고)\n"
-                "  --world office|coworking|maze|classroom: 월드와 그 월드의 걷는 길 (routes.hpp — 루프가 닫히고 제자리 360° · 뒤돌아보기가 든다). 기본 office\n"
+                "  --world office|coworking|maze|classroom|FILE.yaml: 월드 파일 (configs/worlds — 물건, 몸의 출발 자리와 높이) 과 그 월드의 걷는 길 (routes.hpp — 루프가 닫히고 제자리 360° · 뒤돌아보기가 든다). 기본 office\n"
+                "    다른 이름의 파일에는 길이 없다: 걷지 않는다 (--walk off)\n"
                 "    classroom: 실물 녹화 (2026-12-22) 를 흉내낸 어수선한 방 — 0.8 m/s 로 한 바퀴 (60 초쯤), 카메라 수평, 맨벽 앞을 지난다\n"
                 "  --tilt-deg D: 손 몸의 카메라가 아래로 기운 각. 기본은 월드가 정한다 (classroom 0, 나머지 10)\n"
                 "  --seed N: 월드 (물건마다의 모양 · 색. 자리는 그대로) 와 센서 잡음이 같이 쓴다. 기본 42\n");
@@ -178,16 +180,40 @@ int main(int argc, char** argv) {
   }
   for (double& angle : phone_rpy) angle *= std::numbers::pi / 180.0;
   const double speed = args.get("--speed", 1.0);  // 배속 (창의 도구줄로도 바꾼다)
-  const std::string walk_mode = args.get("--walk", std::string("loop"));
+  std::string walk_mode = args.get("--walk", std::string("loop"));
   const std::string record_path = args.get("--record", std::string());
   const double duration = args.get("--duration", 0.0);
   const std::string config_path = args.get("--config", std::string());
-  const std::string world_name = args.get("--world", std::string("office"));
+  std::string world_file = args.get("--world", std::string("office"));  // 이름이면 configs/worlds/<이름>.yaml
+  if (world_file.find_first_of("./") == std::string::npos) world_file = std::string(RGBD_SLAM_CONFIGS_DIR) + "/worlds/" + world_file + ".yaml";
+  const std::string world_name = std::filesystem::path(world_file).stem().string();
   walk::WorldRoute route;
-  if (!walk::world_route(world_name, body_name == "turtlebot" || body_name == "turtlebot2", route)) {
-    std::fprintf(stderr, "--world 는 office · coworking · maze · classroom 중 하나다 (받은 것: %s)\n", world_name.c_str());
+  if (!walk::world_route(world_name, turtlebot, route) && walk_mode != "off") {
+    std::fprintf(stderr, "[rgbd_slam_sim] %s 의 걷는 길이 없다 (simulator/routes.hpp): 걷지 않는다\n", world_name.c_str());
+    walk_mode = "off";
+  }
+  std::unique_ptr<srf_simulator::World> world_owner;
+  srf_simulator::RobotConfig body_config;
+  try {
+    const auto packages = srf_simulator::with_simulator_package(config_path.empty() ? std::map<std::string, std::string>() : AppConfig::load(config_path).packages());
+    auto world_config = srf_simulator::WorldConfig::load(world_file, packages);
+    if (args.value("--seed") || !world_config.seed) world_config.seed = srf_simulator::Seed{seed};
+    if (world_config.robots.size() != 1 || !world_config.robots[0].fly) throw std::runtime_error(world_file + ": robots 에는 떠다니는 몸 (fly) 하나만 둔다");
+    if (turtlebot) {
+      const std::string object = world_config.robots[0].object, name = world_config.robots[0].name;
+      world_config.robots[0] = srf_simulator::RobotConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/robots/turtlebot_robot.yaml", packages);
+      world_config.robots[0].object = object, world_config.robots[0].name = name;
+    }
+    body_config = world_config.robots[0];
+    world_owner = std::make_unique<srf_simulator::World>(world_config, [&](const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot) -> std::unique_ptr<srf_simulator::SimulatorRobot> {
+      if (turtlebot) return std::make_unique<srf_simulator::robots::FlyingRobot>(body, robot, noisy, 42U);
+      return make_handheld_body(body, robot, noisy, seed, args.get("--wave", 0));
+    });
+  } catch (const std::exception& error) {
+    std::fprintf(stderr, "[rgbd_slam_sim] %s\n", error.what());
     return 1;
   }
+  srf_simulator::World& world = *world_owner;
   if (args.value("--screenshot")) qputenv("SRF_SIM_VIEW", "cpu");  // 창을 그림으로 저장할 때는 CPU 렌더러 (GPU 프레임버퍼는 grab 이 못 읽는다)
 
   std::unique_ptr<QApplication> application;
@@ -227,11 +253,8 @@ int main(int argc, char** argv) {
   App app(nullptr, options);
   Context& context = app.context();
 
-  auto world_config = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + world_name + ".yaml", srf_simulator::with_simulator_package({}));
-  world_config.seed = srf_simulator::Seed{seed};
-  srf_simulator::World world(world_config);
-  // 지도 원점 = 출발 자리: 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비킨다
-  const RobotArgs robot_args{context, world, route.start, noisy, args, kHoldHeight, args.get("--tilt-deg", route.tilt_deg)};
+  // 지도 원점 = 출발 자리 (월드 파일의 pose): 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비킨다
+  const RobotArgs robot_args{context, dynamic_cast<srf_simulator::robots::FlyingRobot&>(*world.find(body_config.object)), noisy, args, body_config.fly->altitude, args.get("--tilt-deg", route.tilt_deg)};
   SimRobot bot = body_name == "turtlebot"    ? make_turtlebot(robot_args)
                  : body_name == "turtlebot2" ? make_turtlebot2(robot_args)
                  : body_name == "handheld2"  ? make_handheld2(robot_args)
@@ -427,7 +450,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   std::printf("[rgbd_slam_sim] 월드 %s (seed %u · 3D 지도 칸 %.0f cm) · 걷기 %s\n", world_name.c_str(), seed, kVoxel * 100, walking ? walk_mode.c_str() : "off");
-  std::printf("[rgbd_slam_sim] %s (손 높이 %.1f m) · peer 0.0.0.0:%d · 지도 폴더 %s\n", bot.camera_title.c_str(), kHoldHeight, port, maps.c_str());
+  std::printf("[rgbd_slam_sim] %s (손 높이 %.1f m) · peer 0.0.0.0:%d · 지도 폴더 %s\n", bot.camera_title.c_str(), bot.engine.hold_height, port, maps.c_str());
   if (odometry != "icp") std::printf("[rgbd_slam_sim] odom: %s — 깊이 · 지도 없이 odom 과 특징점 지도 (map_surface) 만\n", odometry == "rgb" ? "색 영상만 (크기 모름)" : "색 영상 + 폰 IMU");
   else std::printf("[rgbd_slam_sim] cartographer: points 만 (높이 %.2f ~ %.2f m 가 2D 지도로) · 시각 오도메트리 %s · odom 은 고정 (움직임을 모른다)\n", bot.engine.points_min_height,
               bot.engine.points_max_height, bot.engine.visual ? "켬" : "끔");

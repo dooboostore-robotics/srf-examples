@@ -1,0 +1,9 @@
+# 마을 12 × 12 m (집 · 빌딩 · 열기구) 와 드론 (--world town)
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/town.yaml --package points_map_surface_description=engine/description/points_map_surface_description
+#   로봇의 종류: ../robots/ 의 turtlebot · turtlebot-manipulator · drone. 출발 자리는 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비켰다
+# 길이 m, 각도 rad
+extends: package://srf_simulator/worlds/town.yaml
+objects:
+  points_map_surface_sim: {extends: ../robots/drone.yaml, pose: {x: 0.02, y: 0.02}}
+robots:
+  points_map_surface_sim: {extends: ../robots/drone_robot.yaml, object: points_map_surface_sim, fly: {altitude: 1.0}}   # 지붕 위

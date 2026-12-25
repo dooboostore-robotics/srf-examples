@@ -97,6 +97,14 @@ $set --server 127.0.0.1:9001 leader_follower/enable_base true         # 팔로�
 
 실물 녹화를 넣으면 실물과 시뮬의 차이가 나온다. 물체는 정해진 자리에 놓이므로 물체에 닿는 구간의 숫자는 그만큼 덜 믿는다.
 
+### 월드 파일
+
+월드는 `configs/worlds/` 에 있다: 시뮬레이터는 `desk.yaml` (다른 파일은 `--world 파일.yaml`), 진짜 역할과 복제는 `room.yaml` · `desk-room.yaml` (이음매가 있는 `…-seams.yaml`). 모두 `configs/worlds/parts/` 의 조각 (바닥 · 벽 · 이음매 · 책상 · 로봇) 을 모은 것이다. 이 파일을 고쳐 저장하고 다시 켜면 그대로 나온다: 손으로, 또는 화면에서 끌어 옮기는 편집기로 (`srf-simulator` 를 지으면 나온다). 가짜 손 (`--hand`) 은 책상 자리를 알고 로봇을 스스로 그 앞에 놓는다: 책상을 옮기면 `simulator/operator.cpp` 도 맞춘다.
+
+```bash
+srf_simulator_editor configs/worlds/desk.yaml --package srf_recycling_ws_description=../recycling-ws/engine/description/srf_recycling_ws_description
+```
+
 ## 진짜 ↔ 복제
 
 진짜 로봇과 똑같이 움직이는 시뮬 (복제) 을 만든다. 아직 실물이 없어서, 물리값을 몰래 어긋나게 한 시뮬이 진짜 역할 (truth) 을 한다. 둘 사이에는 실물 로봇과 같은 토픽 · 녹화만 오간다. 맞추고 따라가는 엔진은 [srf-twin](https://github.com/dooboostore-robotics/srf-twin/blob/main/README_KO.md) 이고, 이 앱은 그것을 실행해 눈으로 확인한다.

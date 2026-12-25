@@ -27,6 +27,8 @@ tests/build/arm-planning/arm_planning_trial --urdf $d/urdf/turtlebot3_manipulati
   --from 3000 --scenes 4
 ```
 
+방 · 책상 · 로봇은 `configs/worlds/desk.yaml` 에 있다. 책상 위의 상자 · 캔과 책상 높이는 seed 마다 다르다 (`trial.cpp`). 채점이 책상의 자리와 크기를 알고 있어, 파일이 그것과 다르면 멈춘다.
+
 | 옵션 | 하는 일 |
 |---|---|
 | `--from` · `--scenes` · `--goals` | 첫 seed (1000) · 장면 수 (10) · 장면마다 목표 수 (4) |

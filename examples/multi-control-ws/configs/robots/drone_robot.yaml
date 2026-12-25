@@ -1,0 +1,2 @@
+# 드론을 움직이는 법. 뜨는 높이는 월드에서 fly: {altitude: 1.0} 으로 바꾼다
+extends: package://srf_simulator/robots/drone_robot.yaml

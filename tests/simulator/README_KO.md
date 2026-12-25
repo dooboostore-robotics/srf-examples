@@ -46,7 +46,7 @@ flowchart LR
 | `mobile_drive` | 6 | 0.5 m/s 로 가고 제자리에서 돈다 |
 
 ctest 는 셋을 더 본다: 생성한 URDF 의 카메라 자리가 몸과 같은지, 코워킹 사무실의 물건이 가만히 있는지, 물건을 가구 속으로 끌어도 튀지 않는지.
-새 시나리오는 `scenarios.hpp` 의 `all()` 에 하나 더하면 양쪽에 다 나온다.
+시나리오의 월드 (물건 · 로봇 · 출발 자리) 는 `configs/worlds/<시나리오>.yaml` 이다. 손으로 또는 `srf_simulator_editor 파일.yaml` 로 고치고, `--world 파일.yaml` 로 다른 것을 넣어 볼 수 있다. 새 시나리오 = 월드 파일 하나 + `scenarios.hpp` 의 `all()` 한 칸. 양쪽에 다 나온다.
 
 ## 이동 매니퓰레이터
 `robot/mobile_manipulator/` — 바퀴 몸통 + UR5e 하나 (`arm_`, D435) + UR3e 둘 (`left_` · `right_`, D405). 코드로 쌓은 몸이 진실이고, `artifacts/urdf/mobile_manipulator.urdf` 는 거기서 뽑은 것이다. 몸을 고치면 `./build.sh urdf` 뒤 `../build/simulator/generate_mobile_manipulator_urdf` 로 다시 뽑는다 — 안 하면 ctest 가 차이를 말한다.

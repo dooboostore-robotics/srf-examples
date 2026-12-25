@@ -1,7 +1,7 @@
 #pragma once
 
 // 시뮬레이터에 올리는 로봇 하나의 설정. 로봇마다 파일 하나 (turtlebot.cpp · turtlebot_manipulator.cpp · drone.cpp) 가 SimRobot 을 만들어 준다 —
-// main.cpp 는 --robots 로 고르기만 하고, 로봇마다 다른 것 (모델 · 하드웨어 시뮬 장치 · 센서 자리 · engine 설정 · 화면 탭) 은 전부 여기에 담긴다.
+// 몸은 월드 파일 (configs/worlds) 에서 오고, 로봇마다 다른 것 (하드웨어 시뮬 장치 · 센서 자리 · engine 설정 · 화면 탭) 은 전부 여기에 담긴다.
 #include <fstream>
 #include <functional>
 #include <map>
@@ -11,18 +11,15 @@
 #include <vector>
 
 #include "engine/engine.hpp"
-#include "srf_simulator/robots/robot_descriptions.hpp"
+#include "srf_simulator/config/robot_config.hpp"
 #include "lds03_srf/sim/simulated_lds.hpp"
 #include "opencr_srf/sim/simulated_opencr.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
-#include "srf_engine/util/args.hpp"
 #include "srf_simulator/robot.hpp"
 #include "srf_simulator/scene/sim_ui_plugin.hpp"
-#include "srf_simulator/world.hpp"
-#include "world/world_profile.hpp"
 
 struct SimRobot {
   srf_simulator::SimulatorRobot* robot = nullptr;            // 월드가 가진다
@@ -42,11 +39,8 @@ struct SimRobot {
 
 struct RobotArgs {
   srf_engine::Context& context;
-  srf_simulator::World& world;
-  srf_engine::msgs::Pose2D start;
-  bool noisy;
-  const srf_engine::Args& args;  // 로봇마다의 옵션 (--altitude …)
-  const multi_control::sim::WorldProfile& profile;  // 고른 월드 (드론 높이 …)
+  srf_simulator::SimulatorRobot& body;       // 월드 파일대로 월드가 만든 몸
+  const srf_simulator::RobotConfig& config;  // 그 robots: 절
 };
 
 SimRobot make_turtlebot(const RobotArgs& a);              // 2D 라이다 + 몸 앞 카메라

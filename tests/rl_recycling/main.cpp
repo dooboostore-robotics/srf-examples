@@ -90,6 +90,7 @@ int main(int argc, char** argv) try {
   if (args.help()) {
     std::cout << "usage: rl_recycling [--port 9700] [--seed N] [--items N] [--obstacles N] [--speed 1.0] [--duration SEC]\n"
                  "         [--params configs/rl_recycling.yaml] [--artifacts DIR] [--truth-period 0.5] [--relay]\n"
+                 "         [--world FILE.yaml]   (시설 · 로봇과 그 자리. 기본: configs/worlds/recycling-facility.yaml)\n"
                  "  켜고 끄기: rl_pick/set_parameters enable · rl_controller_server/set_parameters FollowPath.enable\n";
     return 0;
   }
@@ -102,6 +103,7 @@ int main(int argc, char** argv) try {
   scene.rolling_resistance = args.get("--rolling-resistance", scene.rolling_resistance);
   const double target_speed = args.get("--speed", 1.0), duration = args.get("--duration", 0.0), truth_period = args.get("--truth-period", 0.5);
   const bool relay = args.flag("--relay");
+  const std::string world_file = args.get("--world", std::string());  // 비면 configs/worlds/recycling-facility.yaml
   const auto params = srf_engine::yaml::load(args.get("--params", RL_RECYCLING_PARAMS));
   const std::string artifacts = args.get("--artifacts", RL_RECYCLING_ARTIFACTS_DIR);  // 엔진이 지도 · 일정을 여기에 쓴다 — 시험은 복사본으로
   for (const auto& list : {args.unknown(), args.positional()})
@@ -128,10 +130,15 @@ int main(int argc, char** argv) try {
   srf_engine::Context context(context_options);
   srf_engine::Node ui_node(context, "sim_ui");
 
-  auto world = std::make_unique<World>();
-  world->randomize(scene);
-  auto* robot = static_cast<rl_recycling::sim::WafflePiArm*>(world->add(
-      std::make_unique<rl_recycling::sim::WafflePiArm>(true, seed, RL_RECYCLING_URDF_PATH, RL_RECYCLING_SRDF_PATH), world->layout().robot_start));
+  std::unique_ptr<World> world;
+  rl_recycling::sim::WafflePiArm* robot = nullptr;  // 월드가 가진다
+  try {
+    world = std::make_unique<World>(world_file, RL_RECYCLING_APP_CONFIG);
+    world->randomize(scene);
+    robot = static_cast<rl_recycling::sim::WafflePiArm*>(world->add(std::make_unique<rl_recycling::sim::WafflePiArm>(world->robot_body(), world->robot_config(), true, seed)));
+  } catch (const std::exception& error) {
+    return std::cerr << "월드를 만들지 못했다: " << error.what() << "\n", 1;
+  }
   robot->set_manual_arm(false);
   srf_simulator::Simulator simulator(context, *world, *robot);
 

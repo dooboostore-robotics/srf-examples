@@ -1,0 +1,11 @@
+# 아크릴 벽 경기장 4.5 × 3.8 m 와 로봇 (--world arena)
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/arena.yaml --package multi_control_description=engine/description/multi_control_description
+#   로봇의 종류: ../robots/ 의 turtlebot · turtlebot-manipulator · drone. 출발 자리는 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비켰다
+# 길이 m, 각도 rad
+extends: package://srf_simulator/worlds/arena.yaml
+objects:
+  robot1: {extends: ../robots/turtlebot.yaml, pose: {x: 0.02, y: 0.02}}
+  robot2: {extends: ../robots/turtlebot.yaml, pose: {x: 0.82, y: 0.02}}
+robots:                                  # 이름 = App 이름. 적은 차례로 포트가 하나씩 (--port 부터)
+  robot1: {extends: ../robots/turtlebot_robot.yaml, object: robot1}
+  robot2: {extends: ../robots/turtlebot_robot.yaml, object: robot2}

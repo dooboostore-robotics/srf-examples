@@ -47,7 +47,7 @@ flowchart LR
 ## 옵션
 | 옵션 | 기본 | 뜻 |
 |---|---|---|
-| `--world room\|town\|arena` | room (드론만이면 town) | 벽돌 방 5 × 4 m · 마을 12 × 12 m · 아크릴 미로 4.8 × 4.4 m |
+| `--world room\|town\|arena\|파일.yaml` | room (드론만이면 town) | `configs/worlds` 의 월드 파일: 물건 · 로봇 · 출발 자리 (`srf_simulator_editor 파일.yaml --package points_map_surface_description=engine/description/points_map_surface_description` 로 고친다). 벽돌 방 5 × 4 m · 마을 12 × 12 m · 아크릴 미로 4.8 × 4.4 m |
 | `--altitude` | 0.3 (town 은 1.0) | 드론이 뜨는 높이 (m) |
 | `--points-topic` | 로봇마다 | cartographer 의 점구름 입력. `""` 면 라이다만 (견줄 때) |
 | `--points-min-height` · `--points-max-height` | 0.05 · 0.5 (town 의 드론 0.2 · 3.0) | 2D 지도의 장애물이 되는 높이 구간 (m) |

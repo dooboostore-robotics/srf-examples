@@ -1,0 +1,3 @@
+# --body turtlebot · turtlebot2: 월드 파일의 로봇 (손에 든 몸) 대신 이것을 쓴다. 자리는 월드 파일 그대로
+extends: package://srf_simulator/robots/drone_robot.yaml
+fly: {altitude: 0.30}   # 카메라 높이 (바닥에서, m)

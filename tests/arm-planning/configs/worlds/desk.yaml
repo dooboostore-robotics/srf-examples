@@ -1,0 +1,17 @@
+# 방 5 × 5 m, 낮은 책상과 그 앞의 로봇. 책상 위의 상자 · 캔은 trial.cpp 가 seed 마다 다르게 놓는다
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/desk.yaml
+# 길이 m, 각도 rad
+objects:
+  room:    # 센서만 본다 (안 부딪힌다)
+    body_type: static
+    parts:
+      ceiling: {shape: box, size: [5.0, 5.0, 0.1], color: [0.9, 0.9, 0.9], collides: false, pose: {z: 2.4}}
+      west: {shape: box, size: [0.1, 5.0, 2.4], color: [0.85, 0.85, 0.8], collides: false, pose: {x: -2.5}}
+      south: {shape: box, size: [5.0, 0.1, 2.4], color: [0.8, 0.85, 0.85], collides: false, pose: {y: -2.5}}
+      east: {shape: box, size: [0.1, 5.0, 2.4], color: [0.85, 0.85, 0.8], collides: false, pose: {x: 2.5}}
+      north: {shape: box, size: [5.0, 0.1, 2.4], color: [0.8, 0.85, 0.85], collides: false, pose: {y: 2.5}}
+  # 높이는 seed 마다 6 – 12 cm 로 바뀐다 (--floor 면 책상이 없다). 깊이 · 폭 · 자리는 trial.cpp 의 채점이 아는 값이다 (kDeskX …): 거기와 다르면 시작할 때 멈춘다
+  desk: {body_type: static, shape: box, size: [0.45, 0.9, 0.09], color: [0.72, 0.55, 0.38], pose: {x: 0.335}}
+  robot: {extends: package://srf_simulator/robots/turtlebot3_manipulation.yaml}   # --urdf 가 이 urdf 를 대신한다
+robots:
+  robot: {extends: package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml, object: robot}   # --srdf 가 arm.srdf 를 대신한다

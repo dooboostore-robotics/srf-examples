@@ -1,5 +1,5 @@
 #pragma once
-// 분리수거 시설 월드 (2.4 × 2.0 m 미로, MuJoCo 물리): srf-simulator 의 data/worlds/recycling-facility.yaml (카펫 · 테이프 · 아크릴 벽판 · 기둥 · 수거함 3개) + 골판지 상자 (장애물).
+// 분리수거 시설 월드 (2.4 × 2.0 m 미로, MuJoCo 물리): 월드 파일 configs/worlds/recycling-facility.yaml (srf-simulator 의 시설: 카펫 · 테이프 · 아크릴 벽판 · 기둥 · 수거함 3개. 그리고 로봇) + 골판지 상자 (장애물).
 //   미션 (물품 · 분류 · 채점 · 장면) 은 이 월드를 상속한 RecyclingWorld 가 채운다.
 //   진실 판정: 로봇 몸이 박스 · 벽에 닿은 횟수 (감점), 벽 · 설비의 점유 지도.
 #include <algorithm>
@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "srf_engine/msgs.hpp"
+#include "srf_simulator/config/world_config.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/world.hpp"
@@ -56,7 +57,7 @@ struct TagSpec {
   double size = 0.10;    // 흰 여백까지 한 변
 };
 
-// 시설 배치 (원점은 테이프 외곽 왼쪽 아래): 미션이 쓰는 숫자. 물건은 YAML 이 놓는다 — 수거함 자리가 YAML 과 다르면 월드를 만들 때 std::runtime_error. 바깥 벽 12장 + 안쪽 칸막이 2장 + 기둥 14개. 출발 구역에서 +X 로 출발하고, 동쪽 벽 앞에 수거함 3개.
+// 시설 배치 (원점은 테이프 외곽 왼쪽 아래): 미션이 쓰는 숫자. 물건은 월드 파일이 놓는다 — 출발 자리 · 수거함 · 태그 · 옮긴 벽은 월드를 만들 때 그 파일에서 고쳐 적는다. 처음 값: 바깥 벽 12장 + 안쪽 칸막이 2장 + 기둥 14개. 출발 구역에서 +X 로 출발하고, 동쪽 벽 앞에 수거함 3개.
 struct RecyclingFacilityLayout {
   double hall_x = 2.4;
   double hall_y = 2.0;
@@ -92,6 +93,8 @@ struct RecyclingFacilityLayout {
       {32, 2.2939, 1.50, 0.10, 3.14159265358979323846, 0.057},
   };
 
+  std::vector<Rect> others;  // 월드 파일에서 더하거나 옮긴 것의 발자국 (처음에는 없다)
+
   // 점 (x,y) 에서 벽판·기둥·바깥 경계까지 가장 가까운 거리 (m). 물체를 놓을 자리 검사에 쓴다.
   [[nodiscard]] double wall_clearance(double x, double y) const {
     double best = std::min({x, y, hall_x - x, hall_y - y});
@@ -100,13 +103,19 @@ struct RecyclingFacilityLayout {
       const double t = std::clamp(((x - w.x0) * dx + (y - w.y0) * dy) / (dx * dx + dy * dy), 0.0, 1.0);
       best = std::min(best, std::hypot(x - (w.x0 + t * dx), y - (w.y0 + t * dy)));
     }
+    for (const auto& r : others) best = std::min(best, std::hypot(std::max({r.min_x - x, x - r.max_x, 0.0}), std::max({r.min_y - y, y - r.max_y, 0.0})));
     return best;
   }
 };
 
 class RecyclingFacilityWorld : public srf_simulator::World, public srf_simulator::render::SceneSource {
  public:
-  RecyclingFacilityWorld();
+  // file: 월드 파일 (비면 configs/worlds/recycling-facility.yaml), app_config: package:// 를 푸는 app.yaml (비면 configs/app.yaml)
+  explicit RecyclingFacilityWorld(const std::string& file = {}, const std::string& app_config = {});
+
+  // 월드 파일의 로봇. 월드에는 부르는 쪽이 넣는다 (장면을 흩뿌린 뒤에: 씨마다의 배치와 물리 번호가 그대로이게)
+  [[nodiscard]] const srf_simulator::ObjectConfig& robot_body() const { return robot_body_; }
+  [[nodiscard]] const srf_simulator::RobotConfig& robot_config() const { return robot_; }
 
   [[nodiscard]] const RecyclingFacilityLayout& layout() const { return layout_; }
 
@@ -154,11 +163,14 @@ class RecyclingFacilityWorld : public srf_simulator::World, public srf_simulator
   [[nodiscard]] bool clear_of_robot(double x, double y, double r) const;
 
  private:
+  explicit RecyclingFacilityWorld(const srf_simulator::WorldConfig& config);
   void add_box(unsigned seed, double x, double y, double yaw);  // 월드에 박스 물체를 더한다
   void remove_box(std::size_t index);                                                   // 박스 물체와 그 물리 몸을 지운다
   void refresh_obstacle_view();                                                         // obstacle_view_ = 박스들의 지금 자리
 
   RecyclingFacilityLayout layout_;
+  srf_simulator::ObjectConfig robot_body_;
+  srf_simulator::RobotConfig robot_;
   std::vector<srf_simulator::render::Instance> static_instances_;
   std::vector<srf_simulator::Solid*> obstacles_;  // 월드의 박스 물체 (월드가 가진다)
   std::vector<Obstacle> obstacle_view_;

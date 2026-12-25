@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <stdexcept>
 
+#include "srf_engine/app_config.hpp"
 #include "srf_simulator/render/scene_renderer.hpp"
 #include "srf_simulator/robot.hpp"
 
@@ -13,22 +15,38 @@ namespace rl_recycling::sim {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 
-srf_simulator::WorldConfig facility() {
-  auto config = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/recycling-facility.yaml", srf_simulator::with_simulator_package({}));
-  // 파일은 세상의 흰 바닥이 안 비치게 카펫 · 수거함을 5 mm 올려 놓았다. 이 앱은 흰 바닥을 안 그린다: 실기 깊이와 맞춘 높이로 내린다 (테이프는 카펫 굴곡 위에 남는다)
-  for (auto& object : config.objects) object.pose.z = std::max(0.0, object.pose.z - 0.005);
+srf_simulator::WorldConfig facility(const std::string& file, const std::string& app_config) {
+  const std::string app = app_config.empty() ? RL_RECYCLING_APP_CONFIG : app_config;
+  return srf_simulator::WorldConfig::load(file.empty() ? (std::filesystem::path(RL_RECYCLING_APP_CONFIG).parent_path() / "worlds" / "recycling-facility.yaml").string() : file,
+                                          srf_simulator::with_simulator_package(srf_engine::AppConfig::load(app).packages()));
+}
+
+// 로봇을 뺀 물건들
+srf_simulator::WorldConfig things(srf_simulator::WorldConfig config) {
+  for (const auto& robot : config.robots) std::erase_if(config.objects, [&](const auto& object) { return object.name == robot.object; });
+  config.robots.clear();
   return config;
 }
 }  // namespace
 
-RecyclingFacilityWorld::RecyclingFacilityWorld() : World(facility()) {
+RecyclingFacilityWorld::RecyclingFacilityWorld(const std::string& file, const std::string& app_config) : RecyclingFacilityWorld(facility(file, app_config)) {}
+
+RecyclingFacilityWorld::RecyclingFacilityWorld(const srf_simulator::WorldConfig& config) : World(things(config)) {
+  if (config.robots.size() != 1) throw std::runtime_error(config.path + ": robots 에 로봇이 하나 있어야 한다");
+  robot_ = config.robots.front();
+  robot_body_ = *std::find_if(config.objects.begin(), config.objects.end(), [this](const auto& object) { return object.name == robot_.object; });
+  layout_.robot_start = {robot_body_.pose.x, robot_body_.pose.y, robot_body_.pose.yaw};
   std::vector<srf_simulator::RobotVisual> visuals;
   for (const auto& object : objects()) object->visuals(visuals);
   srf_simulator::render::add_visual_instances(visuals, -1, static_instances_);
-  for (const auto& bin : layout_.bins) {
+  for (std::size_t i = 0; i < layout_.bins.size(); ++i) {  // 수거함의 자리는 파일대로. 태그는 수거함에 붙어 있다
+    auto& bin = layout_.bins[i];
     const auto* object = find(bin.name);
-    if (object == nullptr || std::hypot(object->pose.x - bin.x, object->pose.y - bin.y) > 0.001) throw std::runtime_error("recycling-facility.yaml 의 수거함 " + bin.name + " 이 미션의 자리와 다르다");
+    if (object == nullptr || std::abs(object->pose.theta) > 0.001) throw std::runtime_error(config.path + ": 수거함 " + bin.name + (object == nullptr ? " 이 없다" : " 은 돌릴 수 없다 (yaw: 0)"));
+    layout_.tags[i].x += object->pose.x - bin.x, layout_.tags[i].y += object->pose.y - bin.y;
+    bin.x = object->pose.x, bin.y = object->pose.y;
   }
+  for (const auto& object : objects()) object->tick(0.0, 0.0);  // 물건은 첫 걸음에 물리에 붙는다: 벽 · 기둥 · 수거함의 발자국을 지금 읽으려고 시간을 안 흘리고 붙인다
   std::string error;
   if (!physics()->compile(error)) throw std::runtime_error("[recycling_world] MuJoCo 컴파일 실패: " + error);
   const mjModel* m = physics()->model();
@@ -40,6 +58,18 @@ RecyclingFacilityWorld::RecyclingFacilityWorld() : World(facility()) {
     const auto reach = [&](int axis) { return std::abs(r[3 * axis]) * half[0] + std::abs(r[3 * axis + 1]) * half[1] + std::abs(r[3 * axis + 2]) * half[2]; };
     if (at[2] + reach(2) > 0.05) fixed_.push_back({at[0] - reach(0), at[1] - reach(1), at[0] + reach(0), at[1] + reach(1)});
   }
+  // 파일에서 옮기거나 지운 벽은 빼고, 옮긴 벽과 더한 물건은 그 발자국을 피한다 (물품 · 상자를 흩뿌릴 때)
+  const auto middle = [](const WallSeg& w) { return std::pair{(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2}; };
+  const auto close = [](const Rect& r, double x, double y, double reach) { return std::hypot(r.center_x() - x, r.center_y() - y) < reach; };
+  for (const auto& r : fixed_) {
+    if (std::none_of(layout_.walls.begin(), layout_.walls.end(), [&](const auto& w) { return close(r, middle(w).first, middle(w).second, 0.01); }) &&
+        std::none_of(layout_.pillars.begin(), layout_.pillars.end(), [&](const auto& p) { return close(r, p.first, p.second, 0.05); }) &&
+        std::none_of(layout_.bins.begin(), layout_.bins.end(), [&](const auto& b) { return close(r, b.x, b.y, 0.2); }))
+      layout_.others.push_back(r);
+  }
+  std::erase_if(layout_.walls, [&](const auto& w) { return std::none_of(fixed_.begin(), fixed_.end(), [&](const auto& r) { return close(r, middle(w).first, middle(w).second, 0.01); }); });
+  for (const auto& object : objects())
+    if (!object->is_static) layout_.others.push_back({object->pose.x - object->radius, object->pose.y - object->radius, object->pose.x + object->radius, object->pose.y + object->radius});
 }
 
 void RecyclingFacilityWorld::place_obstacles(int count, std::mt19937& rng) {

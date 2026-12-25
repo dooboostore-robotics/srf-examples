@@ -48,6 +48,7 @@ add_library(rl_recycling_world STATIC
   simulator/world/items.cpp)
 target_include_directories(rl_recycling_world PUBLIC simulator)
 target_link_libraries(rl_recycling_world PUBLIC srf_engine::srf_engine srf_map::srf_map srf_simulator::srf_simulator srf_simulator::render srf_simulator::assets srf_simulator::robots Qt6::Gui)
+target_compile_definitions(rl_recycling_world PRIVATE RL_RECYCLING_APP_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/configs/app.yaml")  # 그 옆의 worlds/ = 월드 파일
 target_compile_options(rl_recycling_world PRIVATE -Wall -Wextra -Wpedantic)
 
 set(_description ${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rl_recycling_description)

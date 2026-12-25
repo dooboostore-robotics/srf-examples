@@ -27,6 +27,8 @@ tests/build/arm-planning/arm_planning_trial --urdf $d/urdf/turtlebot3_manipulati
   --from 3000 --scenes 4
 ```
 
+The room, the desk and the robot are in `configs/worlds/desk.yaml`. Boxes and cans on the desk, and the height of the desk, change with the seed (`trial.cpp`); the scoring knows the place and size of the desk, so the program stops if the file has another one.
+
 | Option | What it does |
 |---|---|
 | `--from` · `--scenes` · `--goals` | First seed (1000) · number of scenes (10) · goals per scene (4) |

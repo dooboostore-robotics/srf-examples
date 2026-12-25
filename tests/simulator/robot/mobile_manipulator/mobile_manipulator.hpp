@@ -12,6 +12,7 @@
 #include "srf_simulator/robots/robot_builder.hpp"
 #include "robot/mobile_manipulator/ur_arm.hpp"
 #include "srf_engine/msgs.hpp"
+#include "srf_simulator/config/object_config.hpp"
 #include "srf_simulator/physics.hpp"
 #include "srf_simulator/mounts/camera_mount.hpp"
 #include "srf_simulator/robot.hpp"
@@ -33,6 +34,7 @@ struct ImuReading {
 class MobileManipulator : public srf_simulator::SimulatorRobot {
  public:
   MobileManipulator();
+  explicit MobileManipulator(const srf_simulator::ObjectConfig& body) : MobileManipulator() { configure(body); }  // 월드 파일의 이름 · 자리로
 
   void tick(double time, double dt) override;
   [[nodiscard]] std::string kind() const override { return "mobile_manipulator"; }

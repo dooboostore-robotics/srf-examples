@@ -145,6 +145,7 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
   target_include_directories(srf_recycling_ws_sim_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/simulator)
   # 3D 렌더러 · 텍스처는 srf-simulator (srf_simulator::render — CPU 래스터 + GPU EGL/CGL). 텍스처 생성에 QImage/QPainter 를 쓴다
   target_link_libraries(srf_recycling_ws_sim_world PUBLIC srf_engine::srf_engine srf_map::srf_map srf_simulator::srf_simulator srf_simulator::render srf_simulator::assets srf_simulator::robots Qt6::Gui)  # robots: ArmRobot (WafflePiArm 의 부모) · ArmCollision, assets: 물품 · 벽 · 카펫 (srf-simulator 의 물건 · 월드 파일)
+  target_compile_definitions(srf_recycling_ws_sim_world PRIVATE SRF_RECYCLING_WS_APP_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/configs/app.yaml")  # 그 옆의 worlds/ = 월드 파일
   target_compile_options(srf_recycling_ws_sim_world PRIVATE -Wall -Wextra -Wpedantic)
   # SLAM 시험: 떠 있는 시뮬레이터에 붙어 텔레옵으로 돌며 자세 오차 · 지도를 적는다 (simulator/tools/slam_trial_report.py 가 센다)
   add_executable(srf_recycling_ws_slam_trial simulator/tools/slam_trial.cpp)

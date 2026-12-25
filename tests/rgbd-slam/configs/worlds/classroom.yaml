@@ -1,0 +1,8 @@
+# 어수선한 교실 11 × 17 m, 그리고 걷는 몸
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/classroom.yaml. 걷는 길은 simulator/routes.hpp 에 있다: 출발 자리나 벽을 옮기면 길도 맞춘다
+# 길이 m, 각도 rad
+extends: package://srf_simulator/worlds/classroom.yaml
+objects:
+  body: {extends: ../robots/body.yaml, pose: {x: 1.9, y: 11.0}}
+robots:
+  body: {extends: ../robots/handheld_robot.yaml, object: body}

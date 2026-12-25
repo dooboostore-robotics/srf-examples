@@ -1,0 +1,19 @@
+# 분리수거 시설과 로봇: srf-simulator 의 시설 (2.4 × 2.0 m, 아크릴 벽 미로 · 수거함 셋) 에 이 앱의 로봇
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/recycling-facility.yaml --package rl_recycling_description=engine/description/rl_recycling_description
+#   골판지 상자와 물품 (캔 · 페트 · 종이) 은 여기 없다: 시뮬레이터가 켤 때마다 --seed 로 흩뿌린다 (벽 · 수거함 · 여기서 더한 물건은 피한다)
+#   수거함의 이름 can · pet · paper 는 분류 이름이라 바꾸지 않는다. 옮길 수는 있지만 돌릴 수는 없다. 옮기면 로봇이 쓰는 지도도 새로 만든다
+# 길이 m, 각도 rad
+extends: package://srf_simulator/worlds/recycling-facility.yaml
+objects:
+  # 이 앱은 세상의 흰 바닥을 안 그린다: 카펫 · 수거함을 실기 깊이와 맞춘 높이로 5 mm 내린다 (테이프는 카펫 굴곡 위에 남는다)
+  carpet_floor: {pose: {z: 0}}
+  floor_tape: {pose: {z: 0.004}}
+  can: {pose: {z: 0}}
+  pet: {pose: {z: 0}}
+  paper: {pose: {z: 0}}
+  waffle_pi_arm: {urdf: package://rl_recycling_description/urdf/turtlebot3_manipulation.urdf, pose: {x: 0.55, y: 0.55, yaw: 0}}   # 출발 자리
+robots:
+  rl_recycling:
+    extends: package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml
+    object: waffle_pi_arm
+    arm: {srdf: package://rl_recycling_description/srdf/turtlebot3_manipulation.srdf}   # 자기 충돌에서 뺄 쌍

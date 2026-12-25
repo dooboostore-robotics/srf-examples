@@ -1,12 +1,10 @@
 // 드론: 30° 내려다보는 RealSense, lidar3d 면 3D 라이다 (lidar/points) 도. OpenCR · 2D 라이다는 없다 (engine 에 그 장치를 안 넣는다) —
 //   비행 컨트롤러는 드라이버 라이브러리가 없어 아래 DroneBridgeNode 가 그 자리를 한다.
 //   카메라만: cartographer 는 재구성 노드의 points 만.   3D 라이다: cartographer 는 라이다 클라우드를 points 입력으로 받는다 (카메라는 map_surface 의 색)
-//   --altitude M: 떠서 지키는 높이 (기본: 월드가 정한다 — room 0.3 · town 1.0)
+//   떠서 지키는 높이: 월드 파일의 fly.altitude (--altitude M 이면 그 값)
 #include "robots/robot.hpp"
-#include "world/world_profile.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_simulator/robots/flying_robot.hpp"
-#include "srf_simulator/robots/robot_descriptions.hpp"
 #include "srf_tf/tf_topics.hpp"
 
 namespace {
@@ -39,9 +37,7 @@ class DroneBridgeNode final : public Node {
 
 SimRobot make_drone(const RobotArgs& a, bool lidar3d) {
   SimRobot r;
-  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone_robot.yaml", srf_simulator::with_simulator_package({}));
-  config.fly->altitude = a.args.get("--altitude", a.profile.drone_altitude);
-  auto* drone = static_cast<srf_simulator::robots::FlyingRobot*>(a.world.add(std::make_unique<srf_simulator::robots::FlyingRobot>(config, srf_simulator::robots::robots_directory() + "/drone_description/urdf/drone.urdf", a.noisy, 42U), a.start));
+  auto* drone = &dynamic_cast<srf_simulator::robots::FlyingRobot&>(a.body);
   r.robot = drone;  // 카메라 장착 자리 (CameraMount) 는 드론이 구현한다 — 떠 있는 높이까지
   r.drivers.push_back(std::make_unique<DroneBridgeNode>(a.context, *drone));
   r.engine.robot_description = read_app_urdf("urdf/drone.urdf");

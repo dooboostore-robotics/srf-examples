@@ -13,11 +13,11 @@
 #include "srf_engine/context.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_engine/util/args.hpp"
+#include "srf_simulator/config/object_config.hpp"
+#include "srf_simulator/config/robot_config.hpp"
 #include "srf_simulator/robot.hpp"
 #include "srf_simulator/robots/flying_robot.hpp"
-#include "srf_simulator/robots/robot_descriptions.hpp"
 #include "srf_simulator/sim_plugin.hpp"
-#include "srf_simulator/world.hpp"
 
 struct SimRobot {
   srf_simulator::SimulatorRobot* robot = nullptr;  // 월드가 가진다
@@ -32,24 +32,17 @@ struct SimRobot {
 inline constexpr double kWavePeriod = 2.0;
 inline double wave_seconds(int waves) { return 3.0 * kWavePeriod * waves; }
 
-// 떠서 걷는 몸: srf-simulator 의 작은 쿼드콥터 (drone) 를 height (m) 높이에
-inline srf_simulator::RobotConfig body_at(double height) {
-  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone_robot.yaml", srf_simulator::with_simulator_package({}));
-  config.fly->altitude = height;
-  return config;
-}
-inline std::string body_urdf() { return srf_simulator::robots::robots_directory() + "/drone_description/urdf/drone.urdf"; }
-
 struct RobotArgs {
   srf_engine::Context& context;
-  srf_simulator::World& world;
-  srf_engine::msgs::Pose2D start;
+  srf_simulator::robots::FlyingRobot& body;  // 월드 파일 (configs/worlds) 대로 월드가 만든 몸
   bool noisy;
   const srf_engine::Args& args;
-  double hold_height;  // 월드가 정한 손 높이
+  double hold_height;  // 손 · 카메라 높이 = 그 로봇의 fly.altitude
   double tilt_deg;     // 손에 든 카메라가 아래로 기운 각 (handheld — SLAM 도 안다: 실기는 시작할 때 바닥을 보고 잰다)
 };
 
+// 손 몸: 손 흔들림 (noisy) 과 --wave 가 든 FlyingRobot. 월드가 로봇을 만들 때 쓴다
+std::unique_ptr<srf_simulator::robots::FlyingRobot> make_handheld_body(const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot, bool noisy, std::uint32_t seed, int waves);
 SimRobot make_handheld(const RobotArgs& a);
 SimRobot make_turtlebot(const RobotArgs& a);  // --body turtlebot: 바퀴 odom 이 있는 몸
 SimRobot make_turtlebot2(const RobotArgs& a);  // --body turtlebot2: 같은 몸 + 앞 · 뒤 RealSense 둘 (turtlebot2.urdf)

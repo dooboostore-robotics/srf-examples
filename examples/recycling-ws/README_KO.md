@@ -75,6 +75,12 @@ SRF 위에 만든 프로젝트 3 의 미션 작업 폴더다. 로봇이 **막힌
 ./run-simulator-vizweb.sh                              # 시뮬레이터 + 웹 Viz (:8080)
 ```
 
+시설 · 수거함 셋 · 로봇과 출발 자리는 `configs/worlds/recycling-facility.yaml` 에 있다 (다른 파일은 `--world 파일.yaml`). 골판지 상자와 물품은 여기 없다: `--seed` 로 흩뿌리고, 파일에 있는 것은 피한다. 이 파일을 고쳐 저장하고 다시 켜면 그대로 나온다: 손으로, 또는 화면에서 끌어 옮기는 편집기로 (`srf-simulator` 를 지으면 나온다). 수거함은 옮길 수 있지만 돌릴 수는 없다. 벽이나 수거함을 옮기면 로봇이 쓰는 지도를 새로 만든다.
+
+```bash
+srf_simulator_editor configs/worlds/recycling-facility.yaml --package srf_recycling_ws_description=engine/description/srf_recycling_ws_description
+```
+
 배치 (srf-simulator `srf_simulator/worlds/recycling_facility_world.hpp` 의 `RecyclingFacilityLayout`; 원점 = 바깥 테이프 선의 왼쪽 아래 모서리):
 
 | 것 | 자세히 |
@@ -108,7 +114,7 @@ SRF 위에 만든 프로젝트 3 의 미션 작업 폴더다. 로봇이 **막힌
 - 검출 흉내 (`run-object-detector.sh --sim`): 0.55 s 늦음 · 30 % 놓침 · 8 % 종류 바뀜 (`SRF_SIM_DETECT_LATENCY/DROP/FLIP`).
 - 감점: 팔 끝 · 그리퍼 · 카메라가 아닌 로봇 몸이 상자나 벽에 새로 닿을 때마다 센다.
 
-주요 옵션 (`simulator/main.cpp`): `--seed` `--scene` `--target` `--items` `--lying-ratio` `--obstacles` `--bin-capacity` `--camera WxH` `--no-noise`
+주요 옵션 (`simulator/main.cpp`): `--world` `--seed` `--scene` `--target` `--items` `--lying-ratio` `--obstacles` `--bin-capacity` `--camera WxH` `--no-noise`
 `--map NAME` `--no-map` `--slam` `--speed X` (0 = 멈춤) `--headless` `--screenshot PATH` `--duration SEC` `--port` (기본 9000).
 
 정답 · 시험 도구:

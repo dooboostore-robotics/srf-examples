@@ -1,44 +1,35 @@
 #include "world/physical_ai_world.hpp"
 
-#include "srf_simulator/config/world_config.hpp"
+#include <utility>
+
+#include "srf_engine/app_config.hpp"
 
 namespace physical_ai::sim {
 
-namespace {
 using srf_engine::msgs::Pose2D;
-using srf_simulator::Color;
-using srf_simulator::SolidShape;
-}  // namespace
 
-PhysicalAiWorld::PhysicalAiWorld(bool desk, bool room, bool seams) {
-  enable_physics();
-  auto floor = srf_simulator::ObjectConfig::load("package://srf_simulator/objects/floor.yaml", srf_simulator::with_simulator_package({}));
-  floor.parts.front().second.a = 3.0, floor.parts.front().second.b = 2.5;  // 6 × 5 m
-  add(std::make_unique<srf_simulator::Solid>(floor), Pose2D{0.0, 0.6, 0.0});
-  if (room) {
-    constexpr double x0 = -2.2, x1 = 2.0, y0 = -1.6, y1 = 1.9, half = 0.03;
-    add_wall({(x0 + x1) / 2, y0, (x1 - x0) / 2, half}), add_wall({(x0 + x1) / 2, y1, (x1 - x0) / 2, half});
-    add_wall({x0, (y0 + y1) / 2, half, (y1 - y0) / 2}), add_wall({x1, (y0 + y1) / 2, half, (y1 - y0) / 2});
-  }
-  if (seams)
-    for (int i = 0; i < 10; ++i)
-      add(std::make_unique<srf_simulator::Solid>(std::vector<srf_simulator::SolidPart>{srf_simulator::box(0, 0, 0.004, 1.5, 0.0, 0.0015, {0.35, 0.25, 0.18})}, 0.0), Pose2D{-2.0 + 0.4 * i, 0.1, 0.12});  // 살짝 비스듬해 두 바퀴가 따로 넘는다
-  if (!desk) return;
-  add(std::make_unique<srf_simulator::Solid>(std::vector<srf_simulator::SolidPart>{srf_simulator::box(0, 0, kDeskDepth / 2, kDeskWidth / 2, 0.0, kDeskTop, {0.86, 0.80, 0.70}).with({"wood", 0.6, 0.2})}, 0.0),
-      Pose2D{kDeskDepth / 2, 0.0, 0.0});  // 앞 모서리가 x = 0
-  const auto object = [this](SolidShape shape, double half, Color color) {
-    auto solid = std::make_unique<srf_simulator::Solid>(shape, half, half, kObjectHeight, 0.04, color);
-    solid->graspable = true;
-    objects_on_desk_.push_back(static_cast<srf_simulator::Solid*>(add(std::move(solid), Pose2D{1.5, 0.5 * static_cast<double>(objects_on_desk_.size()), 0.0})));  // 처음에는 바닥 구석 (place_objects 가 올린다)
-  };
-  object(SolidShape::Box, 0.015, {0.85, 0.15, 0.12});
-  object(SolidShape::Cylinder, 0.016, {0.10, 0.35, 0.85});
-  object(SolidShape::Box, 0.015, {0.95, 0.75, 0.10});
+srf_simulator::Packages packages() { return srf_simulator::with_simulator_package(srf_engine::AppConfig::load(std::string(PHYSICAL_AI_CONFIGS_DIR) + "/app.yaml").packages()); }
+
+std::unique_ptr<HandGuidedTurtleBot> turtlebot(const std::string& name, const Pose2D& start, std::uint32_t seed) {
+  const std::string file = std::string(PHYSICAL_AI_CONFIGS_DIR) + "/robots/turtlebot";
+  const auto known = packages();
+  auto body = srf_simulator::ObjectConfig::load(file + ".yaml", known);
+  auto robot = srf_simulator::RobotConfig::load(file + "_robot.yaml", known, body.urdf);
+  body.name = robot.name = robot.object = name;
+  body.pose.x = start.x, body.pose.y = start.y, body.pose.yaw = start.theta;
+  return std::make_unique<HandGuidedTurtleBot>(body, robot, false, seed);
+}
+
+PhysicalAiWorld::PhysicalAiWorld(const srf_simulator::WorldConfig& config, const srf_simulator::World::MakeRobot& make_robot) : World(config, make_robot), desk_(find("desk")) {
+  for (const char* name : {"target", "left", "right"})
+    if (auto* object = dynamic_cast<srf_simulator::Solid*>(find(name))) objects_on_desk_.push_back(object);
+  if (desk_ != nullptr && objects_on_desk_.size() != 3) throw std::runtime_error(config.path + ": 책상 (desk) 이 있으면 target · left · right 도 있어야 한다");
 }
 
 void PhysicalAiWorld::place_objects(const Pose2D& target) {
+  if (desk_ == nullptr) return;
   const double side[] = {0.0, 0.13, -0.13};
-  for (std::size_t i = 0; i < objects_on_desk_.size(); ++i) objects_on_desk_[i]->move_to({target.x + (i > 0 ? 0.03 : 0.0), target.y + side[i], target.theta}, kDeskTop);
+  for (std::size_t i = 0; i < objects_on_desk_.size(); ++i) objects_on_desk_[i]->move_to({target.x + (i > 0 ? 0.03 : 0.0), target.y + side[i], target.theta}, desk_->height);
 }
 
 void PhysicalAiWorld::add_render_instances(std::vector<srf_simulator::render::Instance>& out, bool) const {

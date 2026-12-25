@@ -14,7 +14,7 @@
 
 #include "realsense_srf/sim/depth_model.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
-#include "robot/hand_guided_turtlebot.hpp"
+#include "world/physical_ai_world.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/physics.hpp"
@@ -56,7 +56,7 @@ std::unique_ptr<std::FILE, int (*)(std::FILE*)> open(const std::string& path) {
 // 자리 (x y yaw) 마다 로봇을 놓고 가장 가까운 거리 (m) 를 한 줄에 하나씩
 void probe(srf_simulator::World& world, const std::string& file_in, const std::string& out) {
   const auto poses = read_rows<3>(file_in);
-  world.add(std::make_unique<sim::HandGuidedTurtleBot>(false, 1, PHYSICAL_AI_URDF, PHYSICAL_AI_SRDF), srf_engine::msgs::Pose2D{poses[0][0], poses[0][1], 0.0});
+  world.add(sim::turtlebot("robot", {poses[0][0], poses[0][1], 0.0}, 1));
   world.step(0.01);
   const auto file = open(out);
   for (const double nearest : srf_twin::clearances(world, "base_footprint", poses)) std::fprintf(file.get(), "%.4f\n", nearest);

@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include "srf_simulator/config/robot_config.hpp"
 #include "srf_simulator/config/world_config.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"
+#include "srf_simulator/robots/flying_robot.hpp"
 #include "srf_simulator/world.hpp"
 #include "test_framework.hpp"
 #include "walker.hpp"
@@ -23,11 +25,12 @@ double body_radius() {
   static const double radius = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone_robot.yaml", srf_simulator::with_simulator_package({})).body.radius;  // 전역으로 두면 라이브러리의 표보다 먼저 읽힐 수 있다
   return radius;
 }
-srf_simulator::WorldConfig library_world(const std::string& name, std::uint32_t seed) {
-  auto config = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + name + ".yaml", srf_simulator::with_simulator_package({}));
+srf_simulator::WorldConfig world_file(const std::string& name, std::uint32_t seed) {  // configs/worlds 의 것 (로봇의 몸도 물건 하나)
+  auto config = srf_simulator::WorldConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/worlds/" + name + ".yaml", srf_simulator::with_simulator_package({}));
   config.seed = srf_simulator::Seed{seed};
   return config;
 }
+std::unique_ptr<srf_simulator::SimulatorRobot> make_body(const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot) { return std::make_unique<srf_simulator::robots::FlyingRobot>(body, robot); }
 }  // namespace
 
 SRF_TEST(walker_follows_the_office_route_twice_at_walking_pace) {
@@ -81,6 +84,33 @@ SRF_TEST(hand_tremor_repeats_with_the_seed_and_grows_with_turning) {
   }
 }
 
+// 월드 파일마다: 길 (routes.hpp) 의 출발 자리가 파일의 몸과 같고, 그 몸이 벽 · 물건에 막히지 않고 한 바퀴를 돈다
+SRF_TEST(every_world_file_lets_its_body_walk_the_route) {
+  for (const std::string name : {"office", "coworking", "maze", "classroom"})
+    for (const bool wheeled : {false, true}) {
+      walk::WorldRoute route;
+      CHECK(walk::world_route(name, wheeled, route));
+      auto config = world_file(name, 42);
+      if (wheeled) config.robots.at(0).fly = srf_simulator::RobotConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/robots/turtlebot_robot.yaml", srf_simulator::with_simulator_package({})).fly;
+      srf_simulator::World world(config, make_body);
+      auto& body = dynamic_cast<srf_simulator::robots::FlyingRobot&>(*world.find(config.robots.at(0).object));
+      CHECK_NEAR(route.start.x, body.pose.x, 1e-9), CHECK_NEAR(route.start.y, body.pose.y, 1e-9), CHECK_NEAR(route.start.theta, body.pose.theta, 1e-9);
+      world.step(0.01);  // 물건이 물리에 붙는다
+      body.z = config.robots[0].fly->altitude;
+      walk::Walker walker(route.route, wheeled ? 0.22 : route.speed, false, 0.0, wheeled ? walk::Sway{0.0, 0.0, 0.0, 0.0, 0.0} : walk::Sway{}, route.reach);
+      double t = 0.0, shoved = 0.0;
+      for (; t < 3000.0 && !walker.done(); t += 0.01) {
+        const auto c = walker.step(body.pose.x, body.pose.y, body.pose.theta, t);
+        body.set_command(c);
+        const auto before = body.pose;
+        body.tick(t, 0.01);
+        shoved = std::max(shoved, std::hypot(body.pose.x - before.x, body.pose.y - before.y) - 0.012);  // 1.2 m/s 보다 빨리 움직였다 = 밀려났다
+      }
+      std::printf("       %s %s: %.0f 초, 밀려난 걸음 %.3f m\n", name.c_str(), wheeled ? "turtlebot" : "handheld", t, std::max(0.0, shoved));
+      CHECK(walker.done());
+    }
+}
+
 // 문짝 (이름이 /leaf 로 끝나는 물건) 과 걷는 몸 (drone, 반지름 0.16 m) 사이 여유: 손에 든 것 · 바퀴 로봇이 도는 한 바퀴의 모든 자리에서
 SRF_TEST(office_doors_leave_the_route_clear_for_every_seed) {
   std::vector<std::array<double, 2>> path;
@@ -98,7 +128,7 @@ SRF_TEST(office_doors_leave_the_route_clear_for_every_seed) {
   }
   double nearest = 1e9;
   int leaves = 0;
-  srf_simulator::World office(library_world("office", 0));  // seed 는 문의 겉모습만 고른다: 자리와 열린 각은 파일에 있다
+  srf_simulator::World office(world_file("office", 0), make_body);  // seed 는 문의 겉모습만 고른다: 자리와 열린 각은 파일에 있다
   office.step(0.01);  // 문짝의 물리 몸이 붙는다
   const mjModel* m = office.physics()->model();
   const mjData* d = office.physics()->data();
@@ -135,7 +165,7 @@ SRF_TEST(classroom_leaves_the_route_clear_and_its_objects_rest) {
   CHECK(walker.done());
   double nearest = 1e9, moved = 0.0;
   for (unsigned seed = 0; seed < 12; ++seed) {
-    srf_simulator::World room(library_world("classroom", seed));
+    srf_simulator::World room(world_file("classroom", seed), make_body);
     room.step(0.002);
     std::vector<std::array<double, 3>> placed;
     for (const auto& o : room.objects()) placed.push_back({o->pose.x, o->pose.y, o->z});

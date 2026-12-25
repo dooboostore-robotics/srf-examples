@@ -46,7 +46,7 @@ In the window: W/A/S/D drive, Q/Z speed, Ctrl+drag moves an object (+Shift lifts
 | `mobile_drive` | 6 | drives at 0.5 m/s and turns on the spot |
 
 ctest checks three more things: that the cameras of the generated URDF are where the body has them, that the objects of the coworking office stay still, and that dragging an object into furniture does not make it jump.
-A new scenario added to `all()` of `scenarios.hpp` appears on both sides.
+The world of a scenario (things, the robot, where it starts) is `configs/worlds/<scenario>.yaml`; edit it by hand or with `srf_simulator_editor FILE.yaml`, or try another one with `--world FILE.yaml`. A new scenario = one world file + one entry in `all()` of `scenarios.hpp`; it appears on both sides.
 
 ## Mobile manipulator
 `robot/mobile_manipulator/` — a wheeled body + one UR5e (`arm_`, D435) + two UR3e (`left_` · `right_`, D405). The body built in code is the truth, and `artifacts/urdf/mobile_manipulator.urdf` is generated from it. After changing the body, run `./build.sh urdf` and then `../build/simulator/generate_mobile_manipulator_urdf` to generate it again — otherwise ctest reports the difference.

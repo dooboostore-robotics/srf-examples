@@ -6,9 +6,7 @@
 SimRobot make_turtlebot_manipulator(const RobotArgs& a) {
   using Robot = srf_simulator::robots::ArmRobot;
   SimRobot r;
-  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({}));
-  config.arm->srdf = std::string(MULTI_CONTROL_DESCRIPTION_DIR) + "/multi_control_description/srdf/turtlebot3_manipulation.srdf";
-  auto* robot = static_cast<Robot*>(a.world.add(std::make_unique<Robot>(config, std::string(MULTI_CONTROL_DESCRIPTION_DIR) + "/multi_control_description/urdf/turtlebot3_manipulation.urdf", a.noisy, 42U), a.start));
+  auto* robot = &dynamic_cast<Robot&>(a.body);
   r.robot = robot;
   r.opencr = std::make_unique<opencr_srf::sim::SimulatedOpenCr>(opencr_srf::sim::SimulatedOpenCrOptions{false, 42U, {}});  // 팔 관절 상태도 OpenCR 로 (→ joint_states)
   lds03_srf::sim::SimulatedLdsOptions lds;
@@ -24,8 +22,8 @@ SimRobot make_turtlebot_manipulator(const RobotArgs& a) {
   r.engine.points_max_range = 3.0;
   r.engine.points_floor_slope = 0.03;
   r.picam_link = "pi_camera_optical_frame";
-  r.engine.wheel_radius = config.drive->wheel_radius;
-  r.engine.wheel_separation = config.drive->wheel_separation;
+  r.engine.wheel_radius = a.config.drive->wheel_radius;
+  r.engine.wheel_separation = a.config.drive->wheel_separation;
   r.joints = [robot] { return robot->joint_positions(); };  // 바퀴 + 팔
   r.ui = [robot](const std::string& name) -> std::unique_ptr<srf_simulator::ISimUiPlugin> { return std::make_unique<ArmPanelPlugin>(*robot, name); };
   return r;

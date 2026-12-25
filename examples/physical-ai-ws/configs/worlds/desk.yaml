@@ -1,0 +1,5 @@
+# 책상 앞의 두 로봇: 시뮬레이터 (./run-simulator.sh) 의 기본
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/desk.yaml --package srf_recycling_ws_description=../recycling-ws/engine/description/srf_recycling_ws_description
+#   여기에 objects: 를 적으면 이 월드만, parts/ 를 고치면 그것을 쓰는 월드가 다 바뀐다
+# 길이 m, 각도 rad
+extends: [parts/floor.yaml, parts/desk.yaml, parts/robots.yaml]

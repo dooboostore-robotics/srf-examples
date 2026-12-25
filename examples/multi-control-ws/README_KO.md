@@ -36,7 +36,7 @@ flowchart LR
 ## 켜기
 
 ```
-./run-simulators.sh        # 시뮬레이터 하나에 robot1 :9000 · robot2 :9001 (월드 하나, 창) — ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200 로 바꾼다, --headless 면 창 없이
+./run-simulators.sh        # 시뮬레이터 하나에 robot1 :9000 · robot2 :9001 (월드 하나, 창: `configs/worlds/room.yaml`) — 다른 로봇은 ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200 로 바꾼다, --headless 면 창 없이
 ./run-viz-web.sh           # http://localhost:8080/  (로봇 접속 :9100). 휴대폰에서도 보려면 BIND=0.0.0.0 ./run-viz-web.sh → 터미널에 나온 주소와 PIN 6 자리
 SERVERS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # 데스크톱 (Qt), 터미널은 ./run-viz-tui.sh: 로봇에 바로 붙는다
 ./stop-simulator.sh
@@ -53,7 +53,13 @@ SRF_VIZ_SERVER=127.0.0.1:9100 ./build/multi_control_simulator --robots "t1:turtl
 진실 화면 위쪽 메뉴에서 로봇을 고르면 따라가기 (F) · 라이다 점 (L) · 키보드 조종 (WASD, 드론은 U/O · I/K) 이 그 로봇으로 간다. 오른쪽 탭 = 로봇마다 카메라 (`D435 <이름>`) · 팔.
 종류: `turtlebot` · `turtlebot-camera` · `turtlebot-manipulator` · `drone` · `drone-lidar`. 로봇 하나는 예전처럼 `--robot 종류 --name 이름` 도 된다.
 
-`--world room|town|arena` (드론만이면 town, arena = 레슨 20 · 21 경기장) · `--port` · `--artifacts` (기본 `artifacts` — 로봇마다 그 아래 `<이름>/`, 지도는 `<이름>/maps`. viz 중앙 서버 (App 이름 `viz`) 는 `artifacts/viz`).
+**월드 파일**: `configs/worlds/room.yaml` · `arena.yaml` · `town.yaml` 에 월드의 물건과 로봇, 출발 자리가 있다. `--robots` 를 안 주면 파일의 로봇을 쓴다 (`room` 은 robot1 · robot2). 이 파일을 고쳐 저장하고 다시 켜면 그대로 나온다: 손으로, 또는 화면에서 끌어 옮기는 편집기로 (`srf-simulator` 를 지으면 나온다).
+
+```bash
+srf_simulator_editor configs/worlds/room.yaml --package multi_control_description=engine/description/multi_control_description
+```
+
+`--world room|town|arena|파일.yaml` (기본 room, `--robots` 가 드론만이면 town, arena = 레슨 20 · 21 경기장) · `--port` · `--artifacts` (기본 `artifacts` — 로봇마다 그 아래 `<이름>/`, 지도는 `<이름>/maps`. viz 중앙 서버 (App 이름 `viz`) 는 `artifacts/viz`).
 
 ### 폰 · 라즈베리파이 카메라 달기 (시뮬레이터)
 

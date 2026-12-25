@@ -18,12 +18,12 @@ int main(int argc, char** argv) {
   setenv("RL_RECYCLING_SOFT_ITEMS", "0", 1);
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QGuiApplication app(argc, argv);
-  const std::string out = argv[1], description = RL_RECYCLING_DESCRIPTION;
+  const std::string out = argv[1];
   SceneConfig scene;
   scene.items = 0, scene.obstacles = 0, scene.lying_ratio = 0.0;
   RecyclingWorld world;
   world.randomize(scene);
-  auto* robot = static_cast<WafflePiArm*>(world.add(std::make_unique<WafflePiArm>(false, 1, description + "/urdf/turtlebot3_manipulation.urdf", description + "/srdf/turtlebot3_manipulation.srdf"), world.layout().robot_start));
+  auto* robot = static_cast<WafflePiArm*>(world.add(std::make_unique<WafflePiArm>(world.robot_body(), world.robot_config(), false, 1)));
   robot->set_manual_arm(false);
   robot->set_arm_command({-0.0001, -0.7636, -0.0893, 1.3569, 0.0175});  // 주행 자세, 손 열림
   for (int i = 0; i < 400; ++i) world.step(0.01);

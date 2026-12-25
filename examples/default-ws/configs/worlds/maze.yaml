@@ -1,0 +1,10 @@
+# default-ws 의 월드: srf-simulator 의 미로 (4.5 × 6.4 m, 퍽 열 개) 에 이 앱의 로봇. 시뮬레이터가 켤 때 읽는다 (--world 로 다른 파일)
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/worlds/maze.yaml --package default_ws_description=engine/description/default_ws_description
+#   시뮬레이터의 로봇은 이 앱의 WafflePiArm (팔은 물리 없이 관절각만) 이라 여기서는 이름 · URDF · 자리만 쓴다. robots: 의 물리값은 에디터의 재생이 쓴다
+# 길이 m, 각도 rad
+extends: package://srf_simulator/worlds/maze.yaml
+seed: 42                                 # 물건마다의 모양 · 색 (--seed 를 주면 그 값)
+objects:
+  waffle_pi_arm: {urdf: package://default_ws_description/urdf/turtlebot3_manipulation.urdf, pose: {x: 0, y: 0, yaw: 0}}
+robots:
+  srf_default_ws: {extends: package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml, object: waffle_pi_arm}

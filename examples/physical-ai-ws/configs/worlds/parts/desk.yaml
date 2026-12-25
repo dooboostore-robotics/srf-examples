@@ -1,0 +1,9 @@
+# 낮은 책상과 집을 물체 셋
+#   책상 높이 0.16 m: 바닥에 선 터틀봇의 팔이 닿는 높이 (라이다 0.13 보다 높아 충돌 멈춤이 본다). 앞 모서리가 x = 0
+#   사람 손의 대본 (simulator/operator.cpp · trial.cpp) 은 이 높이와 자리를 안다: 책상을 옮기거나 높이를 바꾸면 거기도 맞춘다
+#   target (집을 것) · left · right 의 이름은 바꾸지 않는다. 자리는 처음에만 여기다: 0.5 초 뒤 시뮬레이션이 책상 위에 올린다 (target 의 자리는 시험마다 다르다)
+objects:
+  desk: {extends: package://srf_simulator/objects/box.yaml, size: [0.30, 0.60, 0.16], color: [0.86, 0.80, 0.70], texture: package://srf_simulator/textures/wood.jpg, texture_size: 0.6, gloss: 0.2, pose: {x: 0.15}}
+  target: {body_type: dynamic, shape: box, size: [0.03, 0.03, 0.07], color: [0.85, 0.15, 0.12], mass: 0.04, pose: {x: 1.5}}
+  left: {body_type: dynamic, shape: cylinder, radius: 0.016, height: 0.07, color: [0.10, 0.35, 0.85], mass: 0.04, pose: {x: 1.5, y: 0.5}}
+  right: {body_type: dynamic, shape: box, size: [0.03, 0.03, 0.07], color: [0.95, 0.75, 0.10], mass: 0.04, pose: {x: 1.5, y: 1.0}}

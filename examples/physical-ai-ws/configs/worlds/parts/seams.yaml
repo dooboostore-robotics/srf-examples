@@ -1,0 +1,12 @@
+# 바닥 이음매: 1.5 mm 턱이 0.4 m 마다 (물리값에 없는 효과). 살짝 비스듬해 두 바퀴가 따로 넘는다
+objects:
+  seam_1: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: -2.0, y: 0.1, yaw: 0.12}}
+  seam_2: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: -1.6, y: 0.1, yaw: 0.12}}
+  seam_3: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: -1.2, y: 0.1, yaw: 0.12}}
+  seam_4: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: -0.8, y: 0.1, yaw: 0.12}}
+  seam_5: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: -0.4, y: 0.1, yaw: 0.12}}
+  seam_6: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: 0.0, y: 0.1, yaw: 0.12}}
+  seam_7: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: 0.4, y: 0.1, yaw: 0.12}}
+  seam_8: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: 0.8, y: 0.1, yaw: 0.12}}
+  seam_9: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: 1.2, y: 0.1, yaw: 0.12}}
+  seam_10: {extends: package://srf_simulator/objects/box.yaml, size: [0.008, 3.0, 0.0015], color: [0.35, 0.25, 0.18], pose: {x: 1.6, y: 0.1, yaw: 0.12}}
