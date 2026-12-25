@@ -148,7 +148,7 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
     add(std::make_unique<srf_point_cloud_reconstruction::PointCloudReconstructionNode>(
       context, "point_cloud_reconstruction",
       Params{{"device", std::string("auto")}, {"cloud_topic", o.camera_points_topic}, {"slam_status_topic", std::string("slam_status")}, {"clear_range_m", 10.0},
-             {"occluded_clear_m", 1.5},
+             {"occluded_clear_m", 0.0},
              // shortcut: map_surface 는 지도 전체가 메시지 하나 (점마다 16 바이트) 라 4 MiB (약 26 만 점) 를 넘으면 연결이 끊긴다 — 넓은 곳은 칸을 크게 (제대로는 조각으로)
              {"voxel_size", o.surface_voxel_size}, {"truncation", std::max(0.04, 3.0 * o.surface_voxel_size)}}));
   if (o.slam && o.splats)

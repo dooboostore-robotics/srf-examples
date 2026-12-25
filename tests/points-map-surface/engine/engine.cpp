@@ -133,7 +133,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
   add(std::make_unique<srf_point_cloud_reconstruction::PointCloudReconstructionNode>(
       context, "point_cloud_reconstruction", Params{{"device", std::string("auto")}, {"cloud_topic", o.camera_points_topic},
                                                      {"slam_status_topic", std::string("slam_status")},
-                                                     {"clear_range_m", 10.0}, {"clear_cloud_topic", o.clear_cloud_topic}, {"occluded_clear_m", 1.5}, {"clear_miss_range_m", o.clear_miss_range}, {"clear_miss_min_deg", o.clear_miss_min_deg}, {"clear_miss_max_deg", o.clear_miss_max_deg}, {"clear_miss_ring_deg", o.clear_miss_ring_deg},  // 시뮬 카메라 depth 끝 (10 m) 까지 본 것으로 옮겨진 물체 (열기구) 의 자국을 지운다  // SLAM stop · 새 탐사에 3D 지도도 비운다
+                                                     {"clear_range_m", 10.0}, {"clear_cloud_topic", o.clear_cloud_topic}, {"occluded_clear_m", 0.0}, {"clear_miss_range_m", o.clear_miss_range}, {"clear_miss_min_deg", o.clear_miss_min_deg}, {"clear_miss_max_deg", o.clear_miss_max_deg}, {"clear_miss_ring_deg", o.clear_miss_ring_deg},  // 시뮬 카메라 depth 끝 (10 m) 까지 본 것으로 옮겨진 물체 (열기구) 의 자국을 지운다  // SLAM stop · 새 탐사에 3D 지도도 비운다
                                                      // shortcut: map_surface 는 지도 전체가 메시지 하나 (점마다 16 바이트) 라 4 MiB (srf-engine 의 kMaxFrame, 약 26 만 점) 를 넘으면
                                                      //   연결이 끊긴다 — 1 cm 칸으로는 방 (5 x 4 m) 도 넘는다. 방 2 cm · 마을 5 cm (월드가 정해 넘긴다); 제대로는 표면을 조각 (타일) 으로 내야 한다
                                                      {"voxel_size", o.surface_voxel_size},
@@ -145,7 +145,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
              {"points_min_height", o.points_min_height}, {"points_max_height", o.points_max_height},
              {"points_exclude_boxes", o.points_exclude_boxes}, {"points_self_filter_padding", o.points_self_filter_padding},
              {"points_min_range", o.points_min_range}, {"points_max_range", o.points_max_range}, {"points_floor_slope", o.points_floor_slope},
-             {"map_mesh_memory_mb", 200.0}, {"occluded_clear_m", 1.5}, {"map_surface_resolution", 0.05},  // 지도를 저장할 때 면까지 (surface.ply). 칸 5 cm: 1 분 반 걸은 지도가 PC 코어 하나로 10 s (2 cm 는 40 s) — Pi 는 그 몇 배다
+             {"map_mesh_memory_mb", 200.0}, {"occluded_clear_m", 0.0}, {"map_surface_resolution", 0.05},  // 지도를 저장할 때 면까지 (surface.ply). 칸 5 cm: 1 분 반 걸은 지도가 PC 코어 하나로 10 s (2 cm 는 40 s) — Pi 는 그 몇 배다
              // 카메라만 (라이다 없음): 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 — 예상 자리 (odom) 에서 멀수록 점수를 깎는다.
              //   sim_check --drift (turtlebot-camera, 8 m): 0 → 1.56 m · 10 → 0.09 m · 50 → 0.05 m · 200 → 0.045 m (2.4°) · 1000 → 0.07 m (5.6°, odom 그대로)
              {"matcher.translation_delta_cost_weight", camera_only ? 50.0 : 0.0}, {"matcher.rotation_delta_cost_weight", camera_only ? 50.0 : 0.0}}));

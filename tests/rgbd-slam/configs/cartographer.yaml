@@ -18,5 +18,5 @@ loop:
   min_travel: 6.0
 body_clear_radius: 0.3
 map_mesh_memory_mb: 500.0  # 지도를 저장할 때 면까지 (surface.ply 에 점 + 면, keyframe_clouds.bin 에 재료). 장마다의 3D 구름을 이만큼까지 갖고 있는다 (한 장 약 0.1 MB)
-occluded_clear_m: 1.5  # 그 면에서 다시 본 면 뒤 1.5 m 의 옛 면을 지운다: 물건이 움직인다
+occluded_clear_m: 0  # 가려져서 못 본 것은 지울 근거가 아니다: 1.5 면 이미 본 벽 · 바닥이 지워진다. 옮긴 물체 속에 남은 옛 면은 물체를 치우고 다시 보면 지워진다
 # refiner.plugins: 없음 (빈 목록은 못 쓴다 — 키를 빼면 refiner 없음)
