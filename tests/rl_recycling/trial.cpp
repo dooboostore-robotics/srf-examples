@@ -1,5 +1,6 @@
 // 집기 시험: 떠 있는 앱 (원래 recycling-ws 시뮬레이터 · rl_recycling) 에 붙어, seed 마다 같은 자리에 물건 하나를 놓고 다가가기 · 3D 접근 · 집기 스킬을 차례로 시킨다.
 //   rl_recycling_trial --server 127.0.0.1:9700 [--from 2000] [--count 30] [--out result.csv] [--pick on|off] [--nav on|off] [--descend-speed 0.08]
+//   --detector HOST:PORT: object-detector 에도 직접 붙는다. 앱이 중계하지 않을 때 (원본 recycling-ws) 마커 · lock on 이 이 길로 온다
 //   --watch FILE: 집는 동안 온 것 (손끝 · 관절 · object_detector/shapes · 진실값) 을 시각과 함께 JSON 줄로. --nudge-before S: --nudge 를 내려가기 전에 하고 S 초 본다. --nudge M: 내려가는 가운데 물건을 옆으로 M 옮긴다
 //   --watch-cloud: --watch 에 몸 둘레의 깊이 점도 (크다)
 //   --images DIR: --watch 와 함께, 내리는 동안의 손목 색 영상 (jpg)
@@ -366,6 +367,7 @@ int main(int argc, char** argv) {
   srf_engine::net::PeerNetworkOptions network;
   network.name = "pick_trial";
   network.servers = {args.get("--server", "127.0.0.1:9700")};
+  if (const std::string detector = args.get("--detector", ""); !detector.empty()) network.servers.emplace_back(detector);
   network.security = false;  // 붙는 앱 (개발 중) 이 끈 것과 같게
   Trial* node = nullptr;
   srf_engine::App app([&node](srf_engine::Context& context) {
