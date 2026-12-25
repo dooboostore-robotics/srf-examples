@@ -1,0 +1,13 @@
+# iphone-slam App 설정 — run.sh 가 --config 로 넘긴다. 노드 이름: 그 노드의 파라미터 파일 (이 파일 기준 상대 경로)
+configs:
+  sensor_stream: sensor_stream.yaml  # 폰에서 받는 것: 해상도 · 늦은 것 버리기
+  depth_to_point_cloud: depth_to_point_cloud.yaml  # 깊이 → 점 구름
+  phone_mount: phone_mount.yaml  # 폰을 든 자세
+  icp_odometry: icp_odometry.yaml
+  point_cloud_reconstruction: point_cloud_reconstruction.yaml
+  rgbd: rgbd.yaml  # RGB · 깊이를 RealSense 처럼 (스플랫이 쓴다). 렌즈 값은 여기에만 있다
+  gaussian_splatting: gaussian_splatting.yaml  # 사진 같은 지도: 지도를 저장하면 splats.ply 도 적는다
+  cartographer_node: cartographer_node.yaml
+  map_catalog: map_catalog.yaml
+network:
+  security: false  # 이 PC 안 (127.0.0.1) 에서만 연다

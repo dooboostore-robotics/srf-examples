@@ -1,0 +1,11 @@
+# 폰을 세로로 세워 화면이 앞을 보게 든 자세: base_link (x 앞 · y 왼쪽 · z 위) → 폰의 센서 (rad)
+camera:  # 전면 깊이 카메라 (x 영상 오른쪽 · y 아래 · z 앞). 옆으로 누워 달려 있다: 세로로 들면 영상의 왼쪽 (−x) 이 위다 (iPhone 11 Pro Max 의 영상과 구름으로 확인, 2026-12-25)
+  frame: depth_camera_link
+  roll: 0.0
+  pitch: 1.5708
+  yaw: 0.0
+imu:  # x 폰의 오른쪽 · y 폰의 위 · z 화면 밖으로
+  frame: imu_link
+  roll: 1.5708
+  pitch: 0.0
+  yaw: 1.5708

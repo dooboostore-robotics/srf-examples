@@ -1,0 +1,9 @@
+# point_cloud_reconstruction 파라미터 — 손에 든 폰 (방 크기)
+voxel_size: 0.03  # 3D 지도 한 칸 (m). 작을수록 곱고 느리다: 0.015 는 화면이 느려졌다 (점이 네 배쯤)
+truncation: 0.09
+max_range_m: 4.0
+enable_objects: false  # 물체 상자 · 바닥 칸은 여기서 아무도 안 쓴다: 둘 다 끄면 찾지도 않는다 (3 cm 칸에서 표면 한 번 약 1.7 s 가운데 0.25–0.35 s)
+enable_floor: false
+occluded_clear_m: 0  # 정지한 방을 손으로 훑는다: 다시 본 화각의 뒤를 지우면 진짜 면도 지워진다 (시뮬 교실 메시 F-score 2 cm 80 → 88).
+cloud_topic: pointcloud
+slam_status_topic: slam_status
