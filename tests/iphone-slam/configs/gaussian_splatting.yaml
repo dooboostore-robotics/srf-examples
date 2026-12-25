@@ -1,0 +1,7 @@
+# 걸으며 찍은 RGB 로 사진 같은 겉모습 (스플랫) 을 배운다. 지도를 저장할 때 그때까지 배운 것을 splats.ply 로 적는다. 앱에서 RGB 를 켜야 한다. 값은 tests/rgbd-slam 의 실기
+color_topic: phone_camera/color/image_raw
+depth_topic: phone_camera/depth/image_rect_raw
+slam_status_topic: slam_status
+steps: 20000       # 많아야 이만큼 (사진 한 장이 200 걸음을 연다)
+gpu_share: 0.3     # 걷는 동안 GPU 시간의 몫: SLAM 이 먼저
+fill_holes: full   # 못 본 구멍은 저장한 지도의 면으로 메운다 ("none" · "0.5" = 지름 m)

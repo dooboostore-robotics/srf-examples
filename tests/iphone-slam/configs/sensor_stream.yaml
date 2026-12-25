@@ -1,0 +1,10 @@
+# 폰에서 받는 것. 여기서 꺼도 케이블로 오는 양은 그대로다 — 안 쓰는 것은 폰의 앱에서 끈다 (라이트닝 = USB 2.0, 약 42 MB/s). 와이파이로도 깊이 30 Hz · IMU 50 Hz 가 0.01–0.05 s 안에 온다 (2026-12-25, Wi-Fi 6)
+connection: wifi  # wifi | usb. 앱의 Settings › Network 와 같게.  usb: 케이블, 포트 2345.  wifi: 앱에 이 PC 의 주소와 wifi_port 를 넣는다 (주소는 iPhone 패널에 나온다). 암호화되지 않으니 믿는 공유기에서만
+wifi_port: 5678
+enable_imu: true
+enable_depth: true        # SLAM 이 쓴다: 30 Hz × 0.46 MB = 14 MB/s. 점 구름은 depth_to_point_cloud 가 만든다
+enable_pointcloud: true   # 색 있는 지도가 필요할 때 앱에서 깊이 대신 켠다 (앱이 둘을 함께 보내지 않는다). 12 Hz × 3.4 MB = 41 MB/s: 와이파이에서는 되고, 케이블에서는 IMU 까지 끊긴다 (2026-12-25)
+enable_color: true        # 화면과 스플랫 (gaussian_splatting) 이 쓴다 (19 Hz × 0.45 MB = 9 MB/s)
+color_decimation: 4       # 1 · 2 · 4 · 8: 1920×1080 → 480×270. 2 로 하면 스플랫이 더 선명하고 더 무겁다
+max_delay: 0.5            # s, usb 만. 이보다 밀리면 폰에 다시 붙어 최신 것으로 건너뛴다 (0 = 끔): 폰은 못 보낸 것을 쌓아 두는데, 새로 붙으면 비운다 (0.02 s)
+depth_topic: depth_image

@@ -1,0 +1,3 @@
+map_server: map_server
+map_saver: map_saver
+list_period: 1.0  # s

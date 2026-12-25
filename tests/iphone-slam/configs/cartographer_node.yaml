@@ -1,0 +1,32 @@
+# cartographer_node 파라미터 — 폰의 점 구름. 값은 tests/rgbd-slam 실기 (cartographer_real.yaml) 에서 가져왔다: 장마다 매칭은 거의 끄고 (ICP odom 을 믿는다) loop 만 고친다
+sampler:
+  plugin: srf_cartographer::UniformSampler
+num_matching_points: 600
+submap:
+  plugin: srf_cartographer::ProbabilityGridSubmap
+matcher:
+  plugin: srf_cartographer::CorrelativeScanMatcher
+  tracking_device: cpu
+  relocalization_device: auto
+  translation_delta_cost_weight: 1000.0
+  rotation_delta_cost_weight: 1000.0
+linear_search_window: 0.1
+angular_search_window: 0.1047
+points_min_height: 0.15
+points_max_height: 2.0
+points_max_range: 4.0
+points_angle_increment: 0.0087
+transform_timeout: 0.2
+loop:
+  plugin: srf_cartographer::SubmapLoopCloser  # 색이 구름에 들어 있으면 VisualLoopCloser 로 (rgbd-slam 실기)
+  search_radius: 2.0
+  min_travel: 6.0
+body_clear_radius: 0.3
+visual_topic: ""
+occluded_clear_m: 0
+fill_holes_3d: full
+fill_holes_2d: surface
+map_mesh_memory_mb: 500.0
+mode: mapping
+scan_topic: ""  # 라이다가 없다
+points_topic: points

@@ -1,0 +1,5 @@
+# 깊이 영상 → 점 구름 (앱에서 Depth 를 켰을 때). 렌즈 값은 rgbd 노드가 낸다 (rgbd.yaml)
+decimation: 2  # 가로 · 세로 N 칸마다 하나: 약 21.5 만 → 5.4 만 점
+depth_topic: depth_image
+camera_info_topic: phone_camera/depth/camera_info
+output_topic: pointcloud
