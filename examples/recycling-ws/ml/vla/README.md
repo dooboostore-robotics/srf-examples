@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # ml/vla — SmolVLA pick training
 
 **Goal**: once the robot stands in front of an object, a policy (VLA) moves the arm and gripper to pick it using only the wrist image and arm state.

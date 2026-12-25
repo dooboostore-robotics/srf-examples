@@ -1,5 +1,6 @@
 // 실기 로봇 프로그램 (leader · follower 같은 바이너리): 장치 (OpenCR · LDS-03 · RealSense) 를 열고 시뮬과 같은 Engine 에 넣는다.
 //   physical_ai_robot --name follower --config artifacts/follower/configs/app.yaml
+#include <cstdlib>
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -23,7 +24,10 @@
 
 namespace {
 std::atomic<bool> g_stop{false};
-void request_stop(int) { g_stop.store(true); }
+std::atomic<bool> g_recording{false};
+void request_stop(int signal) {
+  if (g_stop.exchange(true) && signal == SIGINT && !g_recording) std::_Exit(130);  // 두 번째 Ctrl+C: 끝나기를 기다리지 않는다 (녹화는 끝까지 써야 한다)
+}
 
 int run(const srf_engine::Args& args) {
   using namespace physical_ai;
@@ -50,10 +54,11 @@ int run(const srf_engine::Args& args) {
   config.app.add_network(options.network);
   srf_engine::Context context(options);
   std::unique_ptr<srf_engine::Context> link;
-  if (config.leader) link = make_leader_link(*config.leader, options.time_source);
+  if (config.leader) link = make_leader_link(*config.leader, options.time_source, config.app);
 
   std::unique_ptr<srf::bag::Recorder> recorder;
   if (!record.empty()) {
+    g_recording = true;
     srf::bag::RecorderOptions bag;
     bag.path = record, bag.topics = recorded_topics();
     recorder = std::make_unique<srf::bag::Recorder>(bag);

@@ -46,6 +46,10 @@ class RobotStatusNode final : public srf_engine::Node {
   srf_engine::Timer poll_timer_;
   double last_arm_status_ = 0.0;
 
+  std::mutex hold_mutex_;
+  srf_engine::msgs::JointState hold_;  // arm/stop 때의 팔 자세
+  double hold_until_ = 0.0;            // 이때까지 poll 마다 낸다
+
   std::mutex melody_mutex_;
   std::vector<MelodyNote> melody_;
   std::size_t melody_index_ = 0;

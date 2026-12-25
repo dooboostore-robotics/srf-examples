@@ -1,3 +1,5 @@
+English · [한국어](architecture_KO.md)
+
 # Architecture — recycling-ws
 
 This document shows on one page **what lives where, which processes run it, and how data and models flow**.
@@ -7,13 +9,14 @@ Node and topic details: [engine.md](engine.md); mission flow: [mission.md](missi
 
 | Folder | Content |
 |---|---|
-| `engine/` | The robot program. `engine.cpp` assembles the nodes; `run.cpp` plugs in the real devices. `nodes/` = mission · detect · nav · vla · status, `description/` = URDF · SRDF · meshes. Device drivers (OpenCR · LDS-03 · RealSense, with their sensor / control nodes) come from the `../../libs/opencr-srf`, `../../libs/lds03-srf`, `../../libs/realsense-srf` submodules |
-| `simulator/` | `main.cpp` plugs simulator devices into the same `Engine`. `world/` maze · items · bins, `robot/` robot physics, `render/` · `view/` drawing, `hardwares/` fake sensors, `tools/` snapshot · dataset · VLA demos · test scripts |
+| `engine/` | The robot program. `engine.cpp` assembles the nodes; `run.cpp` plugs in the real devices. `nodes/` = mission · nav · vla · status · camera, `description/` = URDF · SRDF · meshes. Device drivers (OpenCR · LDS-03 · RealSense, with their sensor / control nodes) come from the `../../libs/opencr-srf`, `../../libs/lds03-srf`, `../../libs/realsense-srf` submodules |
+| `object-detector/` · `cartographer/` | Programs that run on the PC and connect to the robot: finding objects (3D reconstruction + detection server), and SLAM when the Pi should not do it |
+| `simulator/` | `main.cpp` plugs the drivers' simulated devices into the same `Engine`. `world/` maze · items · bins, `robot/` robot physics, `panels/` window panels, `assets/` source photos, `tools/` snapshot · dataset · VLA demos · test scripts |
 | `viz/web/` | Web viz gateway (C++) + browser plugins (`www/plugins/`) |
 | `tools/` | AI servers (`detector.py` detection, `vla_server.py` VLA, `cloude/` AI API gateway), cross-build (`cross/`) |
 | `ml/` | Training — `yolo-obb` · `yolo-seg` · `detector` (detection), `vla` (SmolVLA), `vlm` · `llm` (not currently used by the engine) |
-| `data-maker/` | Real-robot photo collection app (`maker/`), labeler (`labeler/`), simulator data engines (`engines/`) |
-| `artifacts/` | `maps/` maps + markers, `configs/` policies · poses · model selection · detection filters, `models/` · `ml/` models (outside git), `logs/` |
+| `data-maker/` | Real-robot photo collection app (`maker/`), the script that starts the labeler (`run-labeler.sh`; the labeler itself is `../../libs/data-studio`), simulator data engines (`engines/`) |
+| `artifacts/` | `srf_recycling_ws/` = `maps/` maps + markers, `configs/` policies · poses · model selection · detection filters; `models/` · `ml/` models (outside git), `logs/` |
 | `tests/` | Unit tests (`srf_recycling_ws_tests`) |
 
 ## 2. Processes
@@ -27,31 +30,31 @@ flowchart LR
   end
   subgraph PC["PC (pa200)"]
     SIM["srf_recycling_ws_simulator<br/>(engine + MuJoCo maze)"]
-    VIZ["Web viz gateway :8080"]
+    VIZ["Web viz gateway :8080<br/>peers :9100"]
+    ODP["object-detector"]
     DET["Detection server :8768"]
     VLA["VLA server :8766"]
-    CLD["AI API gateway :8769"]
   end
   BROWSER["Browser"] --> VIZ
   VIZ -- "srf peer :9000" --> REAL
   VIZ -. "or" .-> SIM
-  REAL -- "HTTP /detect" --> DET
+  ODP -- "srf peer :9100" --> VIZ
+  ODP -- "HTTP /detect" --> DET
   REAL -- "HTTP /act (when enabled)" --> VLA
-  REAL -- "HTTP /#lt;provider#gt;/vla (planner=claude)" --> CLD
-  SIM -- HTTP --> DET
+  SIM -. "HTTP /act" .-> VLA
 ```
 
-- **The real robot and the simulator use the same `Engine`** — there is one copy of the mission · detection · Nav2 · MoveIt code, so behavior fixed in the simulator carries over to the real robot unchanged. Only the devices (real / fake) and the clock (real / simulated) differ.
+- **The real robot and the simulator use the same `Engine`** — there is one copy of the mission · Nav2 · MoveIt code, so behavior fixed in the simulator carries over to the real robot unchanged. Only the devices (real / fake) and the clock (real / simulated) differ.
 - The robot doesn't run models — too slow on a Pi. Models live on PC servers and are called over HTTP. If a server is missing or slow, the robot falls back to scripted behavior.
 
 ## 3. Inside the engine (summary)
 
 ```mermaid
 flowchart TB
-  CAM["RealSense color/depth"] --> DETN["object_detector"]
-  DETN -- "item_* / box_* markers · seen · tracks" --> MM["mission_manager<br/>(decisions · sequencing · retries)"]
+  CAM["RealSense color/depth"] --> DETN["object_detector<br/>(PC program)"]
+  DETN -- "shape_* markers · seen · shapes" --> MM["mission_manager<br/>(decisions · sequencing · retries)"]
   MM -- "navigate_through_poses" --> NAV["Nav2 (bt_navigator…)"]
-  MM -- "plan_route()" --> CELL["nav_cell_planner"]
+  CELL["nav_cell_planner<br/>(for viz)"] --> NAV
   MM -- "vla_pick (optional)" --> VP["vla_pilot"]
   MM -- "cmd_vel_recycle (50)" --> TM["twist_mux"]
   NAV -- "cmd_vel_nav (10)" --> TM
@@ -71,8 +74,8 @@ flowchart TB
 flowchart LR
   SIMD["simulator/tools/dataset.cpp<br/>(automatic ground truth)"] --> LJ["labels.jsonl"]
   MAKER["data-maker (real-robot photos)"] --> LAB["labeler (draft + touch-up)"] --> LJ
-  LJ --> YOLO["ml/yolo-obb convert → train"] --> MDL["artifacts/models/detector/#lt;name#gt;"] --> DS["Detection server :8768"]
-  DEMO["simulator/tools/vla_demos.cpp<br/>(ground-truth teacher, --pick-only)"] --> LR["ml/vla/to_lerobot.py"] --> TR["lerobot-train (smolvla_base)"] --> RUN["artifacts/ml/vla/runs/#lt;run#gt;/checkpoints"] --> VS["VLA server :8766"]
+  LJ --> YOLO["ml/yolo-obb convert → train"] --> MDL["artifacts/models/detector/NAME"] --> DS["Detection server :8768"]
+  DEMO["simulator/tools/vla_demos.cpp<br/>(ground-truth teacher, --pick-only)"] --> LR["ml/vla/to_lerobot.py"] --> TR["lerobot-train (smolvla_base)"] --> RUN["artifacts/ml/vla/runs/RUN/checkpoints"] --> VS["VLA server :8766"]
 ```
 
 - `artifacts/srf_recycling_ws/configs/ml/model.json` decides which models are used. Details: [ml/README.md](../ml/README.md), [data-maker/README.md](../data-maker/README.md).

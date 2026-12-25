@@ -91,8 +91,8 @@ target_compile_options(physical_ai_map_world_score PRIVATE -Wall -Wextra -Wpedan
 add_executable(physical_ai_tests tests/test_leader_link.cpp tests/test_simulation.cpp tests/test_twin.cpp ${_libs}/srf-engine/tests/test_main.cpp)
 target_include_directories(physical_ai_tests PRIVATE twin ${_libs}/srf-engine/tests)
 target_link_libraries(physical_ai_tests PRIVATE physical_ai_sim srf_teleop::srf_teleop srf_tf::srf_tf)
-add_dependencies(physical_ai_tests physical_ai_truth physical_ai_twin_calibrate physical_ai_twin_score)  # test_twin 이 프로그램으로 부른다
-target_compile_definitions(physical_ai_tests PRIVATE TRUTH_PROGRAM="$<TARGET_FILE:physical_ai_truth>" CALIBRATE_PROGRAM="$<TARGET_FILE:physical_ai_twin_calibrate>" SCORE_PROGRAM="$<TARGET_FILE:physical_ai_twin_score>")
+add_dependencies(physical_ai_tests physical_ai_truth physical_ai_twin physical_ai_twin_calibrate physical_ai_twin_score)  # test_twin 이 프로그램으로 부른다
+target_compile_definitions(physical_ai_tests PRIVATE TRUTH_PROGRAM="$<TARGET_FILE:physical_ai_truth>" TWIN_PROGRAM="$<TARGET_FILE:physical_ai_twin>" CALIBRATE_PROGRAM="$<TARGET_FILE:physical_ai_twin_calibrate>" SCORE_PROGRAM="$<TARGET_FILE:physical_ai_twin_score>")
 target_compile_options(physical_ai_tests PRIVATE -Wall -Wextra -Wpedantic)
 
 # 시뮬레이터 (진실 화면 창, --headless 면 창 없이)

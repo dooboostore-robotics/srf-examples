@@ -35,6 +35,8 @@ class RobotStatePublisherNode;
 }
 namespace srf_manipulation {
 class MoveGroupNode;
+class MoveItExecutorNode;
+class MoveItPlannerNode;
 }
 namespace srf_map {
 class MapCatalogNode;
@@ -191,6 +193,8 @@ class Engine {
   std::unique_ptr<AiContextNode> ai_context_;
   std::unique_ptr<srf_control::ControllerManagerNode> controller_manager_;
   std::unique_ptr<srf_localization::EkfNode> ekf_;
+  std::unique_ptr<srf_manipulation::MoveItPlannerNode> moveit_planner_;
+  std::unique_ptr<srf_manipulation::MoveItExecutorNode> moveit_executor_;
   std::unique_ptr<srf_manipulation::MoveGroupNode> move_group_;
 
   std::unique_ptr<srf_cartographer::CartographerNode> cartographer_;

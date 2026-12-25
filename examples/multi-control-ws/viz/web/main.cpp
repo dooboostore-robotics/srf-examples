@@ -117,11 +117,11 @@ int main(int argc, char** argv) {
   //   플러그인은 대상 로봇의 데이터만 받고, 보내는 명령 (지도 불러오기 · Initialpose · 목표) 도 그 로봇에게만 간다 (app.js setFocusRobot).
   //   Teleop 도 다른 패널처럼 고른 로봇에게만 (로봇 여럿인데 안 고르면 아무것도 안 보낸다). 장치 패널 (OpenCR · LDS-03 · RealSense · Camera) 은 패널 위 "App" 에서 고른 로봇 것.
   srf_engine::net::PeerNetworkOptions network;
-  network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다
+  network.trust_known_apps = true;  // 보기만 하는 App: 이 viz 에 받는 App 의 목록이 있어도, 키로 확인한 로봇의 지도 · 스캔을 받는다
   network.name = "viz";  // App 이름 = 파일 폴더 이름 (artifacts/viz)
-  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.token);
-  network.token = options.peer_token;
-  if (options.peer_port != 0) {  // 로봇이 붙어 오는 자리 (--peer-token-file). 앱 이름은 로봇이 호스트명으로 밝힌다
+  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.server_key);
+  network.secret_key = options.secret_key;
+  if (options.peer_port != 0) {  // 로봇이 붙어 오는 자리 (누가 붙어도 되나: app.yaml 의 network.clients). 앱 이름은 로봇이 호스트명으로 밝힌다
     network.host = "0.0.0.0";
     network.port = options.peer_port;
     network.announce = false;
@@ -131,11 +131,9 @@ int main(int argc, char** argv) {
   app_options.name = network.name;
   app_options.network = std::move(network);
   app_options.artifacts_directory = artifacts;  // → <artifacts>/viz (없으면 만든다)
-  if (!options.config.empty()) {
-    const auto config = srf_engine::AppConfig::load(options.config);
-    app_options.packages = config.packages();     // --config: 로봇 URDF 메시 (/package/…)
-    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
-  }
+  const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
+  app_options.packages = config.packages();     // --config: 로봇 URDF 메시 (/package/…)
+  config.add_tool_network(app_options.network, options.peer_port != 0, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   opencr_srf::register_buzzer_codecs();
   srf_nav::register_codecs();  // 교통 관제가 로봇의 navigate_to_pose 를 부른다
   srf_map::register_codecs();  // 배차가 로봇의 map_catalog 를 부른다

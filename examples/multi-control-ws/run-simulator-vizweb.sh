@@ -21,7 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-"$build/multi_control_simulator" --port "$port" "$@" > /tmp/multi_control_simulator.log 2>&1 &
+"$build/multi_control_simulator" --security off --port "$port" "$@" > /tmp/multi_control_simulator.log 2>&1 &
 sim_pid=$!
 for _ in $(seq 1 150); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.2; done  # 로봇 포트가 열릴 때까지
 

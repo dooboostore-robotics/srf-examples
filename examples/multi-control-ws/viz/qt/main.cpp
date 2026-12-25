@@ -70,14 +70,12 @@ int main(int argc, char** argv) {
   auto network = srf_viz::qt::peer_network_options(options);
   network.name = "viz_qt";
   network.relay = false;  // 로봇끼리 토픽을 넘기지 않는다 (viz-web 과 같다 — 한 로봇의 cmd_vel 이 다른 로봇을 몰았다)
-  for (const auto& robot : robots) network.servers.emplace_back(robot.find(':') == std::string::npos ? robot + ":9000" : robot, options.token);
+  for (const auto& robot : robots) network.servers.emplace_back(robot.find(':') == std::string::npos ? robot + ":9000" : robot, robots.size() == 1 ? options.server_key : std::string());
   srf_engine::Context::Options app_options;
   app_options.network = std::move(network);
-  if (!options.config.empty()) {
-    const auto config = srf_engine::AppConfig::load(options.config);
-    app_options.packages = config.packages();     // --config: 로봇 URDF 메시
-    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
-  }
+  const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
+  app_options.packages = config.packages();     // --config: 로봇 URDF 메시
+  config.add_tool_network(app_options.network, options.peer_port != 0, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_engine::App app(nullptr, app_options);
   srf_viz::qt::Viz viz(app.context(), std::move(options), std::move(registry));
   if (!viz.initialize(error)) {

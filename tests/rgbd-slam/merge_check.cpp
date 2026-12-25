@@ -1,4 +1,4 @@
-// 카메라 둘을 합친 구름 (concatenate_data → concatenated/pointcloud) 이 서로 맞는지 잰다 — "각이 안 틀어지게" (시뮬레이터에 다른 프로세스로 붙는다, walk_check 처럼).
+// 카메라 둘을 합친 구름 (point_cloud_merge → merged/pointcloud) 이 서로 맞는지 잰다 — "각이 안 틀어지게" (시뮬레이터에 다른 프로세스로 붙는다, walk_check 처럼).
 //   합친 구름을 vp_* (센서 자리) 로 카메라마다 가른다. 벽 높이 띠 (바닥에서 0.4 ~ 2.0 m) 의 점을 바닥에 눌러 2D 로:
 //   --mode overlap  (handheld2, 서 있을 때) 두 카메라가 함께 보는 곳을 ICP (B → A) — 남는 이동 · 회전 = 두 카메라의 어긋남
 //   --mode flip     (turtlebot2, 앞 · 뒤라 겹치지 않는다) 서서 앞 카메라 구름을 odom 에 쌓고, 제자리에서 180° 돌아 뒤 카메라 구름을 쌓아 ICP (뒤 → 앞).
@@ -305,6 +305,7 @@ int main(int argc, char** argv) {
   net::PeerNetworkOptions network;
   network.name = "rgbd_slam_merge_check";
   network.servers = {robot};
+  network.security = false;  // 붙는 앱 (개발 중) 이 끈 것과 같게
   Checker* checker = nullptr;
   App app([&](Context& context) {
     std::vector<std::unique_ptr<Node>> nodes;
@@ -315,14 +316,14 @@ int main(int argc, char** argv) {
       inputs.push_back(list.substr(0, at));
       list = at == std::string::npos ? "" : list.substr(at + 1);
     }
-    auto node = std::make_unique<Checker>(context, args.get("--cloud", std::string("concatenated/pointcloud")), inputs);
+    auto node = std::make_unique<Checker>(context, args.get("--cloud", std::string("merged/pointcloud")), inputs);
     checker = node.get();
     nodes.push_back(std::move(node));
     return nodes;
   }, network);
   auto& c = *checker;
   if (!c.next(60.0)) {
-    std::printf("[FAIL] 합친 구름이 안 온다 (시뮬레이터 · concatenate_data)\n");
+    std::printf("[FAIL] 합친 구름이 안 온다 (시뮬레이터 · point_cloud_merge)\n");
     return 1;
   }
   // base_link 높이 (base_footprint → base_link) — 벽 띠는 바닥에서 0.4 ~ 2.0 m

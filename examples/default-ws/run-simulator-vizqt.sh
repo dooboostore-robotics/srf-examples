@@ -28,14 +28,14 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-"$SRF_DEFAULT_WS_BUILD_DIR/srf_default_ws_simulator" "$@" > /tmp/srf_default_ws_simulator.log 2>&1 &
+"$SRF_DEFAULT_WS_BUILD_DIR/srf_default_ws_simulator" --config "$here/configs/app.yaml" "$@" > /tmp/srf_default_ws_simulator.log 2>&1 &
 sim_pid=$!
 
 # PeerNetwork가 열릴 때까지 잠깐 기다린다.
 wait_tcp "$robot_port" 30 || true
 
 echo "[run-simulator-vizqt] simulator=127.0.0.1:$robot_port  (Qt Viz)"
-"$SRF_BUILD_DIR/viz/qt/srf_default_ws_viz_app" --server "127.0.0.1:$robot_port" \
+"$SRF_BUILD_DIR/viz/qt/srf_default_ws_viz_app" --config "$here/configs/app.yaml" --server "127.0.0.1:$robot_port" \
   --fixed-frame map > /tmp/srf_default_ws_simulator_vizqt.log 2>&1 &
 viz_pid=$!
 

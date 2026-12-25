@@ -181,18 +181,26 @@ int run(int argc, char** argv) {
   const std::string answers = args.get("--answers", ""), name = args.get("--motion", ""), record = args.get("--record", "");
   const bool typical = args.flag("--typical"), unmodeled = args.flag("--unmodeled"), live = args.flag("--live");
   const Live view{args.get("--place", ""), args.get("--screenshot", ""), args.get("--duration", 0.0), args.flag("--headless")};
-  const std::string scene_name = args.get("--scene", "approach"), config = args.get("--config", "");
+  const std::string scene_name = args.get("--scene", "approach"), config = args.get("--config", ""), bind = args.get("--bind", "127.0.0.1");
+  const bool camera = !args.flag("--no-camera");
   const int port = args.get("--port", 9310);
   if (args.help() || answers.empty() || (!live && (name.empty() || record.empty())) || !args.unknown().empty()) {
     std::fprintf(stderr, "usage: physical_ai_truth --seed N --answers DIR --motion arm|base|curve|pick|approach --record FILE.mcap [--unmodeled] [--typical]\n"
                          "  --unmodeled: 복제가 모르는 효과 (백래시 · 데워지는 모터 · 바닥 이음매) 를 더한다.  --typical: 어긋남 없이 보통 값\n"
-                         "       physical_ai_truth --seed N --answers DIR --live [--scene approach|curve] [--motion NAME] [--record FILE.mcap] [--port 9310] [--config app.yaml]\n"
-                         "         [--place left|right] [--no-camera] [--headless] [--duration SEC] [--screenshot PATH]    실시간. 창에서 몬다\n");
+                         "       physical_ai_truth --seed N --answers DIR --live [--scene approach|curve] [--motion NAME] [--record FILE.mcap] [--port 9310] [--bind ADDRESS] [--config app.yaml]\n"
+                         "         [--place left|right] [--no-camera] [--headless] [--duration SEC] [--screenshot PATH]    실시간. 창에서 몬다\n"
+                         "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 와 clients 가 없으면 누구나 붙는다\n");
     return args.help() ? 0 : 2;
   }
   std::filesystem::create_directories(answers);
   const RobotPhysics physics = typical ? RobotPhysics() : draw(seed);
-  physics.save(answers + "/physics.yaml", "숨긴 물리값 — 채점만 읽는다");
+  if (const std::string hidden = answers + "/physics.yaml"; !std::filesystem::exists(hidden)) {
+    physics.save(hidden, "숨긴 물리값 — 채점만 읽는다");
+  } else {
+    const auto kept = RobotPhysics::load(hidden);
+    for (std::size_t i = 0; i < sim::kPhysicsCount; ++i)  // 파일은 숫자를 줄여 적는다
+      if (std::abs(kept[i] - physics[i]) > 1e-9) throw std::runtime_error(hidden + " 는 다른 진짜 (씨 · 보통 값) 의 답이다: 덮어쓰면 그 폴더의 참 자세와 짝이 깨진다. --answers 를 다른 폴더로");
+  }
 
   auto options = twin::scene(live && name.empty() ? scene_name : name);
   options.seed = seed;
@@ -205,9 +213,10 @@ int run(int argc, char** argv) {
   std::optional<srf_twin::Commands> played;
   if (!name.empty()) played = name == "pick" || name == "approach" ? picked_by_hand(name, answers + "/hand_" + name + ".mcap") : sim::motion(name);
   if (live) {
-    options.network = true, options.wrist_camera = !args.flag("--no-camera");
+    options.network = true, options.wrist_camera = camera;
     options.port = port - 1;  // Simulation 은 팔로워를 +1 에 연다
     if (!config.empty()) options.follower = RobotConfig::load(config);
+    options.follower.open_to(bind);
     return run_live(argc, argv, options, played, view);
   }
   const auto& commands = *played;

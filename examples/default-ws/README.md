@@ -75,7 +75,7 @@ SLAM/Map, Navigation, MoveIt, RL 도킹이 기본으로 붙는다. 텔레옵/매
 
 기본 플러그인은 `project_panel,slam,navigation,moveit,rl_nav,opencr,lds03,realsense,camera`이며
 `SRF_DEFAULT_WS_VIZ_PLUGINS`로 바꿀 수 있다. 텔레옵 `teleop` 은 srf-teleop, `resources` 는 srf-system-agent, 주행·지도 패널 `slam`·`navigation` 은
-`../../libs/srf-nav` 의 `viz/qt`, 팔 패널 `manipulator` 는 `../../libs/srf-manipulation` 의 `viz/qt` 가 주고 (각 README "Viewer plugins"), 프로젝트 플러그인은 `project_panel`, `moveit`, `rl_nav`, `ai`, `camera`다.
+`../../libs/srf-nav` 의 `viz/qt`, 팔 패널 `moveit` · `manipulator` 는 `../../libs/srf-manipulation` 의 `viz/qt` 가 주고 (각 README "Viewer plugins"), 프로젝트 플러그인은 `project_panel`, `rl_nav`, `ai`, `camera`다.
 하드웨어 패널 `opencr`·`lds03`·`realsense` 는 드라이버 저장소의 `viz/qt` 가 준다
 (`../../libs/<드라이버>/README.md` 의 "Viewer plugins" — `viz/qt/CMakeLists.txt` 가 드라이버 `viz/` 를 더하고 `main.cpp` 가 `register_qt_plugin` 을 부른다).
 
@@ -140,8 +140,9 @@ cmake --build build -j 4
 
 ## 매니퓰레이터 (OpenMANIPULATOR-X 4축 + 그리퍼)
 
-- 실기 URDF: `engine/description/urdf/turtlebot3_real.urdf`
-- 시뮬레이터 URDF: `simulator/robot/urdf/turtlebot3_real.urdf` (의도된 복제본, 공식 visual STL + collision 근사)
+- 로봇 모델 (엔진 · 시뮬레이터 · 시험이 같은 것을 읽는다): `engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf`
+- 메시 (몸 · 바퀴 · 팔) 도 이 패키지에 있다 — srf-simulator 가 주는 로봇의 의도된 사본 (출처 · 바꾼 것은 그 폴더의 README.md).
+  viz 는 `configs/app.yaml` 의 `packages` 표로 푼다 (`run-viz*.sh` 가 `--config` 로 넘긴다)
 - 장착: 3층 판 맨 앞 중앙, `base_link` 기준 `x=+0.047985, y=-0.000230, z=+0.130175`
 - OpenCR: joint1~4 = ID 11~14, gripper = ID 15 (`../../libs/opencr-srf/firmware/turtlebot_opencr/arm_config.h`)
 - `joint_states`는 control `joint_state_broadcaster`가 바퀴+팔 관절을 모두 발행한다
@@ -200,8 +201,7 @@ default-ws/
 │   ├── main.cpp              # 프로젝트 Viz 엔드포인트 (파라미터 → Viz)
 │   ├── CMakeLists.txt
 │   └── plugins/
-│       ├── project_panel.cpp # 프로젝트 플러그인 예제 ("Project" 탭)
-│       └── moveit_plugin.cpp # MoveIt 도크 + MoveIt 탭
+│       └── project_panel.cpp # 프로젝트 플러그인 예제 ("Project" 탭)
 
 ../../libs/srf-viz/
 ├── apps/qt/main.cpp          # 공통/최소 Viz 앱 (파라미터 → Viz)
@@ -263,7 +263,7 @@ SRF_DEFAULT_WS_VIZ_PLUGINS=project_panel,my_plugin ./run-viz.sh
 
 ### 웹 Viz (default-ws/viz/web)
 
-`srf_viz::web` 코어를 링크하고 프로젝트 플러그인(`moveit`, `rl_nav`, `manipulator`, `camera`, `ai`)과
+`srf_viz::web` 코어를 링크하고 프로젝트 플러그인(`rl_nav`, `camera`, `ai`), 팔 패널(`moveit`, `manipulator` — srf-manipulation 의 `viz/web`)과
 하드웨어 드라이버 패널(`opencr`, `lds03`, `realsense` — 각 드라이버 저장소의 `viz/web`)을 추가한다.
 
 ```bash
@@ -279,16 +279,16 @@ SRF_DEFAULT_WS_VIZ_WEB_BIND=0.0.0.0 ./run-viz-web.sh   # 휴대폰 등 다른 �
   (`WebRpc`)가 맡는다. 둘 다 engine/core에는 없다.
 - `srf_default_ws_viz_web` = `srf_viz::web` 코어 + 프로젝트 레지스트리
 - 내보낼 토픽은 `VizWebOptions::forward_topics`로 정한다. 코어 기본 목록 +
-  프로젝트 main이 추가한 `moveit_*`/`rl_nav_*` 토픽이 브라우저로 간다.
-- 프로젝트 JS: `default-ws/viz/web/www/plugins/{moveit,rl_nav,manipulator,camera,ai}.js`
+  프로젝트 main이 추가한 `rl_nav_*` 토픽과 플러그인이 더한 토픽 (`moveit_*` …) 이 브라우저로 간다.
+- 프로젝트 JS: `default-ws/viz/web/www/plugins/{rl_nav,camera,ai}.js`
 - 드라이버 패널 JS 는 드라이버 저장소의 `viz/web/www/plugins/{opencr,lds03,realsense}.js` —
   드라이버의 `VizWebPlugin::configure()` 가 그 폴더를 게이트웨이 정적 폴더로 더한다
 - 정적 파일은 프로젝트 www (`VizWebOptions::overlay_root`) → 플러그인 폴더들 → 코어 www 순으로 찾는다
 - `/plugins.json`은 main이 등록한 레지스트리에서 동적으로 생성된다
 - 주행 텔레옵 패널: `libs/srf-teleop/viz/qt/teleop_plugin.cpp`.
   주행·지도: `srf-nav/viz/qt/slam_plugin.cpp`(SLAM/지도), `navigation_plugin.cpp`(2D Pose/Goal/Multi Goal).
-  팔: `srf-manipulation/viz/qt/manipulator_plugin.cpp`(수동 관절).
-- 프로젝트 플러그인: `default-ws/viz/qt/plugins/project_panel.cpp`, `moveit_plugin.cpp`, `rl_nav_plugin.cpp`.
+  팔: `srf-manipulation/viz/qt/`의 `moveit_plugin.cpp`(MoveIt 탭 · 도크), `manipulator_plugin.cpp`(수동 관절).
+- 프로젝트 플러그인: `default-ws/viz/qt/plugins/project_panel.cpp`, `rl_nav_plugin.cpp`.
 - 남은 코어 후보: Displays/Topics 패널의 플러그인화, YAML 프로필 로딩.
 
 ## RL navigation (rl_nav_controller)
@@ -441,9 +441,9 @@ MoveIt 뷰:
 
 ## MoveIt / control
 
-Viz의 **MoveIt** 도킹 패널/탭은 `default-ws/viz/qt/plugins/moveit_plugin.cpp` 플러그인이다.
+Viz의 **MoveIt** 도킹 패널/탭은 srf-manipulation 의 `viz/qt/moveit_plugin.cpp` 플러그인이다.
 코어 `srf_viz::qt`에는 MoveIt이 없고, 프로젝트 Viz 앱에서만 로드한다.
-계산은 Pi의 `srf_manipulation::MoveGroupNode` 노드가 하고, Viz는 `move_action` 액션/서비스
+계산은 Pi의 `move_group` · `moveit_planner` (계획) · `moveit_executor` (실행) 노드가 하고, Viz는 `move_action` 액션/서비스
 클라이언트로 명령하고 `moveit_*` 상태 토픽을 구독한다.
 내부는 ROS 2처럼 플러그인으로 나뉜다:
 
@@ -484,7 +484,7 @@ Viz의 **MoveIt** 도킹 패널/탭은 `default-ws/viz/qt/plugins/moveit_plugin.
 
 ### 보안 · 발견
 
-- `--token-file FILE`: 이 파일의 토큰을 아는 피어만 붙는다. PC 쪽에도 그 토큰 파일을 준다: `srf ... --token-file FILE`, `run-viz-web.sh`/`viz`의 `--token-file`. 안 주면(기본) 인증 없음. 만들기: `mkdir -p secrets && (umask 077; openssl rand -hex 32 > secrets/token)` (`secrets/` 는 git 에 넣지 않는다).
+- `--config APP_YAML`: `network.key_file` (이 로봇의 비밀키) 와 `network.clients` (붙어도 되는 App 의 이름과 공개키) 를 읽는다. `network.security: true` 를 적으면 거기 있는 App 만 붙고, 목록이 비면 아무도 못 붙는다. 안 적으면 꺼져 있어 같은 네트워크의 누구나 붙어 명령할 수 있다 (양쪽이 같아야 한다. 열쇠나 목록을 적고 `security` 를 안 적으면 App 이 뜨지 않는다). 열쇠는 기계마다 그 기계에서 만든다: `mkdir -p secrets && srf key new secrets/robot.key` → 나온 공개키 (`srf-key:…`) 를 상대의 설정에 적는다 (`secrets/` 는 git 에 넣지 않는다). PC 쪽은 `srf ... --key-file FILE --server-key KEY`, `run-viz-web.sh`/`viz` 도 같다. [자세히](../../libs/srf-engine/docs/peer-network.md#5-security)
 - 로봇은 UDP 9099로 위치를 알린다 (`--no-announce`로 끔). PC에서 `srf app list`로 찾고 `--robot auto`로 붙는다.
 
 ### 녹화 · 실시간 보기 (srf 명령)
@@ -534,7 +534,7 @@ LDS-03은 `../../libs/lds03-srf` 의 물리 장치 `Lds03Device`와
 scan을 발행하는 sensor 논리 레이어 `Lds03Sensor`로 나뉜다.
 OpenCR은 물리 `hardwares/opencr/opencr_serial.cpp`, 제어 `controls/opencr/opencr_control.cpp`,
 IMU `sensors/opencr/opencr_imu.cpp`로 나뉘고 SensorManager/ControlManager가 주기 실행한다.
-Viz 쪽은 `default-ws/viz/qt/plugins/moveit_plugin.cpp`가 도크 + MoveIt 탭을 만든다.
+Viz 쪽은 srf-manipulation 의 `viz/qt/moveit_plugin.cpp`가 도크 + MoveIt 탭을 만든다.
 
 ## 구성
 
@@ -547,12 +547,13 @@ default-ws/
 │   ├── nodes/rl_nav_controller.cpp/.hpp # NavControllerPlugin (RL + fallback)
 │   ├── ml/onnx_policy.cpp/.hpp  # ONNX Runtime (CUDA/CoreML → CPU)
 │   ├── ml/model_catalog.hpp     # artifacts/srf_default_ws/models/rl_nav_controller 스캔
-│   └── description/urdf/turtlebot3_real.urdf
+│   └── description/default_ws_description/urdf/turtlebot3_manipulation.urdf
 ├── simulator/                   # PC 전용 default-ws 시뮬레이터 (Pi 미빌드)
 │   ├── hardwares/opencr/        # SimulatorOpenCr 스텁
 │   ├── hardwares/lds03/         # SimulatorLds 스텁
-│   ├── robot/                   # WafflePiArm + URDF 파서/시뮬레이터용 URDF 복제본
+│   ├── robot/                   # WafflePiArm + URDF 파서
 │   └── panels/arm_panel.*       # Qt 수동 조작 패널
+├── configs/app.yaml             # viz 설정: package:// 를 푸는 표 (--config)
 ├── viz/
 │   ├── qt/                      # PC Qt Viz 앱 + 프로젝트 플러그인 (main.cpp, plugins/)
 │   └── web/                     # PC 웹 Viz 앱 + 프로젝트 JS 플러그인 (main.cpp, www/plugins/)

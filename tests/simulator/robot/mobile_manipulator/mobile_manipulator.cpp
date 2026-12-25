@@ -237,18 +237,19 @@ void MobileManipulator::tick(double time, double dt) {
   }
 }
 
-void MobileManipulator::WristCamera::set_camera_callback(std::function<void(double)> callback) {
+void MobileManipulator::WristCamera::set_camera_callback(const void* camera, std::function<void(double)> callback) {
   std::lock_guard<std::mutex> lock(mutex_);
-  callback_ = std::move(callback);
+  if (callback) callbacks_[camera] = std::move(callback);
+  else callbacks_.erase(camera);
 }
 
 void MobileManipulator::WristCamera::fire(double time) const {
-  std::function<void(double)> callback;
+  std::map<const void*, std::function<void(double)>> callbacks;
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    callback = callback_;
+    callbacks = callbacks_;
   }
-  if (callback) callback(time);
+  for (const auto& [camera, callback] : callbacks) callback(time);
 }
 
 std::map<std::string, double> MobileManipulator::WristCamera::joint_positions() const {

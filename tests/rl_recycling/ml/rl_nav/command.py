@@ -15,28 +15,30 @@ def rotate(points, yaw):
 
 
 class RlNavCommand(BaseCommand):
-
-    def __init__(self, cfg, path, spacing, half_width, device):
-        self.cfg = cfg
+    def __init__(self, cfg, load_ratio, path, spacing, half_width, box, device):
+        """half_width: 로봇 몸의 반폭. box: 상자의 반 크기 (2,)"""
+        self.cfg, self.load_ratio = cfg, load_ratio
         rows, ways, self.ways = [], [], []  # self.ways: 고치기 전의 길 (계획기가 준 점들)
         for line in Path(path).read_text().splitlines():
             v = [float(x) for x in line.split()]
-            rows.append(v[:17])
-            way = np.array(v[18:]).reshape(-1, 2)
-            way = np.concatenate([[v[1:3]], way[1:-1], [v[4:6]]])  # 칸 가운데 대신 진짜 시작 · 목표로 끝낸다
+            rows.append(v[:18])
+            way = np.array(v[19:]).reshape(-1, 2)
+            way = np.concatenate([[v[2:4]], way[1:-1], [v[5:7]]])  # 칸 가운데 대신 진짜 시작 · 목표로 끝낸다
             along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
             self.ways.append(way)
             marks = np.append(np.arange(0.0, along[-1] - spacing / 2, spacing), along[-1])
             ways.append(np.stack([np.interp(marks, along, way[:, k]) for k in (0, 1)], 1))
-        longest = max(map(len, ways))
+        stack = lambda ways: torch.tensor(np.stack([np.pad(w, ((0, max(map(len, ways)) - len(w)), (0, 0)), "edge") for w in ways]), dtype=torch.float, device=device)
         rows = torch.tensor(rows, device=device)
         self.count = len(rows)
-        self.seed, self.start, self.goal = rows[:, 0].long(), rows[:, 1:4], rows[:, 4:7]
-        self.boxes = rows[:, 8:17].reshape(-1, BOXES, 3)
+        self.seed, self.start, self.goal = rows[:, 0].long(), rows[:, 2:5], rows[:, 5:8]
+        self.holding = rows[:, 1] > 0  # 물건을 들고 가는 장면
+        self.boxes = rows[:, 9:18].reshape(-1, BOXES, 3)
         self.last = torch.tensor([len(w) - 1 for w in ways], device=device)
-        self.path = torch.tensor(np.stack([np.pad(w, ((0, longest - len(w)), (0, 0)), "edge") for w in ways]), dtype=torch.float, device=device)
+        self.path, self.way = stack(ways), stack(self.ways)
+        self.way_last = torch.tensor([len(w) - 1 for w in self.ways], device=device)
         # 상자가 길을 막은 장면: 길에서 상자까지가 로봇 반폭보다 가깝다 (길만 따라가면 닿는다)
-        gap = rotate(self.path[:, :, None] - self.boxes[:, None, :, :2], -self.boxes[:, None, :, 2]).abs() - torch.tensor([0.1025, 0.035], device=device)
+        gap = rotate(self.path[:, :, None] - self.boxes[:, None, :, :2], -self.boxes[:, None, :, 2]).abs() - box
         self.blocked = gap.clamp(min=0).norm(dim=3).amin((1, 2)) < half_width
 
     def weigh(self, clearance):
@@ -46,6 +48,7 @@ class RlNavCommand(BaseCommand):
         self.share = torch.tensor([c.blocked_scenes, c.tight_scenes, 1 - c.blocked_scenes - c.tight_scenes], device=clearance.device)
 
     def sample(self, k, generator):
-        """장면 번호 (k,): 갈래를 몫대로, 그 갈래의 장면들에서 고르게."""
+        """장면 번호 (k,): 갈래와 든 판을 몫대로, 거기 드는 장면들에서 고르게."""
         kind = torch.multinomial(self.share.expand(k, -1), 1, generator=generator)[:, 0]
-        return torch.multinomial(self.kinds[kind], 1, generator=generator)[:, 0]
+        holding = torch.rand(k, 1, generator=generator, device=generator.device) < self.load_ratio
+        return torch.multinomial(self.kinds[kind] * (self.holding == holding), 1, generator=generator)[:, 0]

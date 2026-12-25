@@ -11,14 +11,14 @@
 #include "robot/waffle_pi_arm.hpp"
 #include "world/recycling_world.hpp"
 
-using namespace srf_recycling_ws::sim;
+using namespace rl_recycling::sim;
 
 int main(int argc, char** argv) {
   if (argc != 2) return std::fprintf(stderr, "쓰는 법: export_world <낼 폴더>\n"), 2;
-  setenv("SRF_RECYCLING_WS_SOFT_ITEMS", "0", 1);
+  setenv("RL_RECYCLING_SOFT_ITEMS", "0", 1);
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QGuiApplication app(argc, argv);
-  const std::string out = argv[1], description = SRF_RECYCLING_WS_DESCRIPTION;
+  const std::string out = argv[1], description = RL_RECYCLING_DESCRIPTION;
   SceneConfig scene;
   scene.items = 0, scene.obstacles = 0, scene.lying_ratio = 0.0;
   RecyclingWorld world;

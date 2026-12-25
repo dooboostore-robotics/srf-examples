@@ -1,7 +1,10 @@
+English · [한국어](office-realism_KO.md)
+
 # Office realism checklist
 
 What a real open-plan office has, gathered from office design standards and archviz
-practice, and how `tests/simulator` covers it. Use it when adding or reviewing objects.
+practice, and how the office worlds of `libs/srf-simulator` (`OfficeWorld`, `CoworkingWorld`, the objects in
+`srf_simulator/objects/`) cover it. `tests/simulator` runs robots in them. Use it when adding or reviewing objects.
 
 ## Sources
 
@@ -25,12 +28,12 @@ practice, and how `tests/simulator` covers it. Use it when adding or reviewing o
 | Rows of desks, some curved clusters | | yes |
 | Ergonomic task chairs (5-star base, casters, curved back, armrests) | | yes |
 | Dual monitors, often on height-adjustable monitor arms | | to do: monitor arms |
-| Acoustic desk dividers (screens between facing desks) | | to do |
-| Cables hidden in desk trays/spines; floor box about every 4 workstations | some loose cables are realistic | partly: floor boxes and loose cables; to do: under-desk trays |
+| Acoustic desk dividers (screens between facing desks) | | partly: floor-standing partitions beside the desks (`OfficeWorld`); to do: screens on the desk |
+| Cables hidden in desk trays/spines; floor box about every 4 workstations | some loose cables are realistic | yes: floor boxes with loose cables (`CoworkingWorld`), trays under about half of the desks (seed) |
 | Wall junction boxes / outlets | | to do: wall outlets, switches |
 | Light acoustic ceiling tiles on a grid; suspended fixtures ≥ 18 in below ceiling | | yes |
 | Sprinklers, smoke detectors, exit signs, speakers, diffusers | | yes |
-| Baseboards / trim at every wall, column and door | missing trim makes a scene look fake | yes |
+| Baseboards / trim at every wall, column and door | missing trim makes a scene look fake | yes, except some columns (seed) |
 | Doors with frames and handles | | yes (hinged, physical) |
 | Plants, personal items, paper, mugs | purposeful, not random | yes |
 

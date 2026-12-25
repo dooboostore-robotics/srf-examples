@@ -13,7 +13,9 @@
 class ArmPanel final : public QWidget {
  public:
   explicit ArmPanel(srf_simulator::robots::robotis::TurtleBot3Manipulation& robot) {
-    using Arm = srf_simulator::robots::robotis::OpenManipulatorX;  // 슬라이더 범위 = 순정 관절 한계
+    using Joints = srf_simulator::robots::robotis::OpenManipulatorX::Joints;  // 슬라이더 범위 = 이 로봇 URDF 의 관절 한계
+    static constexpr double kPi = srf_engine::math::kPi;
+    static constexpr Joints kLower{-kPi, -kPi, -kPi, -1.79, -0.010}, kUpper{kPi, kPi, kPi, 2.04, 0.019};
     static const char* const names[5] = {"joint1 (돌리기)", "joint2 (어깨)", "joint3 (팔꿈치)", "joint4 (손목)", "그리퍼"};
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -23,10 +25,10 @@ class ArmPanel final : public QWidget {
       auto* slider = new QSlider(Qt::Horizontal);
       slider->setRange(0, 1000);
       slider->setFocusPolicy(Qt::NoFocus);
-      slider->setValue(static_cast<int>((target[i] - Arm::kLower[i]) / (Arm::kUpper[i] - Arm::kLower[i]) * 1000));
+      slider->setValue(static_cast<int>((target[i] - kLower[i]) / (kUpper[i] - kLower[i]) * 1000));
       const auto show = [=](int value) {
-        const double v = Arm::kLower[i] + (Arm::kUpper[i] - Arm::kLower[i]) * value / 1000.0;
-        label->setText(i < 4 ? QString("%1  %2°").arg(names[i]).arg(v * 180.0 / srf_engine::math::kPi, 0, 'f', 0) : QString("%1  %2 mm").arg(names[i]).arg(v * 1000.0, 0, 'f', 0));
+        const double v = kLower[i] + (kUpper[i] - kLower[i]) * value / 1000.0;
+        label->setText(i < 4 ? QString("%1  %2°").arg(names[i]).arg(v * 180.0 / kPi, 0, 'f', 0) : QString("%1  %2 mm").arg(names[i]).arg(v * 1000.0, 0, 'f', 0));
         return v;
       };
       show(slider->value());

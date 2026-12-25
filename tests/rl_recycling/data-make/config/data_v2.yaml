@@ -1,0 +1,24 @@
+# v2: data.yaml (v1) 에 미션의 시점 · 쥔 장면 · 가벼운 눌림을 더한 것. 경로는 이 파일 기준
+out: ../out/v2
+count: {test: 3000, val: 2000, train: 40000}  # test 먼저: 지금 모델을 바로 재 본다
+seed: {train: 23000, val: 33000, test: 34000}  # 조각마다 +1. v1 (21000 · 31000 · 32000 대) 과 겹치지 않는다
+chunk: 25           # 한 번에 그리는 장수: 그릴 때마다 PNG (0.4 MB) 를 JPEG 로 바꾸고 지운다. 생성기의 메모리는 장마다 는다 (25 장에 0.9 GB)
+jobs: 6             # 나란히 도는 생성기 (모두 5.5 GB 쯤)
+keep_free_gb: 20    # 디스크가 이보다 줄면 멈춘다 (만든 조각은 남고, 다시 부르면 이어 만든다)
+
+# 자리 · 시점 (1~10 개, 가까이 · 멀리 · 위에서), 빛 · 노출 · 색은 recycling-ws 의 생성기 (dataset.cpp) 가 흔든다. 아래는 여기서 더하는 것.
+scene:              # shake.cpp: 배경과 잡동사니
+  # 미션 기록 29 판 (8.3 시간, 1 초마다) 에서 잰 것: 주행 자세 (고개 60 도) 가 54 %, 물품까지 0.35~0.75 m 가 70 %, 쥐고 있는 때가 34 %
+  mission: 0.5      # 이만큼은 미션의 주행 자세로. 나머지는 v1 의 넓은 시점 그대로 (진짜 사진에서 헛것이 없던 까닭일 수 있어 반은 남긴다)
+  held: 0.35        # 미션 시점 중 물품을 쥔 장면
+  soft: true        # 보통 물품의 30 % 를 가볍게 누른다
+  cut_bins: 1       # 잘리거나 가린 수거함의 정답 상자를 보이는 데까지 꼭 맞게 (v1 은 화면 안에 든 꼭짓점만 둘러 토막 났다)
+  floor: 0.4        # 바닥 재질을 바꿀 확률 (아니면 실물과 맞춘 카펫)
+  wall: 0.4         # 벽판 재질을 바꿀 확률
+  textures: [concrete_1.jpg, concrete_2.jpg, concrete_3.jpg, carpet_1.jpg, carpet_2.jpg, carpet_3.jpg, carpet_4.jpg, wood_1.jpg, wood_2.jpg, wood_3.jpg, wood_4.jpg, parquet.jpg, tile_floor.png, plaster_1.jpg, plaster_2.jpg, plaster_3.jpg, fabric_1.jpg, fabric_3.jpg, brick.png, terracotta.jpg, chipboard.jpg, rubber.jpg]
+  clutter: {count: [0, 6], size: [0.03, 0.14], gap: [0.0, 0.08], near_item: 0.6, textured: 0.4}  # 아무 색의 상자 · 원기둥 · 구긴 종이 · 종잇조각 (m)
+photo:              # make.py: 렌즈 · 센서 · 압축
+  defocus: [0.0, 1.2]                # 가우스 σ (px). 실물 D435 640x360 은 0.7 쯤
+  motion: {chance: 0.3, length: [2, 9]}  # 움직임 흐림 (px, 아무 방향)
+  noise: {shot: [0.0, 0.03], read: [0.0, 0.015]}  # 밝을수록 커지는 몫 · 늘 있는 몫 (0..1 의 σ)
+  jpeg: [50, 95]                     # 품질. 실물 카메라 노드의 기본은 70

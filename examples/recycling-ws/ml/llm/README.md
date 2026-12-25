@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # ml/llm — Ollama gateway (no training)
 
 **Goal**: when the robot talks to the PC's language model (Ollama), it goes through a single gateway instead of connecting to Ollama directly.

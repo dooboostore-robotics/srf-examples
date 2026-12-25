@@ -26,7 +26,7 @@ inline srf_engine::Json to_json(const EngineOptions& o) {
   auto cameras = srf_engine::Json::array();
   for (const auto& c : o.cameras) cameras.push(c);
   j["cameras"] = cameras;
-  j["concatenate_fixed_frame"] = o.concatenate_fixed_frame;
+  j["merge_fixed_frame"] = o.merge_fixed_frame;
   j["lidar"] = o.lidar;
   return j;
 }
@@ -46,7 +46,7 @@ inline EngineOptions engine_options_from_json(const srf_engine::Json& j) {
   o.wheel_odom = j["wheel_odom"].as_bool(o.wheel_odom);
   if (j["cameras"].is_array())
     for (const auto& c : j["cameras"].as_array()) o.cameras.push_back(c.as_string());
-  o.concatenate_fixed_frame = j["concatenate_fixed_frame"].as_string(o.concatenate_fixed_frame);
+  o.merge_fixed_frame = j["merge_fixed_frame"].as_string(j["concatenate_fixed_frame"].as_string(o.merge_fixed_frame));  // 옛 이름: 2026-12-24 전의 녹화 (다시 못 찍는다)
   o.lidar = j["lidar"].as_bool(o.lidar);
   return o;
 }

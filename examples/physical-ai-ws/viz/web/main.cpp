@@ -29,16 +29,14 @@ int main(int argc, char** argv) {
 
   srf_engine::Context::Options app_options;
   app_options.name = app_options.network.name = "viz";
-  app_options.network.receive_from_known_apps = true;
-  app_options.network.token = options.peer_token;
+  app_options.network.trust_known_apps = true;
+  app_options.network.secret_key = options.secret_key;
   app_options.network.host = "0.0.0.0";
   app_options.network.port = options.peer_port;
   app_options.network.announce = false;
-  if (!options.config.empty()) {
-    const auto config = srf_engine::AppConfig::load(options.config);
-    app_options.packages = config.packages();
-    config.add_network(app_options.network);
-  }
+  const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
+  app_options.packages = config.packages();
+  config.add_tool_network(app_options.network, true, options.security);
   srf_engine::App app(nullptr, app_options);
 
   srf_viz::web::VizWebPluginRegistry registry;

@@ -1,3 +1,5 @@
+English · [한국어](test-report-2026-11-29_KO.md)
+
 > **Historical record.** The architecture at the time of this test (coordinator · LLM · VLM · work-mat sorting area) no longer exists in the code. For the current architecture, see [README.md](README.md).
 
 # Recycling mission integration test report — 2026-11-29
@@ -52,13 +54,13 @@ Brief: [brief.md](brief.md) · Mission spec draft: [mission.md](mission.md)
 - press: both v1 and v3 drive forward at `v≈0.05` for 250+ steps, only close the gripper and never press the button → 120 s timeout.
 - pick: drives and operates the gripper toward the target given by the VLM, but the item in `recycling/truth` never changes to `held`.
 - **Cause**: the head policy (30 episodes, 1,473 steps) does not converge in closed loop. The demos are the teacher's rule-based moves, so the distribution is also narrow.
-- **Impact**: the brief's requirement "VLA for at least one of approach, pick or place" cannot be demonstrated with the current model.
+- **Impact**: a mission in which the VLA does the picking cannot be shown with the current model.
 
 ### 3. Result verification and retries not implemented
 
 - `Coordinator::sort` only does `placed[category]++` after VLA place returns success. It does not check with a new observation whether the item is inside the basket or released from the gripper.
 - There is no loop of up to 2 re-observations and retries on VLM/VLA failure (absent ends immediately, VLA failure becomes an error).
-- Does not match brief item ⑤ (verify with a new observation) or the retry/intervention criteria.
+- The place was never confirmed with a new look, and nothing said when to retry or when a person should step in.
 
 ### 4. Other observations
 

@@ -1,0 +1,5 @@
+# default 와 같고 회수통마다 늘 던져 넣는다 — 던지기 시험용 (SRF_MISSION_POLICY=toss 또는 viz 미션 탭에서 고른다)
+extends: default
+name: toss
+deliver:
+  toss_ratio: 1.0

@@ -76,7 +76,10 @@ constexpr double kWheelSeparation = 0.287;   // m (실측)
 constexpr double kMaxWheel = 7.8;            // rad/s
 
 
-void request_stop(int) { g_stop.store(true); }
+std::atomic<bool> g_recording{false};
+void request_stop(int signal) {
+  if (g_stop.exchange(true) && signal == SIGINT && !g_recording) std::_Exit(130);  // 두 번째 Ctrl+C: 끝나기를 기다리지 않는다 (녹화는 끝까지 써야 한다)
+}
 
 std::vector<std::string> local_addresses() {
   std::vector<std::string> result;
@@ -121,7 +124,7 @@ void usage() {
                "          ROS /cmd_vel은 cmd_vel_teleop으로 들어가 twist_mux·collision_monitor를 거친다\n"
                "  --ros2-namespace: ROS 2 쪽 토픽 접두어 (예: /pak → /pak/scan)\n"
                "  --record PATH: 로봇 프로세스 안에서 모든 토픽을 MCAP 파일에 녹화 (srf bag info/play로 본다)\n"
-               "  --token TOKEN: 같은 토큰을 가진 피어만 붙게 한다 (env SRF_RECYCLING_WS_TOKEN, 비우면 인증 없음)\n"
+               "          network 절: 열쇠 (key_file) 와 붙을 수 있는 App 의 목록 (clients). network.security: true 를 적어야 쓴다: 안 적으면 (기본 끔) 같은 네트워크의 누구나 붙어 명령할 수 있다\n"
                "  --no-announce: UDP 9099로 위치를 알리지 않는다 (srf discover / --robot auto에 안 보임)\n"
                "  --camera-rate: 새 프레임 확인 주기 (기본 60Hz, color 는 새 프레임마다 발행 — fps 는 --camera-fps)\n"
                "  --camera-depth-rate: depth Image 발행 상한 (기본 30Hz)\n"
@@ -181,7 +184,6 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
   bool slam = false;
   bool enable_ros2 = false;
   std::string record_path;
-  std::string token;
   bool announce = true;
   std::string ros2_namespace;
   std::string scan_topic;
@@ -226,7 +228,6 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
     set_local("slam", slam);
     enable_ros2 = srf_engine::env::flag("SRF_RECYCLING_WS_ROS2", false) || args.flag("--ros2");
     record_path = args.get("--record", "");
-    token = args.get("--token", srf_engine::env::get("SRF_RECYCLING_WS_TOKEN", ""));
     announce = srf_engine::env::flag("SRF_RECYCLING_WS_ANNOUNCE", true) && !args.flag("--no-announce");
     ros2_namespace = args.get("--ros2-namespace", srf_engine::env::get("SRF_RECYCLING_WS_ROS2_NAMESPACE", ""));
     scan_topic = args.get("--scan-topic", srf_engine::env::get("SRF_RECYCLING_WS_SCAN_TOPIC", "scan"));
@@ -286,7 +287,6 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
     options.network.port = static_cast<std::uint16_t>(server_port);
     // Viz의 텔레옵은 cmd_vel로 오지만 로봇에서는 cmd_vel_teleop으로 받아야 한다.
     options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";
-    options.network.token = token;  // 비우면 인증 없음
     options.network.announce = announce;
     // SRF_VIZ_SERVER=<PC>:9100: 로봇이 viz-web 서버로 먼저 붙는다 (끊기면 1초마다 다시). multi-control-ws 의 run.sh 가 준다
     if (const std::string server = srf_engine::env::get("SRF_VIZ_SERVER", ""); !server.empty()) options.network.servers.push_back(server);
@@ -298,6 +298,7 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
   if (!config_path.empty()) {
     try {
       app_config = srf_engine::AppConfig::load(config_path);
+      if (server_port > 0) app_config.add_network(options.network);  // 열쇠 · 받는 App 의 목록 · 붙을 서버의 공개키
       options.packages = app_config.packages();  // package:// (cartographer · 재구성의 자기 몸 거르기 메시)
     } catch (const std::exception& error) {
       std::cerr << "[srf_recycling_ws] --config " << config_path << ": " << error.what() << "\n";
@@ -337,6 +338,7 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
   // bag 녹화: 노드(Engine)보다 먼저 시작해 생성 중 latched 토픽도 담는다.
   std::unique_ptr<srf::bag::Recorder> recorder;
   if (!record_path.empty()) {
+    g_recording = true;
     srf::bag::RecorderOptions record_options;
     record_options.path = record_path;
     recorder = std::make_unique<srf::bag::Recorder>(std::move(record_options));

@@ -80,7 +80,7 @@ class MobileManipulator : public srf_simulator::SimulatorRobot {
   class WristCamera final : public srf_simulator::mounts::CameraMount {
    public:
     explicit WristCamera(const MobileManipulator& robot) : robot_(robot) {}
-    void set_camera_callback(std::function<void(double)> callback) override;
+    void set_camera_callback(const void* camera, std::function<void(double)> callback) override;
     [[nodiscard]] srf_engine::msgs::Pose2D base_pose() const override { return robot_.pose; }
     [[nodiscard]] std::map<std::string, double> joint_positions() const override;
     void fire(double time) const;
@@ -88,7 +88,7 @@ class MobileManipulator : public srf_simulator::SimulatorRobot {
    private:
     const MobileManipulator& robot_;
     mutable std::mutex mutex_;
-    std::function<void(double)> callback_;
+    std::map<const void*, std::function<void(double)>> callbacks_;
   };
   std::array<std::unique_ptr<WristCamera>, 3> mounts_{std::make_unique<WristCamera>(*this), std::make_unique<WristCamera>(*this),
                                                       std::make_unique<WristCamera>(*this)};

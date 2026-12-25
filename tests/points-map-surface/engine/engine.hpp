@@ -43,6 +43,7 @@ struct EngineOptions {
   std::string camera_points_topic = "camera/depth/color/points";  // RealSenseNode 가 depth + color 로 만든다 → 재구성 노드의 입력
   std::string camera_color_frame = "camera_rgb_optical_frame";
   std::string camera_depth_frame = "camera_rgb_optical_frame";    // depth 가 color 에 맞춰져 있으면 같은 프레임
+  std::string gripper_mask;  // 손목 카메라에 비친 자기 그리퍼 자리 (파일). "" = 카메라에 그리퍼가 없다
   double camera_color_hfov_deg = 70.36;  // 실기 D435 기본. 시뮬레이터는 렌더 화각을 넣는다
   double camera_depth_hfov_deg = 89.90;
   double camera_depth_vfov_deg = 58.63;
@@ -57,6 +58,12 @@ struct EngineOptions {
   double surface_voxel_size = 0.02;  // 3D 지도 (point-cloud-reconstruction) 의 칸 (m) — 넓은 곳은 크게
   double points_min_height = 0.05;
   double points_max_height = 0.50;
+  // 2D 지도를 만드는 점에서 제 몸을 빼는 값 (srf-cartographer 의 파라미터 그대로). 기본 = 안 거른다
+  std::string points_exclude_boxes;          // "프레임:x,y,z,길이,폭,높이;…"
+  double points_self_filter_padding = 0.0;   // URDF 충돌 모양 둘레 (m)
+  double points_min_range = 0.0;             // 카메라에서 이보다 가까운 점은 버린다 (m)
+  double points_max_range = 0.0;             // 카메라에서 이보다 먼 점은 버린다 (m, 0 = 상한 없음)
+  double points_floor_slope = 0.0;           // 1 m 멀어질 때마다 바닥 여유 (m)
   // 드론: 주행을 3D 로 — costmap 높이 층 (map_surface), 2D 목표는 지금 높이로, 고도 (linear.z) · 옆 이동 (linear.y). base 는 base_link (base_footprint 는 바닥에 내린 자리)
   bool flies = false;
 };

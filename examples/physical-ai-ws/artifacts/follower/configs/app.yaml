@@ -3,5 +3,6 @@ configs:
   leader_follower: leader_follower.yaml
   realsense: realsense.yaml
 network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)
   servers:
     - {host: 127.0.0.1, port: 9100}  # viz 서버 (./run-viz-web.sh). 실기에서는 그 PC 의 주소

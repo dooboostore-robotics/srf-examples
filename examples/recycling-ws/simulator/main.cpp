@@ -63,7 +63,9 @@
 namespace {
 
 std::atomic<bool> g_stop{false};
-void request_stop(int) { g_stop.store(true); }
+void request_stop(int signal) {
+  if (g_stop.exchange(true) && signal == SIGINT) std::_Exit(130);  // 두 번째 Ctrl+C: 끝나기를 기다리지 않는다
+}
 // 앱 종료 요청 (macOS Cmd+Q · Dock 종료 → QEvent::Quit): 메인 루프는 exec() 가 아니라 processEvents() 라 Qt 의 quit 이 루프를 못 끝냈다
 //   — 창만 사라지고 프로세스가 "응답 없음" 으로 남았다 (사용자 2026-12-13)
 struct QuitFilter : QObject {
@@ -175,7 +177,7 @@ int main(int argc, char** argv) {
   // --headless: 창 없이 돈다 (서버·CI·데이터 생성). 시뮬레이션·카메라·네트워크·토픽은 그대로라 viz web으로 본다.
   std::array<double, 3> camera_mount_deg{0.0, 0.0, 0.0};  // --camera-mount-deg 롤,피치,요 (도)
   const bool headless = args.flag("--headless");
-  const std::string config = args.get("--config", std::string());  // App 설정 (app.yaml) — packages: 자기 몸 거르기 메시
+  const std::string config = args.get("--config", std::string());  // App 설정 (app.yaml) — packages: 자기 몸 거르기 메시, network: 보안 · 열쇠 · 받는 App 의 목록
   if (headless) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     qputenv("SRF_SIM_VIEW", "cpu");  // 창이 없으면 GPU 컨텍스트를 만들지 않는다
@@ -252,12 +254,14 @@ int main(int argc, char** argv) {
   context_options.artifacts_directory = srf_engine::env::get("SRF_RECYCLING_WS_ARTIFACTS_DIR", SRF_RECYCLING_WS_ARTIFACTS_DIR);
   context_options.executor_threads = 10;
   context_options.time_source = std::make_shared<srf_engine::SimulatedTimeSource>();
-  if (!config.empty()) context_options.packages = srf_engine::AppConfig::load(config).packages();  // package:// (cartographer 의 자기 몸 거르기)
+  const auto app_config = config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(config);
+  context_options.packages = app_config.packages();  // package:// (cartographer 의 자기 몸 거르기)
   if (port > 0) {
     context_options.network.name = context_options.name;
     context_options.network.host = "0.0.0.0";
     context_options.network.port = static_cast<std::uint16_t>(port);
     context_options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";
+    app_config.add_network(context_options.network);
   }
   std::unique_ptr<srf_engine::Context> context_holder;
   try {

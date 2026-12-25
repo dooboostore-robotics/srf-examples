@@ -132,6 +132,7 @@ int main(int argc, char** argv) {
     srf_engine::net::PeerNetworkOptions network;
     network.name = "data_maker";
     network.rpc_timeout_sec = 3.0;
+    network.security = false;  // 붙는 앱 (개발 중) 이 끈 것과 같게
     network.fragment_threshold = 32 * 1024;
     network.socket_send_buffer = 128 * 1024;
     if (!options.robot.empty()) {

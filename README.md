@@ -1,4 +1,18 @@
+English · [한국어](README_KO.md)
+
 # srf-examples
+
+**Whole robots to build, run and change.** Complete applications made with SRF. The same code runs in the simulator on a PC and on the robot. [See it on the site](https://dooboostore-robotics.github.io/package/srf-examples).
+
+![A simulated room with a wooden floor, a ramp, boxes and two robots, one of them with an arm](docs/images/front/hero.jpg)
+
+*A room in the simulator with two TurtleBot3 robots, one of them with an arm.*
+
+| Start in the simulator | Look at one that is done | Then make your own |
+|---|---|---|
+| No robot needed. [Getting started](#getting-started) builds the recycling robot and starts it in the simulator. | Sorting recycling, several robots on one map, one robot that copies another. | [Start your own robot project](#start-your-own-robot-project) begins with one node and adds the rest step by step. |
+
+## What is inside
 
 Complete robot applications built on [srf](https://github.com/dooboostore-robotics/srf), the ROS 2–style C++ robotics framework. Each example is a workspace you can build and run: on the real robot (Raspberry Pi) and in the simulator on a PC, with the same code.
 
@@ -7,6 +21,23 @@ Complete robot applications built on [srf](https://github.com/dooboostore-roboti
 | [recycling-ws](examples/recycling-ws/README.md) | Recycling-sorting robot: a TurtleBot3 Manipulation (Waffle Pi + OpenMANIPULATOR-X) with a wrist RealSense D435 finds cans, PET bottles and paper cartons in a maze, picks them up and drops each into the right bin. Mission skills, object detection, web viewer, MuJoCo simulator, ML tooling. |
 | [default-ws](examples/default-ws/README.md) | Base TurtleBot3 workspace: OpenCR + LDS-03 on the Pi, SLAM, navigation, arm control, Qt and web viewers. A starting point for your own robot. |
 | [multi-control-ws](examples/multi-control-ws/README.md) | Several real robots (two Raspberry Pi TurtleBots) driven from one PC web viewer: robots connect out to the PC, each keeps its own state; 2D / 3D map views draw them over one floor map with a per-robot table of displays, maps (with origin · id) can be copied between robots, markers are per robot. Simulators run several on one PC. |
+| [physical-ai-ws](examples/physical-ai-ws/README.md) | Leader and follower: a person moves one TurtleBot with an arm by hand, a second one does the same, and it is recorded. Also a digital twin of the robot (srf-twin). Simulator only so far, not yet run on the real robots. |
+
+## Flow
+
+```mermaid
+flowchart LR
+    HW["robot hardware"] <--> D
+    SIM["srf-simulator<br/>stand-in devices"] <--> D
+    subgraph APP["your app"]
+        D["driver nodes<br/>wheels · lidar · camera"] <-->|topics| L["library nodes<br/>SLAM · navigation · arm"]
+        L <-->|"topics · actions"| Y["your nodes"]
+    end
+    APP <-->|network| V["viewers<br/>web · Qt · terminal"]
+    APP <-->|network| C["srf command"]
+```
+
+The same app runs on the robot and in the simulator: only the devices under the driver nodes change. How nodes, topics and the network work: [srf-engine](https://github.com/dooboostore-robotics/srf-engine).
 
 ## Layout
 
@@ -24,11 +55,15 @@ libs/                     the libraries and tools these examples use, as git sub
   srf-mux/                command muxes: twist_mux, joint_state_mux
   srf-teleop/             driving by hand: leader_follower, teleop panels for the viewers
   srf-imu/                imu_merge: several IMUs into one
-  srf-point-cloud/        concatenate_data: several point clouds into one
+  srf-lidar/              lidar_merge: several 2D lidar scans into one
+  srf-point-cloud/        point_cloud_merge: several point clouds into one
+  srf-point-cloud-reconstruction/  3D surface (TSDF) and objects from point clouds
   srf-scheduler/          cron-style scheduler: action goals at set times
   srf-system-agent/       the node on the robot's OS: resources, commands, terminal (+ viewer panels)
   srf-viz/                viewers: Qt (3D/2D), web, terminal
   srf-simulator/          MuJoCo-based simulator core and truth view
+  srf-twin/               digital twin: a sensed map as a simulator world, calibration, live mirror
+  srf-gym/                Python tools for learning in the simulator (reinforcement learning)
   opencr-srf/             ROBOTIS OpenCR driver (wheels, arm, IMU) + board firmware
   lds03-srf/              ROBOTIS LDS-03 lidar driver
   realsense-srf/          Intel RealSense D400 camera driver
@@ -39,6 +74,8 @@ libs/                     the libraries and tools these examples use, as git sub
 examples/recycling-ws/      example: recycling-sorting robot
 examples/default-ws/        example: base TurtleBot3 workspace
 examples/multi-control-ws/  example: several robots, one web viewer
+examples/physical-ai-ws/    example: leader and follower robot, digital twin
+tests/                    test apps and scenarios that use several libraries (rgbd-slam, rl_recycling, points-map-surface, simulator)
 templates/my-robot/       starting point for your own robot — see "Start your own robot project"
 ```
 
@@ -52,19 +89,19 @@ Copy the blocks in order: they build the recycling robot (engine, simulator, web
 
 ### 1. System packages
 
-CMake 3.25 or newer, a C++20 compiler, git, pkg-config, zlib, zstd, libjpeg and Qt 6 (the simulator window). MuJoCo and the srf libraries come with the repo.
+CMake 3.25 or newer, a C++20 compiler, git, pkg-config, zlib, zstd, libsodium, libjpeg and Qt 6 (the simulator window). MuJoCo and the srf libraries come with the repo.
 
 **macOS** — the Xcode Command Line Tools (compiler, git, zlib) and [Homebrew](https://brew.sh):
 
 ```bash
 xcode-select --install
-brew install cmake pkgconf zstd qt jpeg-turbo
+brew install cmake pkgconf zstd libsodium qt jpeg-turbo
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake pkg-config git zlib1g-dev libzstd-dev libjpeg-dev qt6-base-dev
+sudo apt update && sudo apt install -y build-essential cmake pkg-config git zlib1g-dev libzstd-dev libsodium-dev libjpeg-dev qt6-base-dev
 sudo apt install -y qt6-multimedia-dev      # optional: the simulator's buzzer sound
 ```
 
@@ -103,7 +140,7 @@ It runs `srf_engine_tests`, `srf_simulator_tests`, `srf_bag_tests` and `srf_recy
 
 It prints `[run-simulator-vizweb] http://localhost:8080/  (simulator 127.0.0.1:9000)`. The simulator window shows the maze, and <http://localhost:8080/> shows what the robot sees: map, lidar, cameras, its pose. In the web viewer's 분리수거 (Recycling) panel, send `분리수거해` ("sort the recycling") and the robot starts its mission. Ctrl-C stops both. On a machine without a display (SSH, a container), run it as `QT_QPA_PLATFORM=offscreen ./run-simulator-vizweb.sh` and open the web viewer from another machine (port 8080).
 
-More: AI servers, real robot, maps — [recycling-ws/README.md](examples/recycling-ws/README.md); the full setup (Python environments, models, deploying to the robot) — [recycling-ws/documents/setup.md](examples/recycling-ws/documents/setup.md). [default-ws](examples/default-ws/README.md) builds the same way (`cd default-ws && ./build.sh`).
+More: AI servers, real robot, maps — [recycling-ws/README.md](examples/recycling-ws/README.md); the full setup (Python environments, models, deploying to the robot) — [recycling-ws/documents/setup.md](examples/recycling-ws/documents/setup.md). [default-ws](examples/default-ws/README.md) builds the same way (`cd ../default-ws && ./build.sh`).
 
 ### Troubleshooting
 
@@ -119,17 +156,17 @@ Combine the libraries into a robot of your own: a driver node, a library node an
 
 ### 1. Make the project and add the libraries
 
-Prerequisites — CMake 3.25+, a C++20 compiler, git, zlib and zstd (no Qt, libjpeg or pkg-config needed for this one). **macOS**:
+Prerequisites — CMake 3.25+, a C++20 compiler, git, zlib, zstd and libsodium (no Qt, libjpeg or pkg-config needed for this one). **macOS**:
 
 ```bash
 xcode-select --install
-brew install cmake zstd
+brew install cmake zstd libsodium
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev
+sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev libsodium-dev
 ```
 
 Then:
@@ -148,24 +185,28 @@ Pick what your robot needs:
 
 | Library | Gives you | CMake target |
 |---|---|---|
-| [srf-engine](https://github.com/dooboostore-robotics/srf-engine) | **Always.** Nodes, topics, timers, parameters, services, actions, TF, PeerNetwork | `srf_engine::srf_engine` |
-| [srf-nav](https://github.com/dooboostore-robotics/srf-nav) | Navigation: Nav2-style planners, controllers, costmaps, navigator, velocity smoother, collision monitor, map server | `srf_nav::srf_nav` (needs srf-map) |
+| [srf-engine](https://github.com/dooboostore-robotics/srf-engine) | **Always.** Nodes, topics, timers, parameters, services, actions, PeerNetwork | `srf_engine::srf_engine` |
+| [srf-nav](https://github.com/dooboostore-robotics/srf-nav) | Navigation: Nav2-style planners, controllers, costmaps, navigator, velocity smoother, collision monitor | `srf_nav::srf_nav` (needs srf-tf and srf-map) |
 | [srf-manipulation](https://github.com/dooboostore-robotics/srf-manipulation) | Arm planning: MoveIt-style move_group, kinematics, arm servo | `srf_manipulation::srf_manipulation` |
 | [srf-tf](https://github.com/dooboostore-robotics/srf-tf) | **Almost always.** TF: buffer, listener, broadcasters, robot_state_publisher (URDF → TF), tf_echo | `srf_tf::srf_tf` |
 | [srf-localization](https://github.com/dooboostore-robotics/srf-localization) | Wheel odometry (diff_drive_odometry) and the odometry + IMU EKF | `srf_localization::srf_localization` |
-| [srf-map](https://github.com/dooboostore-robotics/srf-map) | Map files (nav2 `map.yaml` + PGM) and the map_marker node (named markers, keepout / speed zones) | `srf_map::srf_map` |
+| [srf-map](https://github.com/dooboostore-robotics/srf-map) | Map files (nav2 `map.yaml` + PGM), map_server, map_saver and map_catalog, and the map_marker node (named markers, keepout / speed zones) | `srf_map::srf_map` |
 | [srf-cartographer](https://github.com/dooboostore-robotics/srf-cartographer) | 2D SLAM: builds a map from lidar scans, or localizes in an existing one | `srf_cartographer::srf_cartographer` |
 | [srf-control](https://github.com/dooboostore-robotics/srf-control) | Hardware control (ros2_control style): hardware interface, controller manager, joint state broadcaster, trajectory, forward command and diff drive controllers | `srf_control::srf_control` |
 | [srf-mux](https://github.com/dooboostore-robotics/srf-mux) | Command muxes: twist_mux (navigation, teleop, … → one velocity command), joint_state_mux (the same for arm joints) | `srf_mux::srf_mux` |
 | [srf-teleop](https://github.com/dooboostore-robotics/srf-teleop) | Driving by hand: the viewers' teleop panel and keys, and leader_follower (a robot moved by hand drives another) | `srf_teleop::viz_web` / `viz_qt` / `viz_tui` · `srf_teleop::srf_teleop` |
 | [srf-imu](https://github.com/dooboostore-robotics/srf-imu) | imu_merge: several IMUs (board, phone, …) → one `imu/data` | `srf_imu::srf_imu` |
-| [srf-point-cloud](https://github.com/dooboostore-robotics/srf-point-cloud) | concatenate_data: the point clouds of several sensors → one, in one frame at one time | `srf_point_cloud::srf_point_cloud` |
+| [srf-lidar](https://github.com/dooboostore-robotics/srf-lidar) | lidar_merge: several 2D lidars (front, rear, …) → one `merged/scan` | `srf_lidar::srf_lidar` |
+| [srf-point-cloud](https://github.com/dooboostore-robotics/srf-point-cloud) | point_cloud_merge: the point clouds of several sensors → one, in one frame at one time | `srf_point_cloud::srf_point_cloud` |
+| [srf-point-cloud-reconstruction](https://github.com/dooboostore-robotics/srf-point-cloud-reconstruction) | 3D reconstruction in the spirit of nvblox: a TSDF surface and the objects on the floor from a camera's point cloud | `srf_point_cloud_reconstruction::srf_point_cloud_reconstruction` |
 | [srf-scheduler](https://github.com/dooboostore-robotics/srf-scheduler) | Cron-style scheduler: sends action goals at set times, keeps run history | `srf_scheduler::srf_scheduler` |
 | [srf-system-agent](https://github.com/dooboostore-robotics/srf-system-agent) | The node on the robot's OS: CPU / RAM / GPU / temperatures, shell commands, web terminal; viewer panels in `viz/` | `srf_system_agent::srf_system_agent` · `srf_system_agent::viz_web` / `viz_qt` / `viz_tui` |
 | [srf-viz](https://github.com/dooboostore-robotics/srf-viz) | Viewers: web (browser), terminal (SSH), Qt (needs Qt6) | `srf_viz::web` · `srf_viz::tui` · `srf_viz::qt` |
 | [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator) | MuJoCo simulator, worlds, a TurtleBot, truth view (Qt6) | `srf_simulator::srf_simulator` · `srf_simulator::assets` · `srf_simulator::qt` |
+| [srf-twin](https://github.com/dooboostore-robotics/srf-twin) | Digital twin on top of srf-simulator: calibration, live mirror, a sensed map as the world (Qt6). Not yet used with a real robot | `srf_twin::srf_twin` |
+| [srf-gym](https://github.com/dooboostore-robotics/srf-gym) | Reinforcement learning in the simulator, laid out like Isaac Lab, exported to ONNX | Python package `srf_gym` |
 | [srf](https://github.com/dooboostore-robotics/srf) | The `srf` command (topic · service · bag · discover) and in-process recording | `srf::bag` |
-| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | An iPhone on USB as an IMU, camera and depth sensor (SensorStream app). Not yet tried with a real iPhone | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | An iPhone on USB as an IMU, camera and depth sensor (SensorStream app). IMU and GPS work on a real iPhone; its camera did not arrive | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [android-srf](https://github.com/dooboostore-robotics/android-srf) | An Android phone as an IMU (SensorServer app). Not yet tried with a real phone | `android_srf::android_srf` · `android_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [picam-srf](https://github.com/dooboostore-robotics/picam-srf) | The Raspberry Pi camera (CSI, libcamera) as a color camera. Not yet tried with a real Raspberry Pi | `picam_srf::picam_srf` · `picam_srf::device` · `picam_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [opencr-srf](https://github.com/dooboostore-robotics/opencr-srf) · [lds03-srf](https://github.com/dooboostore-robotics/lds03-srf) · [realsense-srf](https://github.com/dooboostore-robotics/realsense-srf) | Hardware drivers: ROBOTIS OpenCR board (wheels, arm, IMU), LDS-03 lidar, RealSense D400 camera (libjpeg; librealsense2 for the real camera) | `opencr_srf::opencr_srf` · `lds03_srf::lds03_srf` · `realsense_srf::realsense_srf` |
@@ -235,7 +276,7 @@ cat > main.cpp <<'CPP'
 #include "srf_engine/app.hpp"
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
-#include "srf_engine/tf/tf_topics.hpp"
+#include "srf_tf/tf_topics.hpp"
 
 namespace {
 
@@ -296,8 +337,8 @@ class BaseNode final : public srf_engine::Node {
     odom_.publish(odom);
   }
 
-  srf_engine::TransformBroadcaster tf_;
-  srf_engine::StaticTransformBroadcaster static_tf_;
+  srf_tf::TransformBroadcaster tf_;
+  srf_tf::StaticTransformBroadcaster static_tf_;
   srf_engine::Subscription<srf_engine::msgs::Twist> cmd_vel_;
   srf_engine::Publisher<srf_engine::msgs::Odometry> odom_;
   srf_engine::Timer timer_;
@@ -319,6 +360,7 @@ int main() {
   network.name = "my_robot";
   network.host = "0.0.0.0";  // listen here for viewers and the srf command
   network.port = 9000;
+  // Security is off by default: anyone on the network may attach and send commands. Turn it on before others can reach it
 
   srf_engine::App app(
       [&lidar](srf_engine::Context& context) {
@@ -326,7 +368,7 @@ int main() {
         // driver (lds03-srf): publishes `scan`
         nodes.push_back(std::make_unique<lds03_srf::Lds03Node>(context, lidar));
         // library node (srf-nav): the viewer's teleop (cmd_vel_teleop) → acceleration limits → cmd_vel
-        nodes.push_back(std::make_unique<srf_nav::VelocitySmoother>(
+        nodes.push_back(std::make_unique<srf_nav::VelocitySmootherNode>(
             context, "velocity_smoother",
             std::map<std::string, srf_engine::ParamValue>{{"cmd_vel_in_topic", std::string("cmd_vel_teleop")},
                                                    {"cmd_vel_out_topic", std::string("cmd_vel")}}));
@@ -359,6 +401,7 @@ cat > viz.cpp <<'CPP'
 #include <utility>
 
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_teleop_web_plugins.hpp"
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
@@ -380,9 +423,11 @@ int main(int argc, char** argv) {
 
   srf_engine::net::PeerNetworkOptions network;
   network.name = "my_robot_viz";
-  network.receive_from_known_apps = true;
+  network.trust_known_apps = true;
   network.relay = false;
-  network.add_server(options.robot_host, options.robot_port, options.token);
+  network.add_server(options.robot_host, options.robot_port, options.server_key);
+  network.secret_key = options.secret_key;
+  (options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config)).add_tool_network(network, false, options.security);  // security on when a key was given
   srf_engine::App app(nullptr, network);
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());
   if (!web.initialize(error)) {
@@ -408,7 +453,7 @@ cmake --build build -j 4
 ./build/libs/srf/srf topic list
 ```
 
-lists `scan` (`sensor_msgs/LaserScan`), `odom`, `tf`, `tf_static`, `cmd_vel_teleop`, `cmd_vel`, `diagnostics`, `rosout`, `parameter_events`; `./build/libs/srf/srf topic hz scan` shows about 10 Hz (Ctrl-C to stop). Then start the web viewer:
+lists `scan` (`sensor_msgs/LaserScan`), `odom`, `tf`, `tf_static`, `cmd_vel_teleop`, `cmd_vel`, `diagnostics`, `rosout`, `parameter_events`, `srf/apps`; `./build/libs/srf/srf topic hz scan` shows about 10 Hz (Ctrl-C to stop). Then start the web viewer:
 
 ```bash
 ./build/my_robot_viz --robot 127.0.0.1:9000 --port 8080

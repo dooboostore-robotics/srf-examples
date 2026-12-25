@@ -126,6 +126,7 @@ int main(int argc, char** argv) {
   net::PeerNetworkOptions network;
   network.name = "points_map_surface_check";
   network.servers = {robot};
+  network.security = false;  // 붙는 앱 (개발 중) 이 끈 것과 같게
   Checker* checker = nullptr;
   App app([&checker](Context& context) {
     std::vector<std::unique_ptr<Node>> nodes;

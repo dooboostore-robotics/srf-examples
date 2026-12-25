@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "srf/bag/recorder.hpp"
+#include "srf_engine/net/keys.hpp"
 #include "srf_engine/time/time.hpp"
 
 namespace physical_ai::sim {
@@ -29,7 +30,7 @@ class Simulation::Stand final : public srf_simulator::mounts::CameraMount {
                   at[0], at[1], at[2], std::atan2(y[2], z[2]), -std::asin(x[2]), std::atan2(x[1], x[0]));
     return text;
   }
-  void set_camera_callback(std::function<void(double)> callback) override { clock_.set(std::move(callback)); }
+  void set_camera_callback(const void* camera, std::function<void(double)> callback) override { clock_.set(camera, std::move(callback)); }
   [[nodiscard]] Pose2D base_pose() const override { return {}; }
   [[nodiscard]] std::map<std::string, double> joint_positions() const override { return {}; }
   void step(double time, double dt) { clock_.step(time, dt); }
@@ -54,7 +55,12 @@ Simulation::Simulation(SimulationOptions options)
   }
   if (options_.with_leader) {
     add_robot(leader_, "leader", options_.leader, options_.leader_start, options_.port, options_.seed);
-    if (options_.network) link_ = make_leader_link(srf_engine::net::PeerServer("127.0.0.1:" + std::to_string(options_.port), options_.leader.app.token()), time_);
+    if (options_.network) {
+      srf_engine::net::PeerNetworkOptions door;  // 리더의 보안이 켜져 있으면 그 공개키로 붙는다 (leader_link 가 목록에, 팔로워의 app.yaml 에 비밀키가 있어야 한다)
+      options_.leader.app.add_network(door);
+      const std::string host = options_.leader.bind == "0.0.0.0" ? "127.0.0.1" : options_.leader.bind;
+      link_ = make_leader_link(srf_engine::net::PeerServer(host + ":" + std::to_string(options_.port), door.security_on() && !door.secret_key.empty() ? srf_engine::net::public_key_of(door.secret_key) : ""), time_, options_.follower.app);
+    }
   }
   add_robot(follower_, options_.follower_name, options_.follower, options_.follower_start, options_.port + 1, options_.seed + 1);
 }
@@ -81,7 +87,7 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
   app.name = app.network.name = name;
   app.time_source = time_;
   if (options_.network) {
-    app.network.host = "0.0.0.0";
+    app.network.host = config.bind;
     app.network.port = static_cast<std::uint16_t>(port);
     app.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (multi-control-ws 와 같다)
     if (!options_.remote_commands)  // 듣는 노드가 없는 이름으로 돌린다

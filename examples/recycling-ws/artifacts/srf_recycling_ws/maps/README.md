@@ -1,4 +1,6 @@
-# Maps (`artifacts/maps/`)
+English · [한국어](README_KO.md)
+
+# Maps (`artifacts/srf_recycling_ws/maps/`)
 
 ## Goal
 
@@ -9,7 +11,7 @@ still goes to the right spot when you just swap in a different map.
 ## Folder layout
 
 ```
-artifacts/maps/
+artifacts/srf_recycling_ws/maps/
 ├── map.json              last map used (name · last pose)
 ├── recycling_facility/   default map (Project 3 recycling maze)
 │   ├── map.yaml          ROS map_server format (image, resolution, origin, thresholds)
@@ -27,7 +29,7 @@ artifacts/maps/
 | How | Map chosen | Pose |
 |---|---|---|
 | (no option) | Last map in `map.json`; `recycling_facility` if that folder is missing | The map's `role: start` marker, plus the simulator sends the true start pose (0.55, 0.55, 0°) as `initialpose` after 3 seconds |
-| `--map NAME` | `artifacts/maps/NAME/` | Same as above |
+| `--map NAME` | `artifacts/srf_recycling_ws/maps/NAME/` | Same as above |
 | `--no-map` | None loaded | None |
 | `--slam` | None loaded; a new map is built (cartographer `mapping` mode) | The simulator does not send `initialpose` |
 
@@ -42,7 +44,7 @@ because the robot is placed back at the start on every launch. The real robot st
 
 ## Load · save (services)
 
-The `map_catalog` node (`engine/core/nodes/map/map_catalog.cpp` in the srf repo) manages this folder. The web viz map editor (`viz/web/www/plugins/mapeditor.js` in the srf repo) and mission panel (`viz/web/www/plugins/mission.js`) call these services.
+The `map_catalog` node (srf-map) manages this folder. The web viz map editor (srf-nav) and mission panel (`viz/web/www/plugins/mission.js`) call these services.
 
 | Service | What it does |
 |---|---|
@@ -56,7 +58,7 @@ Topics: `map_list` (folder list) · `map_name` (current map) · `map_status` (st
 
 ## Default map `recycling_facility`
 
-Map of the simulator maze (2.4 × 2.0 m, `RecyclingLayout` in `simulator/world/recycling_world.hpp`).
+Map of the simulator maze (2.4 × 2.0 m, `RecyclingFacilityLayout` of srf-simulator, `srf_simulator/worlds/recycling_facility_world.hpp`).
 
 - Resolution 0.05 m, 68 × 60 cells, origin (−0.5, −0.5) → covers up to 0.5 m around the maze.
 - Same rules as the simulator's ground-truth map (`RecyclingWorld::truth_map()`, `simulator/world/recycling_world.cpp`):
@@ -70,19 +72,19 @@ Map of the simulator maze (2.4 × 2.0 m, `RecyclingLayout` in `simulator/world/r
 | Name | kind | Position (m) | Meaning · used by |
 |---|---|---|---|
 | `robot_home` | `home` | (0.55, 0.55), 0° | Start position (`role: start`). Used as `initialpose` when the map opens, and the target of the "처음 위치로" (return to start) command (`engine/nodes/mission/mission_manager_node.cpp`) |
-| `search_1` ~ `search_13` | `search` | Throughout the maze | Spots visited when searching for items, in numeric order (`search_route` in `mission_manager.cpp`) |
-| `bin_30_approach` | `approach` | (1.85, 0.5), −90° | Where to stand in front of the can bin (`role: bin_approach`, `tag: 30`, `category: can`) |
+| `search_1` ~ `search_13` | `search` | Throughout the maze | Search spots. The mission visits `search_11` → `search_12` → `search_13` (`engine/nodes/mission/skills/recycle.cpp`) |
+| `bin_30_approach` | `approach` | (1.85, 0.5), 90° | Where to stand in front of the can bin (`role: bin_approach`, `tag: 30`, `category: can`) |
 | `bin_31_approach` | `approach` | (1.85, 1.0), 180° | In front of the PET bin (`tag: 31`, `category: pet`) |
 | `bin_32_approach` | `approach` | (1.85, 1.5), 180° | In front of the paper bin (`tag: 32`, `category: paper`) |
 
-The mission finds `approach` markers by `role: bin_approach` and `category` when it goes to drop an item (`deliver` in `mission_manager.cpp`).
+The mission finds `approach` markers by `role: bin_approach` and `category` when it goes to drop an item (`deliver` in `mission_manager_node.cpp`).
 
 ### Zones (`zones:`)
 
 | Name | kind | Shape | Meaning · used by |
 |---|---|---|---|
-| `cell_1` ~ `cell_9` | `cell` | Box (splits the maze into 3 × 3 cells) | Path planning works cell by cell (`engine/nodes/nav/nav_cell_planner_node.cpp`). The detector treats objects that fall in no cell (including a 25 cm margin) as behind a wall and drops them (`engine/nodes/detect/object_detector_node.cpp`) |
-| `gate_1` ~ `gate_10` | `gate` | Line (two points) | Passage between neighboring cells; the line crossed when moving from one cell to the next (`nav_cell_planner.cpp`) |
+| `cell_*` (not in this map now) | `cell` | Box | Path planning works cell by cell (`engine/nodes/nav/nav_cell_planner_node.cpp`). If the map has cells, the detector treats objects that fall in none of them (including a 25 cm margin) as behind a wall and drops them (`object-detector/object_detector_node.cpp`) |
+| `gate_*` (not in this map now) | `gate` | Line (two points) | Passage between neighboring cells; the line crossed when moving from one cell to the next (`nav_cell_planner_node.cpp`) |
 | `bin_30` · `bin_31` · `bin_32` | `bin` | Box 0.19 × 0.24 × 0.25 m, center (2.2, y, 0.125) | Bin positions (`tag`, `category`). The mission uses them for drop position and height (`deliver`); the detector uses them to recognize bins |
 
 ## `markers.yaml` format
@@ -93,7 +95,7 @@ markers:
     kind: approach
     frame_id: map
     position: [1.85, 0.5, 0]
-    orientation: [0, 0, -0.70710678, 0.70710678]   # quaternion x, y, z, w (yaw −90°)
+    orientation: [0, 0, 0.7071067812, 0.7071067812]   # quaternion x, y, z, w (yaw 90°)
     properties: {role: bin_approach, tag: 30, category: can}
 zones:
   - name: cell_1
@@ -127,6 +129,7 @@ Exporting straight into `recycling_facility` would wipe its markers and zones, s
 | Folder | Size | Notes |
 |---|---|---|
 | `map_20261120_*` · `map_20261123_*` | 91×128 ~ 365×319 cells (0.05 m) | No markers |
+| `s-1` · `ss-1` | see their `map.yaml` | Later maps with markers (`ss-1` also has the 3D surface `surface.ply`) |
 | `map_20261129_190536` · `map_20261129_231544` | 500×300 cells (25 × 15 m), origin (−0.5, −0.5) | Have markers, but with spot names that don't exist in the current maze |
 
-These folders don't match the current maze (2.4 × 2.0 m) in size, so they are not used by default. They open only when chosen with `--map`.
+The `map_…` folders don't match the current maze (2.4 × 2.0 m) in size, so they are not used by default. They open only when chosen with `--map`.

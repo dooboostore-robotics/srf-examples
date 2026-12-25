@@ -1,7 +1,9 @@
+English · [한국어](README_KO.md)
+
 # engine-simulator-detector — detector training data from the simulator
 
 Goal: generate **images + ground-truth boxes** in bulk without a robot. The simulator knows where every object is, so labels are free.
-Output uses the **data-maker session format**, so it goes through the same labeler and the same `export.py` as real-robot photos.
+Output uses the **data-maker session format**, so it goes through the same labeler and the same `data-studio export` as real-robot photos.
 
 - Script: `data-maker/engines/engine-simulator-detector/run.sh`
 - Generator: `simulator/tools/dataset.cpp` → `srf_recycling_ws_dataset` (headless; if missing, the script builds it with `./build.sh simulator`)
@@ -20,7 +22,7 @@ DEPTH=0 ./data-maker/engines/engine-simulator-detector/run.sh     # don't keep d
 1. For each of train · val · test, the image count is split into `JOBS` shards and `srf_recycling_ws_dataset` runs them in parallel (scene seeds based on train 11 · val 99 · test 123, different per shard → the three sets never overlap).
 2. Shard outputs are merged into one session. The phase name determines the split:
    train is spread over `01_sim` ~ `08_sim`, val → `09_sim`, test → `10_sim`.
-   Why: `export.py` splits by "step index % 10 == 8 → val, == 9 → test". The folders were chosen to match that rule.
+   Why: `data-studio export` splits by "step index % 10 == 8 → val, == 9 → test". The folders were chosen to match that rule.
 3. Only objects that are visible, have a box, and are no more than 30 % occluded are kept. Every row is `source: auto` (unreviewed in the labeler = orange).
 
 The only camera is the wrist D435 (640x360). The script does not pass `--sensor`, so no Pi camera images are generated.

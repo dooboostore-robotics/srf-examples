@@ -80,8 +80,8 @@ SimRobot make_handheld2(const RobotArgs& a) {
   SimRobot r = make_handheld(a);
   r.engine.robot_description = read_text(std::string(RGBD_SLAM_DESCRIPTION_DIR) + "/handheld2.urdf");
   r.engine.cameras = {"camera_front", "camera_left"};
-  r.engine.camera_points_topic = "concatenated/pointcloud";  // ICP odom · 재구성의 입력
-  r.engine.concatenate_fixed_frame = "";  // odom 이 이 합친 구름 (ICP) 에서 나온다: 보정 없이 — 두 카메라는 같은 순간에 찍는다
+  r.engine.camera_points_topic = "merged/pointcloud";  // ICP odom · 재구성의 입력
+  r.engine.merge_fixed_frame = "";  // odom 이 이 합친 구름 (ICP) 에서 나온다: 보정 없이 — 두 카메라는 같은 순간에 찍는다
   r.camera_title = "손에 든 RealSense 둘 (앞 · 왼쪽 60°)";
   return r;
 }

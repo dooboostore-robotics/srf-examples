@@ -75,7 +75,7 @@ class ReplayNode final : public Node {
   }
   ~ReplayNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
-  std::vector<msgs::PointCloud2> forward_;  // 이번 메시지 동안 나온 재구성 입력 (카메라 하나면 그 구름, 둘이면 concatenate_data 가 합친 것)
+  std::vector<msgs::PointCloud2> forward_;  // 이번 메시지 동안 나온 재구성 입력 (카메라 하나면 그 구름, 둘이면 point_cloud_merge 가 합친 것)
 
   std::atomic<bool> idle{false};  // SLAM 이 쉰다 (level_to_floor 가 지도를 다시 시작하는 0.5 s): 재구성이 장을 버린다
 

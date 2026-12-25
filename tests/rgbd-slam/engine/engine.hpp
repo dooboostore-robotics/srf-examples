@@ -43,16 +43,16 @@ struct EngineOptions {
   double angular_search_window = 0.1047;
   bool wheel_odom = false;            // 바퀴 달린 몸 (터틀봇): odom → base_footprint 는 밖 (시뮬레이터 · 실기 OpenCR) 이 낸다 — 엔진은 base_footprint → base_link (고정) 만
   // 카메라 둘 이상 (turtlebot2 · handheld2): realsense2_camera 의 camera_name 마다 RealSenseNode 하나 — 토픽 "<이름>/depth/color/points" …, 프레임
-  //   "<이름>_color_optical_frame" (color · depth 같은 자리). concatenate_data 가 base_link 로 합쳐 camera_points_topic 에 낸다 (재구성 · ICP 의 입력).
+  //   "<이름>_color_optical_frame" (color · depth 같은 자리). point_cloud_merge 가 base_link 로 합쳐 camera_points_topic 에 낸다 (재구성 · ICP 의 입력).
   //   시각 오도메트리는 첫 카메라의 구름 (광학 프레임 — 합친 구름은 base_link 라 못 쓴다). 비면 카메라 하나 (위 camera_* 그대로)
   std::vector<std::string> cameras;
-  std::string concatenate_fixed_frame = "odom";
+  std::string merge_fixed_frame = "odom";  // 합칠 때 움직임 보정 기준 ("" = 끔: odom 이 그 합친 구름에서 나오는 몸 — ICP, 카메라를 같은 순간에 찍는다)
   bool drivers = true;  // false: 장치 · RealSenseNode 없이 — 카메라 구름은 밖에서 온다 (rgbd_slam_replay 가 기록을 낸다)
   bool lidar = false;   // camera_points_topic 이 3D 라이다 구름 (360°, 장치는 밖 — 시뮬레이터 · 실기 드라이버): RealSense · 시각 오도메트리 없이 ICP odom · cartographer 가 그 구름을 바로 쓴다
   // 손에 든 몸의 odom: "icp" (깊이) · "rgb" (색 영상만, 크기 모름) · "rgb-imu" (색 영상 + 폰 IMU, imu/data). rgb · rgb-imu 는 깊이를 쓰지 않는다: 3D 재구성 · cartographer 없이 odom 과 특징점 지도 (map_surface) 만
   std::string odometry = "icp";
   bool splats = false;  // 색 사진으로 스플랫을 배운다 (gaussian_splatting, GPU). 지도를 저장하면 map_saver 가 splats.ply 도 적게 한다. 손에 든 카메라 하나 + ICP 에서만
-  bool slam = true;     // false: SLAM 노드 (icp_odometry · concatenate_data · 재구성 · cartographer) 없이 — 시뮬레이터 --record 가 원재료만 담는다  // 합칠 때 움직임 보정 기준 ("" = 끔: odom 이 그 합친 구름에서 나오는 몸 — ICP, 카메라를 같은 순간에 찍는다)
+  bool slam = true;     // false: SLAM 노드 (icp_odometry · point_cloud_merge · 재구성 · cartographer) 없이 — 시뮬레이터 --record 가 원재료만 담는다
 };
 
 class Engine {

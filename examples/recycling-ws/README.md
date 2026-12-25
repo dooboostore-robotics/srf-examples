@@ -1,4 +1,18 @@
+English · [한국어](README_KO.md)
+
 # recycling-ws — Recycling sorting
+
+**It tidies up a maze.** A TurtleBot3 with an arm looks for cans, bottles and cartons on the floor and sorts them into three bins. [See it on the site](https://dooboostore-robotics.github.io/package/srf-examples).
+
+![The simulated maze from above: the robot, a can, a bottle, a carton, a cardboard box in the way, and three white bins](documents/images/overview.png)
+
+*The maze in the simulator. The three white boxes on the right are the bins.*
+
+| Find, pick, sort | One program, two places | Start here |
+|---|---|---|
+| The camera on the wrist finds things on the floor. The arm picks them up and drops each one into its bin. | The same engine runs on the robot and in the simulator. | [Quick start](#quick-start) opens the simulator and the web page. Finding things also needs the models in [setup](documents/setup.md). |
+
+## What is inside
 
 Mission workspace for Project 3, built on SRF. The robot drives a **closed maze (2.4 × 2.0 m)**, finds cans, PET bottles and paper cartons on the floor, picks them up,
 drops each into one of **3 bins by type** along the east wall, then returns to its start position. It steers around cardboard boxes blocking the way; the robot body touching a box or wall costs points.
@@ -8,21 +22,20 @@ drops each into one of **3 bins by type** along the east wall, then returns to i
 - New machine setup (build · venv · models · AI servers · deploying to pak): [documents/setup.md](documents/setup.md)
 - Docs index: [documents/README.md](documents/README.md) — mission flow [mission.md](documents/mission.md) · architecture [architecture.md](documents/architecture.md) · engine [engine.md](documents/engine.md) · project brief [brief.md](documents/brief.md)
 
-![Maze overview](documents/images/overview.png)
-
 ## At a glance — what runs where
 
 | Part | Folder | What it does |
 |---|---|---|
-| Engine (robot program) | `engine/` | Sensor, wheel and arm drivers, SLAM · Nav2 · MoveIt, mission node (`mission_manager`), detection node (`object_detector`), VLA grasping (`vla_pilot`) |
+| Engine (robot program) | `engine/` | Sensor, wheel and arm drivers, SLAM · Nav2 · MoveIt, mission node (`mission_manager`), VLA grasping (`vla_pilot`) |
+| Object detector (PC program) | `object-detector/` | Finds the objects: 3D reconstruction from the wrist depth + types from the detection server → markers on the map. The mission needs it |
 | Simulator | `simulator/` | Runs the same engine against a MuJoCo physics maze and fake sensors (same code path as the real robot) |
 | Web Viz | `viz/web/` | Browser on :8080 — cameras, map, mission commands, marker editing, arm control ([viz/web/README.md](viz/web/README.md)) |
-| AI servers (PC) | `tools/`, `ml/` | Detection :8768 · VLA :8766 · AI API gateway :8769 — the robot calls them over HTTP ([ml/README.md](ml/README.md)) |
+| AI servers (PC) | `tools/`, `ml/` | Detection :8768 · VLA :8766 · AI API gateway :8769 — called over HTTP ([ml/README.md](ml/README.md)) |
 | Data | `data-maker/`, `simulator/tools/` | Collecting real-robot photos · labeling · auto-labeled simulator data · VLA demonstration recording |
 | Hardware drivers | `../../libs/opencr-srf/`, `../../libs/lds03-srf/`, `../../libs/realsense-srf/` (submodules) | Each device with its sensor / control node — OpenCR (wheels, arm, IMU, buzzer + [firmware](../../libs/opencr-srf/firmware/README.md)), LDS-03 lidar, RealSense D435 |
 | Maps · config | `artifacts/srf_recycling_ws/maps/`, `artifacts/srf_recycling_ws/configs/` | Maps + markers; mission policy, arm poses, model selection, detection filtering |
 
-The robot stack, simulator stand-ins and web Viz skeleton were taken from `default-ws` and are maintained separately in this project. The framework itself is the `srf` submodule one level up.
+The robot stack, simulator stand-ins and web Viz skeleton were taken from `default-ws` and are maintained separately in this project. The framework itself is the `srf-…` submodules in `../../libs/`.
 
 ## Quick start
 
@@ -34,10 +47,11 @@ New machine? Install the system packages and clone with the submodules first: [s
 ./run-simulator-vizweb.sh        # simulator + web Viz → http://localhost:8080/ (Ctrl-C stops both)
 ```
 
-With the detection server (needs the Python environment and models from [documents/setup.md](documents/setup.md)):
+With the detection server and the object detector (needs the Python environment and models from [documents/setup.md](documents/setup.md)):
 
 ```bash
 ./run-simulator-vizweb-ai.sh     # detection server (:8768) + simulator + web Viz → http://localhost:8080/  → in the '분리수거' (Recycling) panel, "분리수거해" (sort the recycling)
+./run-object-detector.sh --sim   # in another terminal: finds the objects (window)
 ./stop-simulator-vizweb-ai.sh
 ```
 
@@ -46,10 +60,10 @@ With the detection server (needs the Python environment and models from [documen
 Detailed flow, retries and judging: [documents/mission.md](documents/mission.md). Step-by-step architecture: [documents/software-architecture/](documents/software-architecture/README.md).
 
 1. On a command ("분리수거해", "sort the recycling") it looks for all three: can, PET and paper. Commands are parsed with word rules (no LLM).
-2. If the map has an object marker of a wanted type, it goes there; otherwise it visits search points `search_1..13` in order, sweeping with the wrist camera (paths are planned over cells `cell_*` and gates `gate_*`).
-3. When it sees an object it approaches with **lock on** → grasps (default: scripted; optional: VLA for the grasp moment only) → confirms the grasp from gripper current.
-4. It drives to the spot in front of that type's bin (`bin_3x_approach` marker), closes in using the lidar and drops the item. Bin positions are **known from map markers** (not detected).
-5. Once all three types are in, it returns to `robot_home` and folds the arm.
+2. It turns once on the spot to look around and goes to the nearest object marker of a wanted type; with none left it moves on to `search_11` → `search_12` → `search_13`.
+3. In front of the object it measures again with the wrist depth image, checks the type → grasps (default: scripted; optional: VLA for the grasp moment only) → confirms the grasp from gripper current.
+4. It drives to the spot in front of that type's bin (`bin_3x_approach` marker), then tosses the item in or closes in and drops it. Bin positions are **known from map markers** (not detected).
+5. Once all three types are in, or all search points are used, it returns to `robot_home` and folds the arm.
 
 Commands: `분리수거해` (sort the recycling) · `중지` (stop) · `중지하고 처음위치로` (stop and return to start) — from the web Viz 분리수거 panel. The policy (speed, distances, VLA on/off, etc.) is chosen from `artifacts/srf_recycling_ws/configs/policy/mission/*.yaml` and reloaded on every command.
 
@@ -61,7 +75,7 @@ Commands: `분리수거해` (sort the recycling) · `중지` (stop) · `중지�
 ./run-simulator-vizweb.sh                              # simulator + web Viz (:8080)
 ```
 
-Layout (`RecyclingLayout` in `simulator/world/recycling_world.hpp`; origin = lower-left corner of the outer tape line):
+Layout (`RecyclingFacilityLayout` of srf-simulator, `srf_simulator/worlds/recycling_facility_world.hpp`; origin = lower-left corner of the outer tape line):
 
 | Item | Details |
 |---|---|
@@ -91,7 +105,7 @@ Scenes (`--scene`, `--target`, `--items`, `--seed` — same seed, same layout):
 Physics · sensors:
 - **MuJoCo** (2 ms step): grasping, pushing and tipping over come from contact and friction. The robot is built directly from the URDF.
 - Lidar 360 beams at 10 Hz (0.12–3.5 m), IMU · encoder · wheel-slip noise, D435 color 640×360 69° · depth σ 5 mm. `--no-noise` turns it all off.
-- Detection emulation: 0.55 s latency · 30 % drops · 8 % class flips (`SRF_SIM_DETECT_LATENCY/DROP/FLIP`).
+- Detection emulation (`run-object-detector.sh --sim`): 0.55 s latency · 30 % drops · 8 % class flips (`SRF_SIM_DETECT_LATENCY/DROP/FLIP`).
 - Penalties: counted each time a part of the robot body other than the arm tip, gripper or camera newly touches a box or wall.
 
 Main options (`simulator/main.cpp`): `--seed` `--scene` `--target` `--items` `--lying-ratio` `--obstacles` `--bin-capacity` `--camera WxH` `--no-noise`
@@ -111,9 +125,9 @@ Both the simulator and the real robot pick the map at startup in this order: `--
 | Marker · zone | Meaning |
 |---|---|
 | `robot_home` | Start and return position |
-| `search_1..13` | Search order |
+| `search_1..13` | Search points. The mission uses 11 → 12 → 13 |
 | `bin_30/31/32` · `bin_3x_approach` | Bin positions · where to stand when dropping items |
-| `cell_1..9` · `gate_1..10` | 3×3 cells and the passages between them — cell-level path planning (`nav_cell_planner`), "behind the wall" detection filtering |
+| `cell_*` · `gate_*` | Optional: cells and the passages between them, for cell-level path planning from viz (`nav_cell_planner`). The maps in this repo have none |
 
 Edit and save them in the web Viz "미션-마커" (Mission markers) tab (`map_catalog/save_map`).
 
@@ -121,11 +135,11 @@ Edit and save them in the web Viz "미션-마커" (Mission markers) tab (`map_ca
 
 The robot (Pi) does not run models; it calls servers on the PC over HTTP. Details: [ml/README.md](ml/README.md); addresses: [documents/network.md](documents/network.md)
 
-| Server | Port | Caller in the engine | Start / stop |
+| Server | Port | Caller | Start / stop |
 |---|---|---|---|
-| Detection (YOLO-OBB by default) | 8768 `POST /detect/<model>` | `object_detector` | `./run-ai-servers.sh` (= `run-detect-server.sh`) / `./stop-detect-server.sh` |
+| Detection (YOLO-OBB by default) | 8768 `POST /detect/<model>` | `object-detector` (PC program) | `./run-ai-servers.sh` (= `run-detect-server.sh`) / `./stop-detect-server.sh` |
 | VLA (SmolVLA) | 8766 `POST /act/<run>/<step>` | `vla_pilot` (only when enabled in the policy) | `./run-vla-server.sh [run/step]` / `./stop-vla-server.sh` |
-| AI API gateway (cloude) | 8769 `POST /<provider>/vla` | `mission_manager` (`planner.mode=claude`) | `tools/run-cloude.sh` / `tools/stop-cloude.sh` ([README](tools/cloude/README.md)) |
+| AI API gateway (cloude) | 8769 `POST /<provider>/vla` | **No caller** (the engine only shows its `/health`) | `tools/run-cloude.sh` / `tools/stop-cloude.sh` ([README](tools/cloude/README.md)) |
 | VLM · LLM | 8766 · 8767 | **No caller** (only the scripts remain) | `run-vlm-server.sh` · `run-llm-server.sh` |
 
 - VLA and VLM both use 8766, so they cannot run together on one PC.
@@ -137,9 +151,10 @@ The robot (Pi) does not run models; it calls servers on the PC over HTTP. Detail
 ```bash
 ./tools/cross/ship-pak.sh        # arm64 cross-build on the PC → deploy to pak (build-pi.sh + deploy-pi.sh)
 # on pak
-~/srf-robot/recycling-ws/run.sh     # srf_recycling_ws_real, starts from the last map and pose
+~/srf-robot/examples/recycling-ws/run.sh     # srf_recycling_ws_real, starts from the last map and pose
 ./stop.sh
 ./run-viz-web.sh                 # on the PC, attach the web Viz to pak.local:9000
+./run-object-detector.sh --robot 127.0.0.1:9100     # on the PC, through the web Viz
 ```
 
 Options, nodes, topics: [documents/engine.md](documents/engine.md). Data collection: [data-maker/README.md](data-maker/README.md) (real-robot photos · labeler at http://127.0.0.1:7860/).
@@ -151,6 +166,7 @@ Options, nodes, topics: [documents/engine.md](documents/engine.md). Data collect
 | Simulator (Qt window) | `./run-simulator.sh` | `./stop-simulator.sh` |
 | Simulator + web Viz | `./run-simulator-vizweb.sh` | `./stop-simulator.sh` |
 | Detection server + simulator + web Viz | `./run-simulator-vizweb-ai.sh` | `./stop-simulator-vizweb-ai.sh` |
+| Object detector (PC) | `./run-object-detector.sh` | close its window or Ctrl-C |
 | Web Viz (attach to real robot) | `./run-viz-web.sh` | `./stop-viz-web.sh` |
 | AI servers | see table above | `./stop-ai-servers.sh` |
 | Real robot (pak) | `run.sh` | `./stop.sh` |

@@ -162,9 +162,7 @@ void WafflePiArm::tick(double time, double dt) {
   camera_accum_ += dt;
   if (camera_accum_ + 1e-12 >= kCameraPeriod) {
     camera_accum_ = 0.0;
-    if (camera_callback_) {
-      camera_callback_(time);
-    }
+    for (const auto& [camera, callback] : camera_callbacks_) callback(time);
   }
 
   imu_accum_ += dt;
@@ -369,8 +367,9 @@ void WafflePiArm::set_imu_callback(
   imu_callback_ = std::move(callback);
 }
 
-void WafflePiArm::set_camera_callback(std::function<void(double)> callback) {
-  camera_callback_ = std::move(callback);
+void WafflePiArm::set_camera_callback(const void* camera, std::function<void(double)> callback) {
+  if (callback) camera_callbacks_[camera] = std::move(callback);
+  else camera_callbacks_.erase(camera);
 }
 
 void WafflePiArm::sample_scan(double time) {

@@ -1,0 +1,8 @@
+# 진짜 로봇: 로봇 몸이 지나온 곳은 빈 것으로 본다 (시뮬에서만 쟀다 — 지나온 뒤에 놓인 물건은 카메라가 보기 전까지 모른다).
+#   둘러보기는 사람이 둘레를 보고 부른다
+extends: arm.yaml
+moveit_planner:
+  unseen_space: swept_free
+  self_collision_pairs: [link4/wrist_bracket]
+  self_collision_paddings:
+    link4/wrist_bracket: 0.0   # sim.yaml 과 같다. 메시로 재면 joint4 -92.6 도에서 닿기 시작하는데 이 검사는 0 이어도 (몸을 4 mm 칸으로 봐서) -90.2 도부터 막는다: joint4 가 2.4 도까지 틀려도 안 닿는다. 0 다음 값은 4 mm 와 같다 (1 mm 도 -76 도까지 막는다). 진짜 팔의 관절 오차는 아직 안 쟀다

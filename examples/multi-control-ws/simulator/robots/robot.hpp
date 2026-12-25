@@ -27,7 +27,7 @@
 struct SimRobot {
   srf_simulator::SimulatorRobot* robot = nullptr;            // 월드가 가진다
   // 하드웨어 시뮬 (각 하드웨어 레포의 sim/ — srf-simulator 플러그인): 로봇의 장착 자리에 붙고, engine 에 넣으면 실기와 같은 드라이버 노드
-  //   (OpenCrNode · Lds03Node) 가 탄다. 없는 로봇은 비운다. 카메라 (realsense-srf/sim) 는 main 이 로봇마다 만든다 (camera_link · mesh_dir)
+  //   (OpenCrNode · Lds03Node) 가 탄다. 없는 로봇은 비운다. 카메라 (realsense-srf/sim) 는 main 이 로봇마다 만든다 (engine.camera_*_frame · mesh_dir)
   std::unique_ptr<opencr_srf::sim::SimulatedOpenCr> opencr;  // 바퀴 · IMU · 팔
   std::unique_ptr<lds03_srf::sim::SimulatedLds> lidar;       // 2D 라이다
   std::vector<std::unique_ptr<srf_engine::Node>> drivers;    // 드라이버 라이브러리가 없는 장치의 자리 (드론의 비행 컨트롤러: cmd_vel 을 받고 odom · TF 를 낸다)
@@ -35,7 +35,7 @@ struct SimRobot {
   // 관절값 (URDF 의 관절 이름 → 값): 장면에 로봇을 그릴 때 (render::RobotMesh) 쓴다
   std::function<std::map<std::string, double>()> joints;
   bool lidar3d = false;    // lidar_link (몸 위 7 cm) 에서 3D 라이다 → lidar/points
-  std::string camera_link = "camera_rgb_optical_frame";  // URDF 의 카메라 광학 프레임 (color · depth 같은 자리)
+  std::string picam_link = "camera_rgb_optical_frame";  // URDF 의 앞 파이캠 광학 프레임. RealSense 는 engine.camera_color_frame · camera_depth_frame (메시지의 frame_id 와 같은 이름)
   // 이 로봇의 화면 플러그인 (창 오른쪽 탭 — 팔 슬라이더 등, panels/). 없으면 비운다
   std::function<std::unique_ptr<srf_simulator::ISimUiPlugin>(const std::string& robot_name)> ui;
 };
@@ -50,7 +50,7 @@ struct RobotArgs {
 };
 
 SimRobot make_turtlebot(const RobotArgs& a);              // 2D 라이다 + 몸 앞 카메라
-SimRobot make_turtlebot_manipulator(const RobotArgs& a);  // 2D 라이다 + 팔, 그리퍼 위 카메라
+SimRobot make_turtlebot_manipulator(const RobotArgs& a);  // 2D 라이다 + 팔, 손목 카메라
 SimRobot make_drone(const RobotArgs& a, bool lidar3d);    // 카메라 (30° 아래) [+ 3D 라이다]
 
 // srf-simulator/data 의 URDF 본문 (xacro 의 이름 앞머리는 비운다)

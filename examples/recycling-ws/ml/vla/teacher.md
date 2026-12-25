@@ -1,3 +1,5 @@
+English · [한국어](teacher_KO.md)
+
 # VLA teacher — `ml/vla/teacher.json`
 
 **Goal**: produce thousands of "good pick demos" for the VLA to imitate, with no human in the loop.

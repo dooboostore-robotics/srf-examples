@@ -147,6 +147,7 @@ class Viewer {
   static Context::Options options(int port) {
     Context::Options o;
     o.network.name = "real_app_test";
+    o.network.security = false;  // configs/real.yaml 과 같게
     o.network.add_server("127.0.0.1", static_cast<std::uint16_t>(port), "");
     return o;
   }
@@ -202,6 +203,7 @@ void check_record(const std::filesystem::path& path, double seconds, double pres
 }  // namespace
 
 int main(int argc, char** argv) {
+  check(rgbd_slam::engine_options_from_json(*Json::parse(R"({"concatenate_fixed_frame":""})")).merge_fixed_frame.empty(), "2026-12-24 전의 녹화: 옛 이름의 설정도 읽는다");
   const Args args(argc, argv);
   const double seconds = args.get("--seconds", 6.0);
   const int walks = args.get("--walks", 3), port = args.get("--port", 19431);

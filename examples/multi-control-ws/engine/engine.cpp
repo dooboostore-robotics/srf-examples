@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "gripper_mask.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -110,11 +111,18 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
     add(std::make_unique<lds03_srf::Lds03Node>(context, *lidar_, "lds03", Params{{"topic", o.scan_topic}, {"frame_id", o.scan_frame}, {"body_filter", false}}));
   }
   if (camera_ != nullptr) {
-    add(std::make_unique<realsense_srf::RealSenseNode>(
+    auto realsense = std::make_unique<realsense_srf::RealSenseNode>(
         context, *camera_, "realsense",
         Params{{"color_topic", o.camera_color_topic}, {"depth_topic", o.camera_depth_topic}, {"color_frame", o.camera_color_frame}, {"depth_frame", o.camera_depth_frame},
                {"depth_period", o.camera_depth_period}, {"pointcloud", true}, {"pointcloud_topic", o.camera_points_topic},
-               {"color_hfov_deg", o.camera_color_hfov_deg}, {"depth_hfov_deg", o.camera_depth_hfov_deg}, {"depth_vfov_deg", o.camera_depth_vfov_deg}}));
+               {"color_hfov_deg", o.camera_color_hfov_deg}, {"depth_hfov_deg", o.camera_depth_hfov_deg}, {"depth_vfov_deg", o.camera_depth_vfov_deg},
+               {"mask_shadow", o.gripper_mask.empty() ? 0.0 : 0.1}});  // 그리퍼 옆 스테레오 그림자 (화면 폭 10 %) 도 뺀다 (recycling-ws 와 같다)
+    if (!o.gripper_mask.empty()) {  // 자기 그리퍼와 그 뒤의 잘못 잰 점이 로봇 둘레의 장애물이 되지 않게
+      realsense->set_mask_provider([mask = GripperMask(o.gripper_mask)](const srf_tf::Buffer& tf, double stamp) {
+        return mask.at(tf.lookup_transform("link5", "gripper_left_link", stamp).transform.translation.y - 0.021);  // 관절값 0 의 자리
+      });
+    }
+    add(std::move(realsense));
   }
 
   if (picam != nullptr) add(std::make_unique<picam_srf::PicamNode>(context, *picam, "picam", o.picam_parameters));
@@ -167,6 +175,8 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
       context, "cartographer_node",
       Params{{"mode", std::string("mapping")}, {"scan_topic", lidar_ != nullptr ? o.scan_topic : std::string()}, {"points_topic", o.points_topic},
              {"points_min_height", o.points_min_height}, {"points_max_height", o.points_max_height},
+             {"points_exclude_boxes", o.points_exclude_boxes}, {"points_self_filter_padding", o.points_self_filter_padding},
+             {"points_min_range", o.points_min_range}, {"points_max_range", o.points_max_range}, {"points_floor_slope", o.points_floor_slope},
              {"map_mesh_memory_mb", 200.0}, {"occluded_clear_m", 1.5}, {"map_surface_resolution", 0.05},  // 지도를 저장할 때 면까지 (surface.ply). 칸 5 cm: 1 분 반 걸은 지도가 PC 코어 하나로 10 s (2 cm 는 40 s) — Pi 는 그 몇 배다
              // 카메라만 (라이다 없음): 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 — 예상 자리 (odom) 에서 멀수록 점수를 깎는다.
              //   sim_check --drift (turtlebot-camera, 8 m): 0 → 1.56 m · 10 → 0.09 m · 50 → 0.05 m · 200 → 0.045 m (2.4°) · 1000 → 0.07 m (5.6°, odom 그대로)

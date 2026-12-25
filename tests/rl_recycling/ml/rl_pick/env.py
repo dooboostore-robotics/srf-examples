@@ -118,7 +118,7 @@ class RlPickEnv(BaseEnv):
         self.touched, self.lifted, self.done = (zeros(dtype=torch.bool) for _ in range(3))
         self.closer, self.push, self.distance, self.pushed = zeros(), zeros(), zeros(), zeros()
         arm = cfg.robot
-        self.lower, self.upper = torch.tensor(arm.lower, device=device), torch.tensor(arm.upper, device=device)
+        self.lower, self.upper = torch.tensor(np.array([m.joint(name).range for name in ARM]).T, dtype=torch.float, device=device)  # URDF 의 한계 = 앱의 kArmLower · kArmUpper
         self.servo, self.motor = VelocityProfile(zeros(4), *arm.servo), VelocityProfile(zeros(4), *arm.motor)
         self.approach_steps = round(cfg.action.approach_s * self.rate_hz)
         self.close_steps = round(cfg.mission.close_s * self.rate_hz)

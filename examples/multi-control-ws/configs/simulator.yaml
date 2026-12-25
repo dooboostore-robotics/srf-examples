@@ -1,3 +1,5 @@
 # 시뮬레이터 App 설정 (multi_control_simulator --config) — 설정 파일 목록 (경로는 이 파일 기준). 안 주면 폰 · 라즈베리파이 카메라 없이 돈다
 configs:
   devices: simulator_devices.yaml
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

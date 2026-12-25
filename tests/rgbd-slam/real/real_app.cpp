@@ -41,6 +41,7 @@
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/msgs/rcl_interfaces.hpp"
+#include "srf_engine/net/keys.hpp"
 #include "srf_engine/net/topic_codec.hpp"
 #include "srf_engine/net/topic_detail.hpp"
 #include "srf_engine/node.hpp"
@@ -338,8 +339,8 @@ int rgbd_slam::run_real(const srf_engine::Args& args, realsense_srf::RealSenseCa
   options.network.host = "127.0.0.1";  // 집 · 사무실 카메라 영상이라 이 PC 밖으로 열지 않는다
   options.network.port = static_cast<std::uint16_t>(args.get("--port", 9000));
   const auto app_config = AppConfig::load(config_path);
-  options.network.token = net::token_argument(args);
-  app_config.add_network(options.network);  // network 절: 토큰 파일 (명령줄이 이긴다)
+  options.network.secret_key = net::key_argument(args);
+  app_config.add_network(options.network);  // network 절: 열쇠 · 받는 App 의 목록 (명령줄이 이긴다)
   if (const auto cartographer = app_config.config("cartographer")) options.parameters["cartographer_node"] = to_parameters(*cartographer);
   if (const auto icp = app_config.config("icp_odometry")) options.parameters["icp_odometry"] = to_parameters(*icp);
   if (const auto reconstruction = app_config.config("point_cloud_reconstruction")) options.parameters["point_cloud_reconstruction"] = to_parameters(*reconstruction);

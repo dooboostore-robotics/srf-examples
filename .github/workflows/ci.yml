@@ -26,7 +26,7 @@ jobs:
       - name: system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build pkg-config git zlib1g-dev libzstd-dev libjpeg-dev \
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config git zlib1g-dev libzstd-dev libsodium-dev libjpeg-dev \
             qt6-base-dev qt6-base-private-dev qt6-shadertools-dev libqt6opengl6-dev libqt6openglwidgets6 \
             libgl1-mesa-dev libegl1-mesa-dev
       - name: build and run tests/
@@ -49,7 +49,7 @@ jobs:
       - name: system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build pkg-config git zlib1g-dev libzstd-dev libjpeg-dev \
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config git zlib1g-dev libzstd-dev libsodium-dev libjpeg-dev \
             qt6-base-dev qt6-base-private-dev qt6-shadertools-dev libqt6opengl6-dev libqt6openglwidgets6 \
             libgl1-mesa-dev libegl1-mesa-dev
       - name: build

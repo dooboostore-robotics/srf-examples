@@ -32,6 +32,7 @@
 #include "srf_engine/app.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
+#include "srf_engine/net/keys.hpp"
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/render/scene_source.hpp"
@@ -59,15 +60,15 @@
 #endif
 
 namespace {
-// 몸 하나에 카메라 여럿 (turtlebot2 · handheld2): 라이브러리 CameraMount 는 촬영 콜백을 하나만 받는다 — 진짜 마운트에 하나를 걸고 카메라마다 자리 (Slot) 를 준다.
-//   alternate: 촬영 틱마다 카메라를 번갈아 (실기처럼 서로 동기가 아니다 — 두 장의 시각이 한 틱 (33 ms) 어긋나 concatenate_data 의 움직임 보정을 쓴다, 카메라마다 15 Hz)
+// 몸 하나에 카메라 여럿 (turtlebot2 · handheld2) 이 언제 찍을지를 정한다 (라이브러리 CameraMount 는 모두 매 틱 부른다): 진짜 마운트에 하나를 걸고 카메라마다 자리 (Slot) 를 준다.
+//   alternate: 촬영 틱마다 카메라를 번갈아 (실기처럼 서로 동기가 아니다 — 두 장의 시각이 한 틱 (33 ms) 어긋나 point_cloud_merge 의 움직임 보정을 쓴다, 카메라마다 15 Hz)
 //   아니면 같은 틱에 모두 (inter_cam_sync 로 묶은 카메라 — 같은 시각)
 class SharedCameraMount {
  public:
   class Slot final : public srf_simulator::mounts::CameraMount {
    public:
     Slot(SharedCameraMount& owner, std::size_t index) : owner_(owner), index_(index) {}
-    void set_camera_callback(std::function<void(double)> callback) override { owner_.set(index_, std::move(callback)); }
+    void set_camera_callback(const void*, std::function<void(double)> callback) override { owner_.set(index_, std::move(callback)); }
     [[nodiscard]] srf_engine::msgs::Pose2D base_pose() const override { return owner_.mount_.base_pose(); }
     [[nodiscard]] std::map<std::string, double> joint_positions() const override { return owner_.mount_.joint_positions(); }
     [[nodiscard]] double base_height() const override { return owner_.mount_.base_height(); }
@@ -80,9 +81,9 @@ class SharedCameraMount {
 
   SharedCameraMount(srf_simulator::mounts::CameraMount& mount, std::size_t cameras, bool alternate) : mount_(mount), alternate_(alternate), callbacks_(cameras) {
     for (std::size_t i = 0; i < cameras; ++i) slots_.push_back(std::make_unique<Slot>(*this, i));
-    mount_.set_camera_callback([this](double time) { tick(time); });
+    mount_.set_camera_callback(this, [this](double time) { tick(time); });
   }
-  ~SharedCameraMount() { mount_.set_camera_callback({}); }
+  ~SharedCameraMount() { mount_.set_camera_callback(this, {}); }
   [[nodiscard]] Slot& slot(std::size_t i) { return *slots_[i]; }
 
  private:
@@ -141,7 +142,7 @@ int main(int argc, char** argv) {
                 "  --odometry icp|rgb|rgb-imu: 손 몸의 odom 을 무엇으로 재나. icp = 깊이 (기본), rgb = 색 영상만 (크기 모름 — configs/visual_odometry.yaml 의 camera_height 를 주면 미터), rgb-imu = 색 영상 + 폰 (--phone 과 같이).\n"
                 "    rgb · rgb-imu 는 깊이를 쓰지 않아 2D · 3D 지도가 없다: odom 과 특징점 지도 (map_surface) 만\n"
                 "  --no-visual: 시각 오도메트리를 끄고 depth 매칭만 (비교용)\n"
-                "  --body turtlebot2: 터틀봇 + 앞 · 뒤 RealSense 둘 (서로 동기 아님 → concatenate_data 가 바퀴 odom 으로 움직임 보정)\n"
+                "  --body turtlebot2: 터틀봇 + 앞 · 뒤 RealSense 둘 (서로 동기 아님 → point_cloud_merge 가 바퀴 odom 으로 움직임 보정)\n"
                 "  --body handheld2: 손에 든 RealSense 둘 (앞 + 왼쪽 60°, 같은 순간에 찍는다)\n"
                 "  --body handheld4: 손에 든 RealSense 넷 (0 · 90 · 180 · 270° = 360° depth 고리, 같은 순간에 찍는다 — 넷이면 6 Hz)\n"
                 "  --body handheld_lidar: 손에 든 3D 라이다 (Livox Mid-360 꼴 360° × -7 ~ 52°, 10 Hz · 2 만 광선, livox/lidar) — 카메라 없음, ICP odom + cartographer 가 그 구름만\n"
@@ -218,8 +219,9 @@ int main(int argc, char** argv) {
   options.network.name = options.name;
   options.network.host = "0.0.0.0";
   options.network.port = static_cast<std::uint16_t>(port);
-  options.network.token = net::token_argument(args);
+  options.network.secret_key = net::key_argument(args);
   options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (recycling-ws 와 같다)
+  (config_path.empty() ? AppConfig() : AppConfig::load(config_path)).add_network(options.network, net::security_argument(args));  // network 절: 보안 · 열쇠 · 받는 App 의 목록 (녹화할 때도)
   if (odometry == "rgb-imu") options.parameters["visual_odometry"] = {{"imu_time_offset", 0.010}};  // 가짜 폰의 값: 시각이 둘 다 10 ms 늦다
   if (!config_path.empty() && record_path.empty()) {  // cartographer 파라미터 (--record 는 SLAM 을 안 띄운다): configs/cartographer.yaml (코드 값보다 세다)
     const auto app_config = AppConfig::load(config_path);
@@ -251,7 +253,7 @@ int main(int argc, char** argv) {
                  : body_name == "handheld4"  ? make_handheld4(robot_args)
                  : body_name == "handheld_lidar" ? make_handheld_lidar(robot_args)
                                              : make_handheld(robot_args);
-  if (args.flag("--no-motion-compensation")) bot.engine.concatenate_fixed_frame = "";
+  if (args.flag("--no-motion-compensation")) bot.engine.merge_fixed_frame = "";
   srf_simulator::SimulatorRobot* robot = bot.robot;
   if (bot.engine.robot_description.empty()) {
     std::fprintf(stderr, "URDF 를 읽지 못했다: %s\n", RGBD_SLAM_DESCRIPTION_DIR);
@@ -451,6 +453,8 @@ int main(int argc, char** argv) {
   if (headless) {
     int signal = 0;
     sigwait(&stop_signals, &signal);
+    sigdelset(&stop_signals, SIGTERM);
+    if (!recorder) pthread_sigmask(SIG_UNBLOCK, &stop_signals, nullptr);  // 두 번째 Ctrl+C 는 끝나기를 기다리지 않는다
   } else {  // 진실 화면 + 오른쪽 탭 (카메라 color · depth) — 키보드 (WASD) 는 cmd_vel_teleop 로
     srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), ui, "cmd_vel_teleop", nullptr, [&simulator](double next) { simulator.runner().set_speed(next); }, speed);
     window.setWindowTitle("rgbd-slam simulator — office");

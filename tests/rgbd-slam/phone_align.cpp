@@ -15,6 +15,7 @@
 #include "srf/bag/mcap.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
+#include "srf_engine/net/keys.hpp"
 #include "srf_engine/net/topic_codec.hpp"
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
@@ -96,15 +97,16 @@ int main(int argc, char** argv) {
   const std::string bag = args.get("--bag", std::string()), robot = args.get("--robot", std::string());
   if (args.help() || bag.empty() == robot.empty()) {
     std::printf("usage: rgbd_slam_phone_align --bag F.mcap --config configs/real.yaml [--seconds S]\n"
-                "       rgbd_slam_phone_align --robot HOST:PORT [--seconds 60]\n"
+                "       rgbd_slam_phone_align --robot HOST:PORT [--seconds 60] [--key-file FILE] [--server-key KEY]\n"
                 "  카메라에 묶은 폰의 각도 (URDF 의 rpy) 와 시각 차이. 폰을 단단히 묶고 좌우 · 위아래 · 옆으로 서너 번씩 돌린다\n");
     return args.help() ? 0 : 1;
   }
   if (!bag.empty()) return from_bag(bag, args.get("--config", std::string()), args.get("--seconds", 0.0));
   net::PeerNetworkOptions network;
   network.name = "rgbd_slam_phone_align";
-  network.token = net::token_argument(args);
-  network.servers.emplace_back(robot, network.token);
+  network.secret_key = net::key_argument(args);
+  network.servers.emplace_back(robot, args.get("--server-key", std::string()));
+  AppConfig().add_tool_network(network, false);  // 열쇠를 줬으면 보안 켬, 안 줬으면 끔
   App app(nullptr, network);
   rgbd_slam::PhoneAlignCollector collector(app.context());
   const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(args.get("--seconds", 60.0));

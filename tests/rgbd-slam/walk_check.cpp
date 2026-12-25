@@ -2,7 +2,7 @@
 //   진실 (sim/truth, 월드 좌표) 을 출발 자리를 원점으로 옮겨 map → base_footprint (SLAM 추정) 와 비교한다: 오차 (m) 의 평균 · 최대 · 마지막, yaw 오차.
 //   --seconds N  재는 시간 (벽시계, 기본 120)   --stats 1 초마다 한 줄    --start X,Y  시뮬레이터의 출발 자리 (기본 0.02,0.02)
 //   끝에 오차가 --max-err (m, 기본 1.0) 안인지로 성공 · 실패를 낸다.
-//   --cloud TOPIC  그 점구름이 실제로 몇 Hz · 몇 점으로 오나 (시뮬레이션 시각 기준) 를 요약에 낸다 (예: livox/lidar · concatenated/pointcloud)
+//   --cloud TOPIC  그 점구름이 실제로 몇 Hz · 몇 점으로 오나 (시뮬레이션 시각 기준) 를 요약에 낸다 (예: livox/lidar · merged/pointcloud)
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -83,6 +83,7 @@ int main(int argc, char** argv) {
   net::PeerNetworkOptions network;
   network.name = "rgbd_slam_walk_check";
   network.servers = {robot};
+  network.security = false;  // 붙는 앱 (개발 중) 이 끈 것과 같게
   Checker* checker = nullptr;
   App app([&checker, &cloud_topic](Context& context) {
     std::vector<std::unique_ptr<Node>> nodes;

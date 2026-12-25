@@ -1,0 +1,25 @@
+# 3D 지도로 피하는 팔: 시뮬 · 진짜가 같이 쓰는 값. 이 파일을 바로 쓰지 말고 sim.yaml 이나 real.yaml 을 고른다 (자동으로 가리지 않는다)
+esdf:
+  global_frame: odom
+  cloud_topic: points          # 자기 몸을 뺀 구름
+  voxel_size: 0.01
+  min_weight: 2.0
+  clear_range_m: 8.0
+moveit_planner:
+  planner:
+    plugin: srf_moveit/RRTConnectPlanner
+  read_esdf_world: true
+  esdf_service_name: esdf/get_esdf_and_gradient
+  world_frame: odom
+  grid_center_m: [-0.08, 0.0, 0.29]   # base_link 에서 본 상자 가운데
+  grid_size_m: [0.96, 0.96, 0.66]
+  collision_padding: 0.01
+  allowed_planning_time: 5.0
+  lower_limits: [-3.1416, -3.1416, -3.1416, -1.79]   # 분리수거 앱의 kArmLower · kArmUpper 와 같게: 수납 자세 (joint2 -118.9 도, joint3 87.4 도) 가 순정 한계 밖이다
+  upper_limits: [3.1416, 3.1416, 3.1416, 2.04]
+move_group:
+  look_around:                 # <move_group>/look_around 를 사람이 부를 때만 돈다
+    joint1: [-1.571, -1.309, -1.047, -0.785, -0.524, -0.262, 0.0, 0.262, 0.524, 0.785, 1.047, 1.309, 1.571]
+    joint2_joint3: [-0.7636, -0.0893]
+    joint4: [1.359, 0.853, 0.329, -0.194, -0.718]   # 카메라 숙임 59 · 30 · 0 · -30 · -60 도
+    settle_time: 0.5

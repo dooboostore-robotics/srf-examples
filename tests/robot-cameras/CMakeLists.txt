@@ -1,0 +1,3 @@
+# robot-cameras: 한 로봇에 손목 RealSense 와 앞 파이캠을 같이 달아도 둘 다 영상이 나오는지 (multi-control · recycling 로봇의 구성)
+srf_examples_test(robot_cameras robot_cameras.cpp)
+target_link_libraries(robot_cameras PRIVATE realsense_srf::sim picam_srf::sim srf_simulator::assets srf_simulator::robots)

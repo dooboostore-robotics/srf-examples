@@ -1,3 +1,5 @@
+English · [한국어](VLM_KO.md)
+
 # VLM — image + question → text (JSON)
 
 **Goal**: a small vision-language model that takes one photo and an English question and answers "what is visible where" as JSON text.
@@ -5,7 +7,7 @@ Instead of building a model from scratch, it lightly fine-tunes (LoRA) a small o
 
 ## 0. Current status
 
-- **The engine does not call the VLM.** The engine nodes are `engine/nodes/{detect,mission,nav,status,vla}` and no code calls `/query`.
+- **The engine does not call the VLM.** The engine nodes are `engine/nodes/{camera,mission,nav,status,vla}` and no code calls `/query`.
 - Object finding is done by the **detector** (`ml/yolo-obb`, `tools/detect_server.py`). Why: bboxes the VLM emits as text have low IoU and are hard to use as positions (comment in `ml/detector/train.py`: IoU 2~6 %), while the detector is small and fast enough to run on CPU.
 - So this folder is training and server code kept for when "image + text" questions are needed again. There is a separate path for asking large commercial models about images: `POST /<provider>/vlm` in `tools/cloude`.
 
@@ -14,7 +16,7 @@ Instead of building a model from scratch, it lightly fine-tunes (LoRA) a small o
 | Item | Value (source) |
 |---|---|
 | Base | `HuggingFaceTB/SmolVLM2-500M-Video-Instruct` (`ml/common/smol.py BASE_MODEL`) |
-| What is tuned | LoRA on the language model's q/k/v/o · gate/up/down (rank 16, alpha 32, dropout 0.05). Vision encoder frozen (`train.py:159-162`) |
+| What is tuned | LoRA on the language model's q/k/v/o · gate/up/down (rank 16, alpha 32, dropout 0.05). Vision encoder frozen (`train.py`) |
 | Loss | Answer tokens only — the question side is masked with `-100` |
 | Report | Appended to `<out>/metrics.csv`; `<out>/report.html` is rewritten continuously (`ml/common/report.py`) |
 | Resume | `--resume auto`: from the latest checkpoint · the epoch after the last finished one |

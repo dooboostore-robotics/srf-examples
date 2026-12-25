@@ -1,6 +1,7 @@
 """ml/ 에서, libs/srf-gym/.venv 의 파이썬으로: python -m unittest rl_pick.test_env   (world/out 이 있어야 한다)"""
 import json
 import math
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,6 +74,14 @@ class PickEnvTest(unittest.TestCase):
         env = make(24)
         env.look = lambda: [torch.full((24,), -0.03), torch.zeros(24)]
         self.assertLess(summary(rollout(env, straight(env)), ~env.lying)["lifted"], 0.2)
+
+    def test_joint_limits_are_the_apps(self):
+        """학습이 자르는 관절 한계 (모델에서 읽음) = 앱이 자르는 한계."""
+        app = (Path(__file__).parents[2] / "engine/nodes/mission/mission_policy.hpp").read_text()
+        env = make(1)
+        for name, mine in (("kArmLower", env.lower), ("kArmUpper", env.upper)):
+            theirs = [float(v) for v in re.search(name + r"\{([^}]*)\}", app)[1].split(",")]
+            self.assertTrue(np.allclose(mine, theirs, atol=1e-4), name)
 
     def test_policy_moves_the_arm_only_while_approaching(self):
         env = make(12)

@@ -1,0 +1,5 @@
+# points-map-surface 의 viz 설정 — run-viz-web.sh · run-simulator-vizweb.sh 가 --config 로 넘긴다. packages: URDF 의 package:// 를 푸는 표 (상대 경로는 이 파일 기준)
+packages:
+  points_map_surface_description: ../engine/description/points_map_surface_description
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

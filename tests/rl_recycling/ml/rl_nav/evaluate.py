@@ -5,7 +5,8 @@ import torch
 from srf_gym.evaluate import BaseEvaluation, random, summary, zero
 
 FIELDS = {"arrive": "도착", "contact": "닿음", "time_out": "시간 초과", "progress": "간 길의 비율", "still": "제자리 비율", "turns": "한 판에 돈 바퀴", "detour": "간 거리 / 길 길이", "jump": "질러가 건너뛴 길의 비율", "seconds": "걸린 시간 s",
-          "edge": "끝 값 명령의 몫", "change_v": "한 걸음의 명령 변화 m/s", "change_w": "한 걸음의 명령 변화 rad/s", "accel_v": "가속 m/s²", "accel_w": "각가속 rad/s²"}
+          "edge": "끝 값 명령의 몫", "change_v": "한 걸음의 명령 변화 m/s", "change_w": "한 걸음의 명령 변화 rad/s", "accel_v": "가속 m/s²", "accel_w": "각가속 rad/s²",
+          "replans": "길을 다시 낸 횟수", "waited": "길이 없어 서서 기다린 s"}
 
 
 def pursuit(env):
@@ -58,12 +59,13 @@ class RlNavEvaluation(BaseEvaluation):
     def begin(self):
         env, n = self.env, self.env.num_envs
         zeros = lambda *shape: torch.zeros(n, *shape, device=env.device)
-        self.still, self.turned, self.moved, self.seconds, self.jumped, self.edge = (zeros() for _ in range(6))
+        self.still, self.turned, self.moved, self.seconds, self.jumped, self.edge, self.replans, self.waited = (zeros() for _ in range(8))
         self.change, self.accel, self.velocity = zeros(2), zeros(2), env.velocity.clone()
         self.middle, self.half = (env.actions.high + env.actions.low) / 2, (env.actions.high - env.actions.low) / 2
         self.fastest = 2 * env.actions.high[0] * env.dt  # 한 걸음에 이보다 더 나아갔으면 길을 건너뛴 것이다
         self.lengths = (env.command.path[:, 1:] - env.command.path[:, :-1]).norm(dim=2).sum(1)[env.scene]
-        self.start, self.progress, self.track = env.progress.clone(), env.progress, [env.position.clone()]
+        self.start = self.progress = env.passed + env.progress
+        self.track = [env.position.clone()]
 
     def measure(self, alive, going):
         env = self.env
@@ -77,7 +79,9 @@ class RlNavEvaluation(BaseEvaluation):
         self.change += going[:, None] * (env.action - env.previous).abs()
         self.accel += going[:, None] * (env.velocity - self.velocity).abs() / env.dt
         self.velocity = env.velocity.clone()
-        self.progress = torch.where(going, env.progress, self.progress)
+        self.progress = torch.where(going, env.passed + env.progress, self.progress)
+        self.replans = torch.where(going, env.replans, self.replans)
+        self.waited += going * env.waiting * env.dt
         self.track.append(torch.where(going[:, None], env.position, self.track[-1]))
 
     def finish(self):
@@ -86,6 +90,7 @@ class RlNavEvaluation(BaseEvaluation):
             "progress": (self.progress - self.start) / self.lengths, "still": self.still * self.env.dt / self.seconds, "turns": self.turned, "detour": self.moved / self.lengths,
             "jump": self.jumped / self.lengths, "seconds": self.seconds, "edge": self.edge / steps,
             "change_v": self.change[:, 0] / steps, "change_w": self.change[:, 1] / steps, "accel_v": self.accel[:, 0] / steps, "accel_w": self.accel[:, 1] / steps,
+            "replans": self.replans, "waited": self.waited,
         }
 
     def groups(self):

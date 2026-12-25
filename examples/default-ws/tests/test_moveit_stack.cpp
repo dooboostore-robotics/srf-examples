@@ -25,7 +25,7 @@
 #include "test_framework.hpp"
 
 #ifndef SRF_DEFAULT_WS_URDF_PATH
-#define SRF_DEFAULT_WS_URDF_PATH "engine/description/urdf/turtlebot3_real.urdf"
+#define SRF_DEFAULT_WS_URDF_PATH "engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 
 namespace {

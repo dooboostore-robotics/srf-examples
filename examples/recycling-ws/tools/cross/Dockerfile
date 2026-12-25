@@ -9,7 +9,7 @@ RUN set -e; f=/etc/apt/sources.list.d/ubuntu.sources; \
     dpkg --add-architecture arm64; apt-get update; \
     apt-get install -y --no-install-recommends cmake make pkg-config git ca-certificates file \
       gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu \
-      libjpeg-dev:arm64 zlib1g-dev:arm64 libzstd-dev:arm64 libusb-1.0-0-dev:arm64 libudev-dev:arm64; \
+      libjpeg-dev:arm64 zlib1g-dev:arm64 libzstd-dev:arm64 libsodium-dev:arm64 libusb-1.0-0-dev:arm64 libudev-dev:arm64; \
     rm -rf /var/lib/apt/lists/*
 COPY aarch64.cmake /opt/aarch64.cmake
 ENV CMAKE_TOOLCHAIN_FILE=/opt/aarch64.cmake \

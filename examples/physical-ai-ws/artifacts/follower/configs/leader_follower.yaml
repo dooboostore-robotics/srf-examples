@@ -1,4 +1,4 @@
-# 따라갈 리더 App 의 주소 (시뮬레이터는 자기 leader 를 쓴다). 리더에 토큰이 있으면 token_file 도 (이 파일 폴더 기준)
+# 따라갈 리더 App 의 주소 (시뮬레이터는 자기 leader 를 쓴다). 리더가 목록의 App 만 받으면 그 공개키를 public_key 에 (내 비밀키는 app.yaml 의 network.key_file)
 leader: {host: 127.0.0.1, port: 9000}
 # leader_follower 노드의 파라미터. 안 적은 것은 노드의 기본값 (README 의 표)
 parameters:

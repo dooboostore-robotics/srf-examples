@@ -3,3 +3,5 @@ packages:
   srf_recycling_ws_description: ../../../../recycling-ws/engine/description/srf_recycling_ws_description
   turtlebot3_description: ../../../../../libs/srf-simulator/data/robots/robotis/turtlebot3_description
   open_manipulator_x_description: ../../../../../libs/srf-simulator/data/robots/robotis/open_manipulator_x_description
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

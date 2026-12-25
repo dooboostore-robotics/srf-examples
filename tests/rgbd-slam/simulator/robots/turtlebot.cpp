@@ -41,8 +41,8 @@ SimRobot make_turtlebot2(const RobotArgs& a) {
   SimRobot r = make_turtlebot(a);
   r.engine.robot_description = read_text(std::string(RGBD_SLAM_DESCRIPTION_DIR) + "/turtlebot2.urdf");
   r.engine.cameras = {"camera_front", "camera_rear"};
-  r.engine.camera_points_topic = "concatenated/pointcloud";  // concatenate_data 가 둘을 base_link 로 합친 것 (바퀴 odom 으로 움직임 보정)
-  r.engine.concatenate_fixed_frame = "odom";
+  r.engine.camera_points_topic = "merged/pointcloud";  // point_cloud_merge 가 둘을 base_link 로 합친 것 (바퀴 odom 으로 움직임 보정)
+  r.engine.merge_fixed_frame = "odom";
   r.camera_title = "터틀봇 위 RealSense 둘 (앞 · 뒤)";
   return r;
 }

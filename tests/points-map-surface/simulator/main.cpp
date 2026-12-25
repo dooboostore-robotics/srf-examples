@@ -5,7 +5,7 @@
 //   robots/     로봇마다 파일 하나 (robots/robot.hpp 의 SimRobot — 몸 · 하드웨어 시뮬 장치 · engine 설정 · 화면 탭):
 //                 turtlebot (기본)       TurtleBot3: 2D 라이다 (scan) + 카메라. cartographer 는 scan + points
 //                 turtlebot-camera       TurtleBot3 에서 2D 라이다를 뺀 것: 카메라만. cartographer 는 points 만 (collision_monitor 없음)
-//                 turtlebot-manipulator  TurtleBot3 + 팔: 2D 라이다 + 그리퍼 위 카메라 (팔을 움직이면 카메라가 따라간다)
+//                 turtlebot-manipulator  TurtleBot3 + 팔: 2D 라이다 + 손목 카메라 (팔을 움직이면 카메라가 따라간다)
 //                 drone                  드론: 카메라만. cartographer 는 points 만
 //                 drone-lidar            드론: 3D 라이다 (lidar/points) + 카메라. cartographer 는 라이다 클라우드를 points 입력으로 받는다
 //   하드웨어 시뮬: 각 하드웨어 레포의 sim/ (opencr-srf · lds03-srf · realsense-srf) 이 로봇의 장착 자리에 붙고, engine 에 실기와 같은 장치로 들어간다.
@@ -37,6 +37,7 @@
 #include "realsense_srf/sim/simulated_realsense.hpp"
 #include "robots/robot.hpp"
 #include "srf_engine/app.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_engine/time/time.hpp"
@@ -161,7 +162,7 @@ struct Bot {
 int main(int argc, char** argv) {
   const Args args(argc, argv);
   if (args.help()) {
-    std::printf("usage: points_map_surface_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena] [--port 9000] [--maps DIR] [--artifacts DIR] [--altitude M]\n"
+    std::printf("usage: points_map_surface_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena] [--port 9000] [--config APP_YAML] [--maps DIR] [--artifacts DIR] [--altitude M]\n"
                 "         [--points-topic NAME|\"\"] [--points-min-height 0.05] [--points-max-height 0.5] [--seed 42] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
                 "  종류: %s.  예: --robots t1:turtlebot,t2:turtlebot@1.5;0;3.14,d1:drone@0;1.5\n"
                 "  로봇 하나 (예전 옵션): [--robot 종류] [--name 이름] — --robots 가 없을 때\n"
@@ -195,6 +196,8 @@ int main(int argc, char** argv) {
     return 2;
   }
   const int port0 = args.get("--port", 9000);
+  const auto config_path = args.value("--config");
+  const auto config = config_path ? AppConfig::load(*config_path) : AppConfig();  // network: 보안 · 열쇠 · 받는 App 의 목록
   const std::string artifacts = args.get("--artifacts", std::string(POINTS_MAP_SURFACE_ARTIFACTS_DIR));  // 기본: simulator/artifacts — 로봇마다 그 아래 <이름>/ (viz 중앙 서버는 viz/artifacts)
   const auto seed = static_cast<std::uint32_t>(args.get("--seed", 42));
   const bool noisy = !args.flag("--no-noise");
@@ -229,11 +232,13 @@ int main(int argc, char** argv) {
     options.time_source = time_source;
     options.name = bot->spec.name;
     options.artifacts_directory = artifacts;  // 이 로봇 App 의 파일 = artifacts/<로봇 이름>/ (지도 …) — Context 가 이름을 붙여 만든다
+    options.packages = {{"points_map_surface_description", std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description"}};  // package:// 메시 (SLAM · 재구성의 자기 몸 거르기)
     options.network.name = options.name;
     options.network.host = "0.0.0.0";
     options.network.port = static_cast<std::uint16_t>(port);
     options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";  // 밖에서 온 cmd_vel 은 twist_mux 를 거친다 (recycling-ws 와 같다)
     if (const char* server = std::getenv("SRF_VIZ_SERVER"); server != nullptr && *server != '\0') options.network.servers.push_back(server);
+    config.add_network(options.network);
     bot->app = std::make_unique<App>(nullptr, options);
     Context& context = bot->app->context();
 
@@ -244,7 +249,7 @@ int main(int argc, char** argv) {
                : bot->spec.kind == "turtlebot-manipulator"                         ? make_turtlebot_manipulator(robot_args)
                                                                                     : make_drone(robot_args, bot->spec.kind == "drone-lidar");
     if (bot->sim.engine.robot_description.empty()) {
-      std::fprintf(stderr, "URDF 를 읽지 못했다 (%s)\n", srf_simulator::robots::robots_directory().c_str());
+      std::fprintf(stderr, "URDF 를 읽지 못했다 (%s)\n", POINTS_MAP_SURFACE_DESCRIPTION_DIR);
       return 1;
     }
     auto& slot = simulator.add_robot(*bot->sim.robot, *bot->app);  // 로봇 ↔ App
@@ -252,18 +257,21 @@ int main(int argc, char** argv) {
     // 하드웨어 시뮬: 이 로봇의 장착 자리에 붙인다
     if (bot->sim.opencr) simulator.add_plugin(*bot->sim.opencr, slot);
     if (bot->sim.lidar) simulator.add_plugin(*bot->sim.lidar, slot);
-    const std::string mesh_dir = srf_simulator::robots::robots_directory() + "/robotis/turtlebot3_description/urdf";  // package:// 메시 (앱 사본 URDF 의 순정 부품도 srf-simulator 에서 찾는다)
+    const std::string mesh_dir = std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/urdf";  // package:// 메시를 찾는 기준 (이 앱의 패키지)
     realsense_srf::sim::SimulatedRealSenseOptions camera_options;
     camera_options.model = realsense_srf::sim::DepthModel::d435();
     camera_options.serial = bot->spec.name;  // 탭 이름 · stats 에 로봇 이름이 나온다
     camera_options.urdf_text = bot->sim.engine.robot_description;
     camera_options.urdf_dir = mesh_dir;
-    camera_options.color_link = camera_options.depth_link = bot->sim.camera_link;
+    camera_options.color_link = bot->sim.engine.camera_color_frame, camera_options.depth_link = bot->sim.engine.camera_depth_frame;  // 메시지의 frame_id 와 같은 자리에서 본다
+    camera_options.hidden_links = {"end_effector_link"};  // URDF 표시용 빨간 상자 (실물에는 없다)
     camera_options.noisy = noisy;
     camera_options.seed = seed + static_cast<std::uint32_t>(i);
     bot->camera = std::make_unique<realsense_srf::sim::SimulatedRealSense>(camera_options);
     simulator.add_plugin(*bot->camera, slot);  // 장면 = 월드 (SceneSource: 모양 + 열기구 + 로봇들)
-    world.add_robot_mesh(*bot->sim.robot, std::make_shared<const render::RobotMesh>(bot->sim.engine.robot_description, mesh_dir), bot->sim.joints);
+    auto mesh = std::make_shared<render::RobotMesh>(bot->sim.engine.robot_description, mesh_dir);
+    for (const auto& link : camera_options.hidden_links) mesh->hide_link(link);  // 카메라는 월드가 그린 로봇도 본다
+    world.add_robot_mesh(*bot->sim.robot, std::move(mesh), bot->sim.joints);
 
     // engine: 로봇이 정한 설정에 지도 폴더 · 명령줄에서 바꾼 것만 더하고, 하드웨어 시뮬 장치를 넣는다
     auto& engine = bot->sim.engine;
@@ -354,6 +362,8 @@ int main(int argc, char** argv) {
   if (headless) {
     int signal = 0;
     sigwait(&stop_signals, &signal);
+    sigdelset(&stop_signals, SIGTERM);
+    pthread_sigmask(SIG_UNBLOCK, &stop_signals, nullptr);  // 두 번째 Ctrl+C 는 끝나기를 기다리지 않는다
   } else {  // 진실 화면 + 오른쪽 탭 (로봇마다 카메라 · 팔) — 위쪽 메뉴에서 로봇 고르기
     srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), *bots.front()->ui, "cmd_vel_teleop", nullptr,
                                       [&simulator](double next) { simulator.runner().set_speed(next); }, speed);

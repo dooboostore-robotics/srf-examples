@@ -1,7 +1,9 @@
+English · [한국어](README_KO.md)
+
 # ml — where the robot's AI models are built
 
 **Goal**: from the wrist camera alone, the robot (Pi) should ① find cans, PET bottles, paper and the recycling bins, and ② pick them up with the arm.
-The models are heavy, so they run on an **HTTP server on the PC (GPU)**, not on the robot; the robot engine sends images and only receives answers.
+The models are heavy, so they run on an **HTTP server on the PC (GPU)**, not on the robot; our programs send images and only receive answers.
 This folder is the side that **builds** those models (data conversion → training → evaluation → ONNX). The servers live in `tools/`.
 For the concepts (why it is split this way), see [CONCEPTS.md](CONCEPTS.md).
 
@@ -9,14 +11,14 @@ For the concepts (why it is split this way), see [CONCEPTS.md](CONCEPTS.md).
 
 | Model | Input → output | Training code | Server (port) | Called from the engine by |
 |---|---|---|---|---|
-| **Detector** (YOLO-OBB · YOLO-seg · CenterNet) | One image → object boxes `[{category, label, bbox 0~1000, angle?}]` + AprilTags | `ml/yolo-obb/` · `ml/yolo-seg/` · `ml/detector/` | `tools/detect_server.py` (:8768) | `object_detector` node (always) |
+| **Detector** (YOLO-OBB · YOLO-seg · CenterNet) | One image → object boxes `[{category, label, bbox 0~1000, angle?}]` + AprilTags | `ml/yolo-obb/` · `ml/yolo-seg/` · `ml/detector/` | `tools/detect_server.py` (:8768) | `object-detector`, the PC program (always) |
 | **VLA** (SmolVLA) | Wrist color + depth + 9 arm state values + instruction → action chunk `[v, w, j1~4, grip, done] × 50` | `ml/vla/` (lerobot) | `tools/vla_server.py` (:8766) | `vla_pilot` node (when policy `pick.vla.enabled`) |
-| **AI API grasp point** (Claude · OpenCode) | Wrist image + state JSON → grasp plan JSON | No training | `tools/cloude/cloude_ai_server.py` (:8769) | `mission_manager` (when policy `pick.planner.mode: claude`) |
+| **AI API grasp point** (Claude · OpenCode) | Wrist image + state JSON → grasp plan JSON | No training | `tools/cloude/cloude_ai_server.py` (:8769) | None (the pick code no longer asks it) |
 | VLM (SmolVLM2 LoRA) | Image + question → text (JSON) | `ml/vlm/` | `tools/vlm_server.py` (:8766) | None (only the server and training code remain) |
 | LLM (Ollama gateway) | Chat → text | No training | `tools/llm_server.py` (:8767) | None |
 
-- Evidence: the engine nodes are only `engine/nodes/{detect,mission,nav,status,vla}`, and no code in engine, viz or tests calls `:8767` or `/query`.
-- The default pick is the **scripted pick** (`pick.vla.enabled: false`, `pick.planner.mode: script` in `artifacts/srf_recycling_ws/configs/policy/mission/default.yaml`). VLA and the AI API are selectable alternatives; on failure they fall back to the scripted pick (`pick.vla.fallback: true`).
+- Evidence: the engine nodes are only `engine/nodes/{camera,mission,nav,status,vla}`, detection is `object-detector/`, and no code in engine, viz or tests calls `:8767` or `/query`.
+- The default pick is the **scripted pick** (`pick.vla.enabled: false`, `pick.planner.mode: script` in `artifacts/srf_recycling_ws/configs/policy/mission/default.yaml`). VLA is the selectable alternative; on failure it falls back to the scripted pick (`pick.vla.fallback: true`).
 - Model names to use are in `artifacts/srf_recycling_ws/configs/ml/model.json` (`{"detector": {"model": …}, "vla": {"model": "<run>/<step>"}}`) — selecting one in viz makes the node rewrite this file (`engine/nodes/model_config.hpp`).
 
 ## Folders
@@ -50,7 +52,7 @@ For the concepts (why it is split this way), see [CONCEPTS.md](CONCEPTS.md).
 | `tools/.venv` | `./tools/setting-venv.sh [--cuda\|--cpu]` (with CUDA, also onnxruntime-gpu for CUDA 12 in `tools/.ort-cuda12`) | Detection, VLM and LLM servers |
 
 Why VLA has its own: lerobot pins the torch version, so it cannot share an environment with the other training code (see the comments in `ml/vla/setting-venv.sh`).
-The AI API server (`tools/cloude`) uses only the standard library — without `tools/.venv` it runs on `python3` (`tools/run-cloude.sh:8-9`).
+The AI API server (`tools/cloude`) uses only the standard library — without `tools/.venv` it runs on `python3` (`tools/run-cloude.sh`).
 
 ## Starting and stopping servers
 
@@ -81,5 +83,5 @@ The AI API server (`tools/cloude`) uses only the standard library — without `t
 | `artifacts/models/vlm/<name>/` | ONNX folders the VLM server can choose from (those with `decoder_model_merged.onnx`) |
 | `artifacts/ml/hf-cache` · `artifacts/ml/vlm/hf-cache` | Hugging Face caches (VLA · VLM) |
 
-Only the PC servers read model files. They are not copied to the robot (Pi) — the engine just asks over HTTP.
+Only the PC servers read model files. They are not copied to the robot (Pi) — answers come over HTTP.
 **Stop servers that share the GPU before training** (`./stop-ai-servers.sh`).

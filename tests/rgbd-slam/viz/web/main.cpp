@@ -79,16 +79,14 @@ int main(int argc, char** argv) {
   realsense_srf::viz::register_web_plugin(registry);  // RealSense Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 
   srf_engine::net::PeerNetworkOptions network;
-  network.receive_from_known_apps = true;  // 보기만 하는 App: 이 viz 에 토큰이 있어도, 토큰을 아는 로봇의 지도 · 스캔을 받는다
+  network.trust_known_apps = true;  // 보기만 하는 App: 이 viz 에 받는 App 의 목록이 있어도, 키로 확인한 로봇의 지도 · 스캔을 받는다
   network.name = "rgbd_slam_viz_web";
-  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.token);
+  if (!options.robot_host.empty()) network.add_server(options.robot_host, options.robot_port, options.server_key);
   srf_engine::Context::Options app_options;
   app_options.network = std::move(network);
-  if (!options.config.empty()) {
-    const auto config = srf_engine::AppConfig::load(options.config);
-    app_options.packages = config.packages();     // --config: URDF 메시 (/package/…)
-    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
-  }
+  const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
+  app_options.packages = config.packages();     // --config: URDF 메시 (/package/…)
+  config.add_tool_network(app_options.network, false, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_engine::App app(nullptr, app_options);
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());
   if (!web.initialize(error)) {

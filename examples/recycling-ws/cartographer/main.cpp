@@ -2,7 +2,8 @@
 //   로봇은 SRF_RECYCLING_WS_SLAM_REMOTE=1 로 켠다 (엔진이 cartographer 를 안 만든다). 이름이 같아 (cartographer_node) 로봇의 map_catalog ·
 //   costmap · navigation 이 그대로 쓴다: 카메라 구름 · TF 를 받고 map → odom TF · map · map_surface 를 로봇으로 낸다.
 //   파라미터는 엔진과 같은 것 (engine/cartographer_parameters.hpp).
-//   srf_recycling_ws_cartographer [--robot HOST:PORT] [--token TOKEN] [--slam]
+//   srf_recycling_ws_cartographer [--robot HOST:PORT] [--key-file FILE] [--server-key KEY] [--slam]
+#include <cstdlib>
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -16,6 +17,7 @@
 
 #include "cartographer_parameters.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
+#include "srf_engine/net/keys.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"
@@ -27,13 +29,15 @@
 
 namespace {
 std::atomic<bool> g_stop{false};
-void request_stop(int) { g_stop.store(true); }
+void request_stop(int signal) {
+  if (g_stop.exchange(true) && signal == SIGINT) std::_Exit(130);  // 두 번째 Ctrl+C: 끝나기를 기다리지 않는다
+}
 }  // namespace
 
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
-    std::cout << "usage: srf_recycling_ws_cartographer [--robot HOST:PORT] [--token TOKEN] [--slam] [--config APP_YAML]\n"
+    std::cout << "usage: srf_recycling_ws_cartographer [--robot HOST:PORT] [--key-file FILE] [--server-key KEY] [--slam] [--config APP_YAML]\n"
                  "  cartographer (SLAM · 위치 잡기) 를 로봇 밖 PC 에서 돌린다. 로봇은 SRF_RECYCLING_WS_SLAM_REMOTE=1 로 켠다\n"
                  "  --robot  로봇 (기본: SRF_ROBOT, 없으면 127.0.0.1:9000)\n"
                  "  --slam   mapping 으로 시작 (없으면 idle — viz 의 start SLAM · load 로 바꾼다)\n"
@@ -42,7 +46,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   const std::string robot = args.get("--robot", srf_engine::env::get("SRF_ROBOT", "127.0.0.1:9000"));
-  const std::string token = args.get("--token", srf_engine::env::get("SRF_TOKEN", ""));
+  const std::string secret_key = srf_engine::net::key_argument(args), robot_key = args.get("--server-key", "");  // 로봇이 목록의 App 만 받을 때
   const bool slam = args.flag("--slam");
   const std::string config = args.get("--config", std::string());
   for (const auto& list : {args.unknown(), args.positional()}) {
@@ -60,11 +64,13 @@ int main(int argc, char** argv) {
   const std::string visual = srf_engine::env::get("SRF_RECYCLING_WS_VISUAL_TOPIC", points);
   srf_engine::net::PeerNetworkOptions network;
   network.name = "srf_recycling_ws_cartographer";
-  network.servers = {robot};  // 끊기면 1 초마다 다시 붙는다
-  network.token = token;
+  network.servers.emplace_back(robot, robot_key);  // 끊기면 1 초마다 다시 붙는다
+  network.secret_key = secret_key;
   srf_engine::Context::Options options;
   options.network = std::move(network);
-  if (!config.empty()) options.packages = srf_engine::AppConfig::load(config).packages();  // package:// 메시 (자기 몸 거르기)
+  const auto app_config = config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(config);
+  options.packages = app_config.packages();             // package:// 메시 (자기 몸 거르기)
+  app_config.add_tool_network(options.network, false);  // network 절: 보안 · 열쇠 (명령줄이 이긴다). 붙기만 한다: 열쇠를 하나도 안 주면 보안 끔
   srf_cartographer::CartographerNode* node = nullptr;
   srf_engine::App app(
       [&](srf_engine::Context& context) {

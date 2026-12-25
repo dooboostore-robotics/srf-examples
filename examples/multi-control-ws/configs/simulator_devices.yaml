@@ -1,7 +1,7 @@
 # 로봇마다 더 다는 장치 (시뮬레이터). 로봇 이름 → 장치 → 그 드라이버 노드의 파라미터 ({} = 기본값). 안 적은 장치는 안 단다
 #   iphone (SensorStream 앱) · android (SensorServer 앱): 폰의 IMU → imu/data. 로봇 하나에 하나만
 #   phone_rpy: 붙인 각도 (도, base_footprint 에서 본 roll · pitch · yaw) → 고정 TF phone_link
-#   picam: 라즈베리파이 카메라 → camera/image_raw/compressed (RealSense 와 같은 자리)
+#   picam: 라즈베리파이 카메라 → camera/image_raw/compressed (몸 앞. 팔 없는 로봇에서는 RealSense 와 같은 자리)
 robot1:
   iphone: {}
   phone_rpy: [90, 0, 90]

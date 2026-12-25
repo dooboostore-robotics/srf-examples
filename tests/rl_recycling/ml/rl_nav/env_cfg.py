@@ -1,5 +1,7 @@
 """rl_nav 설정 — 주행 과제의 숫자는 모두 여기 (로봇은 ../robot_cfg.py, PPO 는 agent.py). 단위는 m · rad · s · kg."""
-from robot_cfg import WafflePiArmCfg
+from pathlib import Path
+
+from robot_cfg import CALIBRATION, FLOOR_FRICTION, NAME, WHEEL_FRICTION, WafflePiArmCfg, calibrated
 from srf_gym.configclass import configclass
 from srf_gym.envs.base_env_cfg import BaseEnvCfg, SceneCfg
 
@@ -22,6 +24,19 @@ class PathCfg:
 
 
 @configclass
+class ReplanCfg:
+    """길을 앱처럼 다시 낸다 (planner.py). 앱의 global_costmap · planner_server · bt_navigator 와 같은 이름 · 같은 값"""
+    enabled = False             # 끔 = 길은 지도만 보고 낸 것 하나로 끝까지. 켬 = 라이다가 본 상자에 막히면 돌아가는 길로, 길이 없으면 선다
+    replanning_period = 1.0     # 막혔는지 보는 주기 · 길이 없을 때 다시 묻는 주기
+    obstacle_max_range = 2.5
+    raytrace_max_range = 3.0
+    inflation_radius = 0.25
+    cost_scaling_factor = 3.0
+    tolerance = 0.5
+    max_points = 200            # 길 하나의 점 (spacing 마다)
+
+
+@configclass
 class ActionCfg:
     """cmd_vel"""
     linear = [-0.05, 0.26]
@@ -37,13 +52,13 @@ class VelocitySmootherCfg:
 
 @configclass
 class CollisionMonitorCfg:
-    stop = [0.13, 0.14]         # 앞 x, 좌우 y
-    slow = [0.27, 0.17]
+    stop = [0.1455, 0.163]      # 앞 x, 좌우 y: 몸 앞 6 cm · 옆 1 cm (앱과 같은 규칙, 시험이 몸과 견준다). 물건을 든 판은 두 앞 x 가 든 몸만큼 길다
+    slow = [0.2855, 0.193]      # 몸 앞 20 cm · 옆 4 cm
     slowdown_ratio = 0.6
     min_points = 4
     max_observation_range = 1.5
     reverse_escape_ratio = 0.3
-    rotation_clearance = 0.22
+    rotation_clearance = 0.248  # 제자리 회전을 허락하는 둘레: 몸에서 가장 먼 꼭짓점 (뒤 모서리 0.238) + 1 cm. 뒤 135–204° 는 라이다가 못 본다
     rotation_escape_ratio = 1.0
     turn = []                   # 도는 쪽마다 다른 정지 다각형 (srf-nav velocity_polygon 의 하위 다각형들, 같은 이름의 값). [] = 끔 (지금 앱과 같다)
 
@@ -55,7 +70,7 @@ class ScanCfg:
     range_max = 3.5
     blocked_deg = [135, 204]    # 몸 뒤 구조물에 가려 빈다
     blocked_ratio = 0.8         # 가려진 판의 비율. 늘 비면 정규화가 그 칸을 100 배로 키워, 한 번이라도 보이면 정책이 튄다
-    sigma = 0.01
+    sigma = 0.01                # 실측 2.9 mm · 미션 시뮬 3 mm 보다 세 배 넓게 흔든다. 설계 때의 시작값이고, 좁힌 것과 견줘 보지 않았다
     dropout = 0.006
 
 
@@ -67,14 +82,31 @@ class GoalCfg:
 
 @configclass
 class RandomizeCfg:
-    """[작은 쪽, 큰 쪽]. srf-twin 이 잰 불확실도가 나오면 바꾼다"""
-    delay_ticks = [0, 10]       # 0–100 ms
+    """[작은 쪽, 큰 쪽]. 잰 값이 있으면 measured() 가 바퀴 비 · 바퀴 마찰 · 몸무게를 바꾼다"""
+    source = "재지 않은 폭 (손으로 적은 범위)"
+    delay_ticks = [0, 20]       # 0–200 ms: 정책이 로봇에서 돌든 PC 에서 돌든 품는다 (PC 에서 명령이 바퀴에 닿기까지 잰 값 67–173 ms)
     wheel_friction = [0.7, 1.3]  # 곱
     wheel_gain = [0.8, 1.2]     # 곱
     body_mass = [0.9, 1.1]      # 곱
     load = [0.02, 0.30]         # 들었을 때 손의 무게
-    load_ratio = 0.5            # 들고 시작하는 비율
+    load_ratio = 0.5            # 들고 있는 판의 비율 (든 장면은 몸도 길도 그만큼 길다). 채점은 장면에 적힌 대로
     pose_sigma = [0.02, 0.02]   # 위치 추정 오차 (m, rad), 한 판 동안 그대로
+    wheel_ratio = []            # 바퀴 목표 속도에 곱, [왼쪽, 오른쪽] 의 범위. 난수 하나로 같이 흔든다 (녹화가 아는 것은 둘의 비다). 잰 값이 있을 때만 쓴다
+
+
+def measured(name, path):
+    """잰 값 (robot_cfg.py 의 NAME · CALIBRATION) 으로 고친 흔들기. 경로가 비었으면 손으로 적은 범위 그대로. 지연은 이 파일로 좁히지 않는다 (무선 왕복이 안 들었다)."""
+    cfg = RandomizeCfg()
+    if not path:
+        return cfg
+    names = ("wheel_left_ratio", "wheel_right_ratio", "floor_friction", "base_mass")
+    ranges, seen = calibrated(names, name, path)
+    left, right, friction, mass = ranges.values()
+    if friction[0] < FLOOR_FRICTION:
+        raise ValueError(f"floor_friction {friction}: 배우는 세상의 바닥 마찰 {FLOOR_FRICTION} 보다 작게는 못 흔든다 (큰 쪽이 이긴다)")
+    cfg.wheel_ratio, cfg.wheel_friction, cfg.body_mass = [left, right], [f / WHEEL_FRICTION for f in friction], mass
+    cfg.source = f"{name}, {Path(path).name}: {' · '.join(n if seen[n] else n + ' (못 가려냄)' for n in names)}"
+    return cfg
 
 
 @configclass
@@ -102,12 +134,13 @@ class RlNavEnvCfg(BaseEnvCfg):
 
     command = CommandCfg()
     path = PathCfg()
+    replan = ReplanCfg()
     action = ActionCfg()
     velocity_smoother = VelocitySmootherCfg()
     collision_monitor = CollisionMonitorCfg()
     scan = ScanCfg()
     goal = GoalCfg()
-    randomize = RandomizeCfg()
+    randomize = measured(NAME, CALIBRATION)
     rewards = RewardsCfg()
 
     def play(self):

@@ -1,3 +1,5 @@
+English · [한국어](VLA_KO.md)
+
 # VLA — wrist image + arm state → picking arm motion
 
 **Goal**: a robot standing in front of an object decides on its own, every 0.1 s, how to move the arm joints and gripper, given only a one-line instruction such as "pick up the can" and the wrist RealSense image.
@@ -42,7 +44,7 @@ The order and size of model inputs are defined in one place, `FORMATS` in `ml/vl
 
 ## 4. In the engine — the `vla_pilot` node (action `vla_pick`)
 
-1. `mission_manager` locks on, stops `pick.vla.start_m` (default 0.15 m) in front of the object, then calls `vla_pick` (policy `pick.vla.enabled`).
+1. `mission_manager` drives up to where the arm can reach the object, measures its center in the depth image, then calls `vla_pick` (policy `pick.vla.enabled` or skill `pick_vla`).
 2. The node builds the 9 state values from the latest wrist color · depth · joint_states and does `POST <server>/act/<vla from model.json>`.
 3. It executes the 50 received steps at 10 Hz, re-querying after `execute_steps` steps (default 2). While waiting, it keeps executing the remaining steps so motion never stops.
 4. Joints are clamped to their limits, and `vla_joint_offset_rad` from `artifacts/srf_recycling_ws/configs/offset/<real|sim>_vla_gripper_offset.json` is added when sending and subtracted from the state — compensating the zero difference between the simulated and real arm without retraining.
@@ -55,4 +57,4 @@ The server address is policy `pick.vla.url` (default `http://pa200.local:8766/ac
 - Demos come **only from the simulator**. There is no real-robot demonstration data — image and physics gaps are covered only by offsets and noise.
 - Demo targets are sampled where the arm can reach (0.10~0.50 m from the shoulder, ±90° lateral). Outside that range the situation is unseen.
 - Episodes the teacher failed are excluded from training. Buckets where the teacher often fails (marked `!` in the `teacher-eval.sh` table) have few demos.
-- The repo's `artifacts/srf_recycling_ws/configs/ml/model.json` has `vla.model = smolvla-v10/020000` (v10 format, 13 state values), but `vla_pilot` sends pick-format state of 9 → enabling VLA pick as-is makes the server return 400. Select a pick-format checkpoint.
+- `vla_pilot` sends the pick-format state of 9. A v10-format checkpoint (13 state values) makes the server return 400: select a pick-format one.

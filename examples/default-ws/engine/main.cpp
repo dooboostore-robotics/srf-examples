@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_engine/util/env.hpp"
 #include "srf/bag/recorder.hpp"
@@ -62,7 +63,7 @@
 #endif
 
 #ifndef SRF_DEFAULT_WS_URDF_PATH
-#define SRF_DEFAULT_WS_URDF_PATH "engine/description/urdf/turtlebot3_real.urdf"
+#define SRF_DEFAULT_WS_URDF_PATH "engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 #ifndef SRF_DEFAULT_WS_ARTIFACTS_DIR
 #define SRF_DEFAULT_WS_ARTIFACTS_DIR "artifacts"
@@ -109,14 +110,14 @@ void usage() {
                "                  [--camera-serial SERIAL] [--camera-rate HZ] [--camera-depth-rate HZ]\n"
                "                  [--camera-width PX] [--camera-height PX] [--camera-fps N]\n"
                "                  [--camera-quality N] [--camera-color-decimation N] [--camera-depth-decimation N]\n"
-               "                  [--executor-threads N]\n"
+               "                  [--executor-threads N] [--config APP_YAML]\n"
                "                  [--no-lidar] [--no-camera] [--slam] [--ros2] [--ros2-namespace NS]\n"
                "  --slam: SLAM(mapping)을 켠다 (없으면 idle). 원격 viz는 --fixed-frame map\n"
                "  --ros2: ROS 2 브리지를 프로세스 안에서 켠다 (SRF_DEFAULT_WS_WITH_ROS2=ON 빌드만).\n"
                "          ROS /cmd_vel은 cmd_vel_teleop으로 들어가 twist_mux·collision_monitor를 거친다\n"
                "  --ros2-namespace: ROS 2 쪽 토픽 접두어 (예: /pak → /pak/scan)\n"
                "  --record PATH: 로봇 프로세스 안에서 모든 토픽을 MCAP 파일에 녹화 (srf bag info/play로 본다)\n"
-               "  --token-file FILE: 이 파일의 토큰을 아는 피어만 붙게 한다 (안 주면 인증 없음)\n"
+               "  --config APP_YAML: network 절의 열쇠 (key_file) 와 붙을 수 있는 App 의 목록 (clients). network.security: true 를 적어야 쓴다: 기본은 누구나 붙는다\n"
                "  --no-announce: UDP 9099로 위치를 알리지 않는다 (srf app list / --robot auto에 안 보임)\n"
                "  --camera-rate: color Image 발행 주기 (기본 5Hz)\n"
                "  --camera-depth-rate: depth Image 발행 주기 (기본 2Hz)\n"
@@ -149,7 +150,7 @@ int main(int argc, char** argv) {
   bool slam = false;
   bool enable_ros2 = false;
   std::string record_path;
-  std::string token;
+  std::string config_path;
   bool announce = true;
   std::string ros2_namespace;
   std::string scan_topic;
@@ -177,7 +178,7 @@ int main(int argc, char** argv) {
     slam = args.flag("--slam");
     enable_ros2 = srf_engine::env::flag("SRF_DEFAULT_WS_ROS2", false) || args.flag("--ros2");
     record_path = args.get("--record", "");
-    token = srf_engine::net::token_argument(args);
+    config_path = args.get("--config", "");
     announce = srf_engine::env::flag("SRF_DEFAULT_WS_ANNOUNCE", true) && !args.flag("--no-announce");
     ros2_namespace = args.get("--ros2-namespace", srf_engine::env::get("SRF_DEFAULT_WS_ROS2_NAMESPACE", ""));
     scan_topic = args.get("--scan-topic", srf_engine::env::get("SRF_DEFAULT_WS_SCAN_TOPIC", "scan"));
@@ -233,8 +234,15 @@ int main(int argc, char** argv) {
     options.network.port = static_cast<std::uint16_t>(server_port);
     // Viz의 텔레옵은 cmd_vel로 오지만 로봇에서는 cmd_vel_teleop으로 받아야 한다.
     options.network.receive_remap["cmd_vel"] = "cmd_vel_teleop";
-    options.network.token = token;  // 비우면 인증 없음
     options.network.announce = announce;
+    if (!config_path.empty()) {
+      try {
+        srf_engine::AppConfig::load(config_path).add_network(options.network);
+      } catch (const std::exception& error) {  // 목록을 못 읽었는데 아무나 받지 않는다
+        std::cerr << "[srf_default_ws] " << error.what() << "\n";
+        return 2;
+      }
+    }
   }
   srf_engine::Context context(options);
   if (maps_dir.empty()) maps_dir = (std::filesystem::path(context.artifacts_directory()) / "maps").string();

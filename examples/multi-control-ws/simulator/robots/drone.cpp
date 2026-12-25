@@ -41,7 +41,7 @@ SimRobot make_drone(const RobotArgs& a, bool lidar3d) {
   auto* drone = static_cast<srf_simulator::robots::Drone*>(a.world.add(std::make_unique<srf_simulator::robots::Drone>(a.noisy, 42U, a.args.get("--altitude", a.profile.drone_altitude)), a.start));
   r.robot = drone;  // 카메라 장착 자리 (CameraMount) 는 드론이 구현한다 — 떠 있는 높이까지
   r.drivers.push_back(std::make_unique<DroneBridgeNode>(a.context, *drone));
-  r.engine.robot_description = srf_simulator::robots::robot_description("drone_description/urdf/drone.urdf");
+  r.engine.robot_description = read_app_urdf("urdf/drone.urdf");
   r.engine.points_topic = lidar3d ? "lidar/points" : POINTS_TOPIC_NAME;
   if (lidar3d) {  // 시뮬레이터 3D 라이다 (hardwares/lidar3d: ±45° · 3° 줄 · 5 m) 로 3D 지도의 옮겨진 물체 자국을 지운다
     r.engine.clear_cloud_topic = "lidar/points", r.engine.clear_miss_range = 5.0;

@@ -56,7 +56,7 @@ class WafflePiArm final : public srf_simulator::SimulatorRobot,
   void set_imu_callback(std::function<void(const srf_engine::msgs::Imu&)> callback) override;
   // 시뮬레이터 카메라가 월드 레이캐스트를 같은 시뮬레이션 스레드에서 하도록
   // pose가 갱신된 뒤 호출한다.
-  void set_camera_callback(std::function<void(double)> callback) override;
+  void set_camera_callback(const void* camera, std::function<void(double)> callback) override;
 
   // 수동 조작(패널)과 MoveIt/컨트롤러 명령의 우선순위를 전환한다.
   void set_manual_arm(bool manual);
@@ -142,7 +142,7 @@ class WafflePiArm final : public srf_simulator::SimulatorRobot,
 
   std::function<void(const srf_engine::msgs::LaserScan&)> scan_callback_;
   std::function<void(const srf_engine::msgs::Imu&)> imu_callback_;
-  std::function<void(double)> camera_callback_;
+  std::map<const void*, std::function<void(double)>> camera_callbacks_;
   std::vector<float> truth_scan_ranges_;
   srf_engine::msgs::Pose2D truth_scan_pose_;
 

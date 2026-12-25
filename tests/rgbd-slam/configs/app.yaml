@@ -4,3 +4,7 @@ configs:
   icp_odometry: icp_odometry.yaml  # icp_odometry 파라미터 — RealSense 손 몸
   visual_odometry: visual_odometry.yaml  # visual_odometry 파라미터 — --odometry rgb | rgb-imu
   icp_odometry_lidar: icp_odometry_lidar.yaml  # icp_odometry 파라미터 — 3D 라이다 몸 (handheld_lidar)
+packages:  # URDF 의 package://<패키지>/<경로> 를 푸는 표
+  rgbd_slam_description: ../engine/description/rgbd_slam_description
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

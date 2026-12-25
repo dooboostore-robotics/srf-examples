@@ -14,7 +14,7 @@
 #include "lds03_srf_qt_plugin.hpp"
 #include "opencr_srf_qt_plugin.hpp"
 #include "realsense_srf_qt_plugin.hpp"
-#include "manipulator_plugin.hpp"
+#include "srf_manipulation_qt_plugins.hpp"
 #include "srf_localization_qt_plugins.hpp"
 #include "srf_map_qt_plugins.hpp"
 #include "srf_nav_qt_plugins.hpp"
@@ -22,7 +22,6 @@
 #include "srf_teleop_qt_plugins.hpp"
 #include "srf_tf_qt_plugins.hpp"
 
-#include "plugins/moveit_plugin.hpp"
 #include "plugins/ai_plugin.hpp"
 #include "plugins/camera_plugin.hpp"
 #include "plugins/project_panel.hpp"
@@ -74,21 +73,18 @@ int main(int argc, char** argv) {
   srf_viz::qt::register_qt_plugins(registry, options.plugins);
   srf_teleop::viz::register_qt_plugins(registry, options.plugins);  // teleop (--teleop · --manual)
   srf_system_agent::viz::register_qt_plugins(registry, options.plugins);
-  // 주행·지도 패널 (slam · navigation) 은 srf-nav, 팔 패널 (manipulator) 은 srf-manipulation 의 viz/qt
+  // 주행·지도 패널 (slam · navigation) 은 srf-nav, 팔 패널 (moveit · manipulator) 은 srf-manipulation 의 viz/qt
   srf_nav::viz::register_qt_plugins(registry, options.plugins);
   srf_map::viz::register_qt_plugins(registry, options.plugins);  // markers · map_surface
   srf_tf::viz::register_qt_plugins(registry, options.plugins);
   srf_localization::viz::register_qt_plugins(registry, options.plugins);  // odometry
-  srf_manipulation::viz::register_qt_plugin(registry);
+  srf_manipulation::viz::register_qt_plugins(registry, options.plugins);
   const auto selected = [&options](const std::string& id) {
     return std::find(options.plugins.begin(), options.plugins.end(), id) != options.plugins.end();
   };
   if (selected("project_panel")) {
     registry.add("project_panel",
                  [] { return std::make_unique<srf_default_ws::viz::ProjectPanelPlugin>(); });
-  }
-  if (selected("moveit")) {
-    registry.add("moveit", [] { return std::make_unique<srf_default_ws::viz::MoveItPlugin>(); });
   }
   if (selected("rl_nav")) {
     registry.add("rl_nav", [] { return std::make_unique<srf_default_ws::viz::RlNavPlugin>(); });
@@ -107,11 +103,9 @@ int main(int argc, char** argv) {
   // 원격 Viz도 별도 net::Client 대신 App+PeerNetwork를 쓴다.
   srf_engine::Context::Options app_options;
   app_options.network = srf_viz::qt::peer_network_options(options);
-  if (!options.config.empty()) {
-    const auto config = srf_engine::AppConfig::load(options.config);
-    app_options.packages = config.packages();     // --config: URDF 메시
-    config.add_network(app_options.network);      // network 절: 토큰 파일 · 붙을 서버 (명령줄의 토큰이 이긴다)
-  }
+  const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
+  app_options.packages = config.packages();     // --config: URDF 메시
+  config.add_tool_network(app_options.network, options.peer_port != 0, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_engine::App app(nullptr, app_options);
   srf_viz::qt::Viz viz(app.context(), std::move(options), std::move(registry));
   if (!viz.initialize(error)) {

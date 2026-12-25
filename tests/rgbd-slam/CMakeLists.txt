@@ -27,7 +27,7 @@ add_subdirectory(${_libs}/realsense-srf/sim realsense_srf_sim_build)  # srf-simu
 add_executable(rgbd_slam_simulator simulator/main.cpp simulator/robots/handheld.cpp simulator/robots/handheld_lidar.cpp simulator/robots/turtlebot.cpp)
 target_include_directories(rgbd_slam_simulator PRIVATE simulator)
 target_link_libraries(rgbd_slam_simulator PRIVATE rgbd_slam_engine srf_simulator::assets srf_simulator::scene realsense_srf::sim realsense_srf::sim_qt iphone_srf::sim android_srf::sim srf_tf::srf_tf Qt6::Widgets srf::bag)
-target_compile_definitions(rgbd_slam_simulator PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description"
+target_compile_definitions(rgbd_slam_simulator PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rgbd_slam_description/urdf"
   RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps")
 target_compile_options(rgbd_slam_simulator PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -40,7 +40,7 @@ add_dependencies(rgbd_slam_real_app rgbd_slam_build_info)
 target_include_directories(rgbd_slam_real_app PUBLIC real)
 target_link_libraries(rgbd_slam_real_app PUBLIC rgbd_slam_engine realsense_srf::realsense_srf PRIVATE iphone_srf::iphone_srf srf_localization::srf_localization srf_tf::srf_tf srf::bag
   srf_cartographer::srf_cartographer srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
-target_compile_definitions(rgbd_slam_real_app PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description" RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
+target_compile_definitions(rgbd_slam_real_app PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rgbd_slam_description/urdf" RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
   RGBD_SLAM_RECORDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/real")
 target_compile_options(rgbd_slam_real_app PRIVATE -Wall -Wextra -Wpedantic)
 if(TARGET realsense_srf::device)

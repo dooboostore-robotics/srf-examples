@@ -31,15 +31,16 @@ using namespace physical_ai;
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-noise", "--no-camera", "--desk-camera"});
   if (args.help()) {
-    std::printf("usage: physical_ai_simulator [--hand arm|approach] [--seed 1] [--record FILE.mcap] [--port 9000] [--artifacts DIR]\n"
+    std::printf("usage: physical_ai_simulator [--hand arm|approach] [--seed 1] [--record FILE.mcap] [--port 9000] [--bind ADDRESS] [--artifacts DIR]\n"
                 "         [--no-camera] [--desk-camera] [--no-noise] [--speed 1] [--headless] [--duration SEC] [--screenshot PATH]\n"
                 "  --hand arm: 리더를 책상 앞에 두고 팔만 · approach: 0.5 m 뒤에서 밀고 와서 집기. 끝난 뒤에도 계속 돈다 (Ctrl-C)\n"
                 "  --port: leader, follower 는 +1.  --artifacts: 로봇마다 그 아래 <이름>/configs/app.yaml\n"
+                "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. 두 app.yaml 에 network.security: true 와 clients 가 없으면 누구나 붙는다\n"
                 "  --no-camera: 두 로봇의 손목 D435 를 끈다.  --desk-camera: 책상 옆에 세운 카메라도 켠다 (desk_camera/…)\n"
                 "  --record: 팔로워 App 의 토픽 (리더 관절 · 팔로워 관절 · 명령 · 카메라 · tf · odom) 을 MCAP 한 파일에\n");
     return 0;
   }
-  const std::string artifacts = args.get("--artifacts", std::string(PHYSICAL_AI_ARTIFACTS_DIR)), hand = args.get("--hand", "");
+  const std::string artifacts = args.get("--artifacts", std::string(PHYSICAL_AI_ARTIFACTS_DIR)), hand = args.get("--hand", ""), bind = args.get("--bind", "127.0.0.1");
   if (!hand.empty() && hand != "arm" && hand != "approach") {
     std::fprintf(stderr, "--hand 는 arm|approach\n");
     return 2;
@@ -61,6 +62,7 @@ int main(int argc, char** argv) {
   try {
     options.leader = RobotConfig::load(artifacts + "/leader/configs/app.yaml");
     options.follower = RobotConfig::load(artifacts + "/follower/configs/app.yaml");
+    options.leader.open_to(bind), options.follower.open_to(bind);
   } catch (const std::exception& error) {
     std::fprintf(stderr, "[physical_ai_sim] 설정: %s\n", error.what());
     return 1;
@@ -123,6 +125,8 @@ int main(int argc, char** argv) {
       sigtimedwait(&stop_signals, nullptr, &limit);
     } else {
       sigwait(&stop_signals, &signal);
+      sigdelset(&stop_signals, SIGTERM);
+      if (options.record.empty()) pthread_sigmask(SIG_UNBLOCK, &stop_signals, nullptr);  // 두 번째 Ctrl+C 는 끝나기를 기다리지 않는다
     }
   } else {
     srf_engine::Node keyboard(simulation.follower().app->context(), "sim_ui");

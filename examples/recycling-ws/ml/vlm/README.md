@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # ml/vlm — SmolVLM2 LoRA fine-tuning
 
 Concepts, server and limits are in **[VLM.md](VLM.md)**; training on an NVIDIA GPU is in [CUDA.md](CUDA.md). This page covers only files and how to run them.

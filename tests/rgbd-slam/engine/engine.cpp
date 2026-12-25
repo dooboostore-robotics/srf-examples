@@ -21,7 +21,7 @@
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
 #include "srf_localization/nodes/icp_odometry_node.hpp"
 #include "srf_localization/nodes/visual_odometry_node.hpp"
-#include "srf_point_cloud/nodes/point_cloud_concatenate_node.hpp"
+#include "srf_point_cloud/nodes/point_cloud_merge_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/gaussian_splatting_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
@@ -113,7 +113,7 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
                {"depth_period", o.camera_depth_period}, {"pointcloud", true}, {"pointcloud_topic", o.camera_points_topic},
                {"color_hfov_deg", o.camera_color_hfov_deg}, {"depth_hfov_deg", o.camera_depth_hfov_deg}, {"depth_vfov_deg", o.camera_depth_vfov_deg}}));
   }
-  // 카메라 여럿: 카메라마다 RealSenseNode (camera_name) → concatenate_data 가 base_link 로 합쳐 camera_points_topic 하나로
+  // 카메라 여럿: 카메라마다 RealSenseNode (camera_name) → point_cloud_merge 가 base_link 로 합쳐 camera_points_topic 하나로
   std::vector<std::string> camera_clouds;
   for (std::size_t i = 0; i < o.cameras.size(); ++i) {
     const std::string& name = o.cameras[i];
@@ -126,10 +126,10 @@ Engine::Engine(srf_engine::Context& context, const EngineOptions& o, std::vector
                {"color_hfov_deg", o.camera_color_hfov_deg}, {"depth_hfov_deg", o.camera_depth_hfov_deg}, {"depth_vfov_deg", o.camera_depth_vfov_deg}}));
   }
   if (o.slam && !camera_clouds.empty()) {
-    add(std::make_unique<srf_point_cloud::PointCloudConcatenateNode>(
-        context, "concatenate_data",
+    add(std::make_unique<srf_point_cloud::PointCloudMergeNode>(
+        context, "point_cloud_merge",
         Params{{"input_topics", camera_clouds}, {"output_topic", o.camera_points_topic}, {"output_frame", std::string("base_link")},
-               {"fixed_frame", o.concatenate_fixed_frame}, {"timeout_sec", 0.1}, {"add_viewpoint", true}}));
+               {"fixed_frame", o.merge_fixed_frame}, {"timeout_sec", 0.1}, {"add_viewpoint", true}}));
   }
   add(std::make_unique<srf_engine::nodes::DiagnosticAggregatorNode>(context));  // diagnostics → diagnostics_agg (Viz 의 Diagnostics 탭)
   // 시뮬레이터의 몸을 키보드 · Viz 텔레옵으로 움직일 때: cmd_vel_teleop → twist_mux → velocity_smoother → cmd_vel (실기에서는 받는 쪽이 없다)

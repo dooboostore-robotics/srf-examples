@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # data-maker — detector training data
 
 Goal: collect the **images + ground-truth boxes** the detector (`ml/detector/train.py`) learns from.
@@ -11,7 +13,7 @@ Images come from two sources, and labels are added with one tool. All three shar
 | **labeler** (web) | Adds bbox labels to session images and exports a training dataset (train/val/test) | [data-studio](https://github.com/dooboostore-robotics/data-studio) (`libs/data-studio`), started by `data-maker/run-labeler.sh` |
 
 Why split it this way: simulator images come with free ground truth but look different from real photos. Real photos must be labeled by hand.
-With a shared session format, the two can be mixed and exported together (`export.py --session sim real …`).
+With a shared session format, the two can be mixed and exported together (`data-studio export --session sim real …`).
 
 ```text
 maker ──┐                       ┌─ labeler (review·edit) ─┐
@@ -33,7 +35,7 @@ moves the robot a little at a time and saves one image **after it stops**. It ex
 # PC: build + run (connects to the engine on the Pi at pak.local:9000)
 ./build.sh data-maker
 ./data-maker/run-maker.sh                            # = data-maker/maker/run-maker.sh
-ROBOT=10.42.0.203:9000 ./data-maker/run-maker.sh     # to change the address
+ROBOT=192.0.2.203:9000 ./data-maker/run-maker.sh     # to change the address
 PI_CAMERA=0 ./data-maker/run-maker.sh                # without the Pi camera (--no-pi)
 ./data-maker/stop-maker.sh
 ```
@@ -76,9 +78,9 @@ Goal: collecting data only needs driving, the arm and the camera. Turning off li
   If the binary is missing, run `./build.sh robot` first. (`./build.sh data-engine` also builds the same `srf_recycling_ws_real`. CMake also has an `srf_recycling_ws_data_engine` target, but the scripts don't use it.)
 - Stops if port 9000 is already in use → stop the regular engine first.
 - D435 defaults: 640x360 · 15 fps · color/depth published at 2 Hz (`CAMERA_FPS` · `CAMERA_WIDTH` · `CAMERA_HEIGHT` · `CAMERA_RATE` · `CAMERA_DEPTH_RATE` · `THREADS`).
-- The script also passes `--pi-camera-*` arguments and `SRF_RECYCLING_WS_PI_CAMERA_COMMAND` (=`data-maker/pi_camera_rpicam.sh`), but the engine currently has no code that reads them (the Pi camera produces nothing, as described above).
+- The script also passes `--pi-camera-*` arguments and `SRF_RECYCLING_WS_PI_CAMERA_COMMAND` (=`data-maker/pi_camera_rpicam.sh`). **The engine no longer knows these arguments: it prints its usage and stops (exit code 2), so this script does not start it.** Until the script is fixed, run the engine directly: `./build/srf_recycling_ws_real --profile data-maker`.
 - This script is for **when the Pi has a source checkout**. A pak deployed with `tools/cross/deploy-pi.sh` (`~/srf-robot`) has no `data-maker/`, so there launch the same profile with
-  `cd ~/srf-robot/recycling-ws && ./run.sh --profile data-maker`.
+  `cd ~/srf-robot/examples/recycling-ws && ./run.sh --profile data-maker`.
 - Connecting to the regular engine (`--profile full`) also works, but then collision monitoring and MoveIt run as well.
 
 ### Steps (defaults)

@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # OpenCR firmware (turtlebot_opencr)
 
 An Arduino sketch for the OpenCR 1.0 board. The goal is to **let the srf engine on the SBC (Raspberry Pi) drive the wheels, arm, IMU and buzzer directly with one-line text commands**.
@@ -90,4 +92,4 @@ firmware/
 - `setup.sh` patches the core header to resolve the clash between Ubuntu 26.04's gcc-arm-none-eabi 14 and the OpenCR core's `min`/`max` macros. On the Pi (aarch64) it also installs `libc6:armhf` because the uploader is 32-bit.
 - If the upload gets no response: on the OpenCR **hold SW2 and press RESET** → rerun `./upload.sh` in bootloader mode.
 - `upload.sh` refuses if another program holds the port → stop the srf engine first.
-- Stable `/dev/opencr` name and permissions come from the udev rule [`../udev/99-opencr.rules`](../udev/99-opencr.rules) (once): `sudo cp ../udev/99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`. Without it, run `sudo usermod -aG dialout $USER`, log in again, and use the port `/dev/ttyACM0`.
+- Stable `/dev/opencr` name and permissions come from the udev rule [`libs/opencr-srf/udev/99-opencr.rules`](../../../../libs/opencr-srf/udev/99-opencr.rules) (once; `deploy-pi.sh` does not send it, so copy it to the robot first): `sudo cp 99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`. Without it, run `sudo usermod -aG dialout $USER`, log in again, and use the port `/dev/ttyACM0`.

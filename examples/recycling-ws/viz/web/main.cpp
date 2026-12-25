@@ -304,17 +304,19 @@ int main(int argc, char** argv) {
   srf_engine::net::PeerNetworkOptions network;
   network.name = "viz";  // App 이름 (viz 도 App — Apps 패널에 viz 로 보인다)
   if (!options.robot_host.empty()) {
-    network.add_server(options.robot_host, options.robot_port);
+    network.add_server(options.robot_host, options.robot_port, options.server_key);
   }
-  network.token = options.token;
-  if (options.peer_port != 0) {  // 다른 srf 앱이 이 게이트웨이를 거쳐 로봇에 붙는다 (같은 토큰)
+  network.secret_key = options.secret_key;
+  if (options.peer_port != 0) {  // 다른 srf 앱이 이 게이트웨이를 거쳐 로봇에 붙는다 (누가 붙어도 되나: app.yaml 의 network.clients)
     network.host = "0.0.0.0";
     network.port = options.peer_port;
     network.announce = false;
   }
   srf_engine::Context::Options app_options;
   app_options.network = std::move(network);
-  if (!options.config.empty()) app_options.packages = srf_engine::AppConfig::load(options.config).packages();  // --config: /package/… 로봇 메시
+  const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
+  app_options.packages = config.packages();     // --config: /package/… 로봇 메시
+  config.add_tool_network(app_options.network, options.peer_port != 0, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_engine::App app(nullptr, app_options);
   srf_manipulation::register_codecs();  // moveit/* · arm/reset RPC 가 로봇으로 보낸다
   opencr_srf::register_buzzer_codecs();  // buzzer RPC

@@ -1,3 +1,5 @@
+English · [한국어](mission_KO.md)
+
 # Mission spec — sorting recyclables (as of the current code)
 
 > This document records **only what has been confirmed in the source code**. When the code changes, update this document with it.
@@ -7,8 +9,8 @@
 
 The robot drives around a closed maze arena, finds and picks **one can, one PET bottle and one paper item** (one of each type), puts each in the bin for its type, and returns to its starting spot.
 
-- "One of each type": once a type has been delivered, the robot stops looking for it. The mission ends when all three types are in (`engine/nodes/mission/mission_manager_node.cpp:829`, `:897-911`).
-- Robot: TurtleBot3 Waffle Pi + OpenMANIPULATOR-X (4-axis arm + gripper) + wrist RealSense D435 (color and depth). The **wrist RealSense is the only camera** used for mission decisions (`mission_manager.cpp:330` — only `camera == "realsense"` is accepted).
+- "One of each type": once a type has been placed, the robot stops looking for it. The mission ends when all three types are in, or when every search spot has been used (`engine/nodes/mission/skills/recycle.cpp`).
+- Robot: TurtleBot3 Waffle Pi + OpenMANIPULATOR-X (4-axis arm + gripper) + wrist RealSense D435 (color and depth). The **wrist RealSense is the only camera** used for mission decisions.
 
 ## 2. Arena and map markers
 
@@ -16,18 +18,17 @@ The arena is defined by one map (`artifacts/srf_recycling_ws/maps/recycling_faci
 
 | Marker | Meaning | Where the mission uses it |
 |---|---|---|
-| zone `kind: cell` (9) | maze cells | route planning between cells (`engine/nodes/nav/nav_cell_planner_node.cpp`) |
-| zone `kind: gate` (10) | passages connecting cells | route planning waypoints |
-| `search_1` … `search_13` (`kind: search`) | search route (in number order) | `search_route()` (`mission_manager.cpp:60-73`) |
-| zone `kind: bin` + `category` (can · pet · paper) | bin box (position, size, height) | where to place · "placed inside the bin?" check (`mission_manager.cpp:2052-2057`, `:2140-2151`) |
-| `bin_30/31/32_approach` (`role: bin_approach`, `category`) | standing spot in front of a bin | goal when going to place (`mission_manager.cpp:2048-2051`) |
-| `robot_home` (`role: start`) | start and return spot | where it returns at the end (`mission_manager.cpp:905`, `:774-778`) |
+| zones `kind: cell` · `gate` | maze cells and the passages between them, if the map has them | cell routes drawn and sent from viz (`engine/nodes/nav/nav_cell_planner_node.cpp`); the mission does not need them |
+| `search_11` · `search_12` · `search_13` (`kind: search`) | the spots the mission visits, in this order. The map may hold other `search_N` markers; the mission does not go there | `skills/recycle.cpp` |
+| zone `kind: bin` + `category` (can · pet · paper) | bin box (position, size, height) | where to place · "placed inside the bin?" check (`mission_manager_node.cpp`) |
+| `bin_30/31/32_approach` (`role: bin_approach`, `category`) | standing spot in front of a bin | goal when going to place (`mission_manager_node.cpp`) |
+| `robot_home` (`role: start`) | start and return spot | where it returns at the end |
 
-Detected items and boxes are put straight onto the map by `object_detector` as **volatile markers** (`item_<type>_<number>`, `box_<number>`, `owner=object_detector`, `kind=dynamic`) (`engine/nodes/detect/object_detector_node.hpp:30-32`). The mission picks its targets from these markers.
+Objects are put onto the map by `object_detector`, a program on the PC, as **volatile markers** (`owner=object_detector`, `kind=dynamic`). The mission picks its targets from `shape_<number>` — an object standing on the floor, found by depth, with the type the detector voted for in `class`. `item_<type>_<number>` and `box_<number>` are tracks of the detections themselves ([doc 03](software-architecture/03-ai-responsibilities.md#two-kinds-of-map-markers)).
 
 ## 3. Commands
 
-A command is a single goal string for action `recycle`: a sentence or a JSON skill (`mission_manager.cpp:34-57`).
+A command is a single goal string for action `recycle`: a sentence or a JSON skill (`mission_manager_node.cpp`).
 
 | Command | What it does |
 |---|---|
@@ -36,84 +37,77 @@ A command is a single goal string for action `recycle`: a sentence or a JSON ski
 | `{"skill": name, …}` | a single skill (pick · place · move · pose …) — [doc 04](software-architecture/04-sorting-mission.md#skill-list) |
 | service `recycle/stop` | stops all skills (the robot stays where it is) |
 
-Arguments that can be appended to a command sentence (`mission_manager.cpp:697-751`):
+Arguments that can be appended to a command sentence (`mission_manager_node.cpp`):
 
 - `policy=name` — policy file `artifacts/srf_recycling_ws/configs/policy/mission/<name>.yaml` (if absent, the `SRF_MISSION_POLICY` environment variable; default `default`)
 - `vla=on|off` — whether to hand grasping to the VLA server
-- `planner=claude|script` — whether to ask the AI server where to grasp before grasping
+- `planner=claude|script` — read and shown, but the pick code no longer asks the AI server
 - `fallback=on|off` — whether to fall back to a scripted pick when VLA fails to grasp
 
 ## 4. Mission flow
 
 ```mermaid
 flowchart TD
-  S[분리수거해] --> W[detection on · wait 2 s · arm to driving pose cruise]
-  W --> K{is there a wanted-type marker on the map?}
-  K -->|yes| C[to target: cell route to the front of that marker]
-  K -->|no| R[search: head to the next search_N while sweeping the head up and down]
-  R -->|wanted type seen on the way| C
-  R -->|arrived| N{all search points visited?}
-  N -->|no| K
-  N -->|yes, types remain, first lap| R
-  N -->|yes, two laps| D1[done: report count delivered]
-  C --> L[lock on: hold it with the wrist camera, drive up and stop in front of it]
-  L --> P[pick: VLA / AI plan / script]
-  P -->|no grasp| F[skip · failure count +1] --> K
-  P -->|grasped| B[cell route to bin approach → lidar to 17 cm in front of the bin → release above the bin]
-  B -->|outside bin · not placed| F
-  B -->|inside bin| X{all three types delivered?}
+  S[분리수거해] --> L[detection on · turn once on the spot · look]
+  L --> K{shape marker of a wanted type?}
+  K -->|yes, nearest| C[drive to it → measure by depth → type check]
+  K -->|no| R[next spot: search_11 → 12 → 13]
+  R --> L
+  C -->|cannot reach, 2 times| F[skip this object] --> K
+  C --> P[pick: script or VLA]
+  P -->|no grasp, 3 times| F
+  P -->|holding| B[to the bin: toss, or stop 17 cm in front and release above it]
+  B -->|dropped or outside| K
+  B -->|inside bin| X{all three types placed?}
   X -->|no| K
-  X -->|yes| H[to robot_home → fold arm → done]
+  X -->|yes| H[robot_home → fold arm → done]
+  R -->|no spot left| H
 ```
 
-Phase names are published as `phase` on `recycle/status` (`mission_manager.cpp:2835-2845`): `탐색` (search) → `대상 이동` (to target) → `lockon 접근` (lock-on approach) → `pick` → `picked` → `bin 이동` (to bin) → `bin 접근` (bin approach) → `place` → `귀환` (return). The buzzer also sounds on each phase change (`buzzer/play`).
+Phase names are published as `phase` on `recycle/status`: `탐색 지점` (to a search spot) → `둘러보기` (turn around) → `보기` (look) → `다가가기` (approach) → `줍기` (pick up) → `넣기` (put in) → `bin 이동` (to bin) → `던지기` (toss) or `bin 접근` (bin approach) → `place`. The buzzer also sounds on the main phases (`buzzer/play`).
 
 ### Why it works this way
 
-- **Known markers come before searching** (`search.known_first_m` default 100 m = the whole map): going straight to an object already seen is the shortest path. The search route only runs when nothing has been seen yet (`mission_manager.cpp:848-870`).
-- **It keeps looking on the way**: it does not stop at search points to look around. While driving, the head (joint4) sweeps from horizontal down to its feet once every 8 s, and cells where objects were seen get a slower look (spatial attention map, `mission_manager.cpp:1092-1106`, `:2776-2813`).
-- **Map markers from afar, eyes up close**: a marker is the averaged position of accumulated detections, which is good for routing from a distance; right before grasping, measuring again from the current image is more accurate (lock-on).
+- **It stands still to look**: at every spot it turns once on the spot. The 3D reconstruction only reports objects within about 0.8 m, and it remembers what it has seen — looking only in the driving direction missed objects right beside the robot.
+- **Only markers with a type**: on the real robot the reconstruction also reports bits of floor and wall as shapes; without a type from the detector they are not touched.
+- **Map from afar, depth up close**: a marker is good for driving there; right before grasping, one fresh depth image is more accurate.
 - **Bins come from the map**: bin positions do not change, so there is no need to find them again with the camera.
 
 ## 5. Success, failure and skipping
 
 | Judgement | Criterion (code) |
 |---|---|
-| Grasped | gripper current ≥ `pick.hold_current_a` (0.30 A). Without a current reading, a gripper that did not fully close means grasped; if it fully closed, it looks at the pick spot again and counts as empty if the object is still there (`mission_manager.cpp:1414-1456`, `:1963-1993`) |
-| Placed (one success) | at release, the fingertip (map) is within the bin zone box + 1 cm (`deliver.inside_margin_m`) (`mission_manager.cpp:2140-2151`) |
-| Dropped while carrying | grasp check at every step while driving → if the hand is empty, it sweeps the arm over the chassis and returns a failure (`mission_manager.cpp:1211-1221`) |
-| Mission `done` | all three types delivered and returned home, or two laps of the search route finished (reports the count delivered) |
-| Mission `failed` | no search route markers, failed to reach every search point in a row, missing arm pose, etc. |
+| Holding | gripper current ≥ `pick.hold_current_a` (0.30 A). Without a current reading, a gripper that did not fully close means holding |
+| Placed (one success) | set in: at release, the fingertip (map) is within the bin zone box + 1 cm (`deliver.inside_margin_m`). Tossed: no new marker in front of the bin within 4 s |
+| Dropped while carrying | an empty hand for more than 1 s while driving → the arm sweeps the chassis, and the nearest marker is chosen again |
+| Mission `done` | all three types placed, **or all search spots used**. `placed` and `missing` in the result tell which |
+| Mission `failed` | a missing arm pose and other errors before it starts moving |
 | Mission `stopped` | `recycle/stop` · new command · action cancel |
 
-**There is no separate "hold" decision.** The mission does not stop in a "hold" state when unsure; it skips that one target and looks for another:
-
-- If spots lost without ever being seen by the camera add up to 3 for the same type (`search.ghost_min_count`), markers around them are treated as ghosts and skipped (`mission_manager.cpp:933-937`, `:1458-1474`).
-- A skipped marker becomes eligible again after it is detected 5 more times (`mission_manager.cpp:252`).
-- If the marker's type differs from the type seen up close (in more than 2 frames within 20 cm of the pick spot), the object goes into the bin for the type seen (`skills/approach.cpp:154-161`, `mission_manager.cpp:1500-1505`).
+**There is no separate "hold" decision.** The mission does not stop in a "hold" state when unsure; it skips that one object and looks for another. What is skipped is remembered by place (12 cm around it) until the mission ends: boxes, types already placed, and objects that failed too often.
 
 ## 6. Retries
 
-| What | How | Source |
-|---|---|---|
-| Failed to pick the same type | change the approach direction (`approach.turns_rad` 0 · +20° · -20° · 0, ±`jitter_rad`); for lying objects, stagger the grasp height by 8 mm. After 6 failures (`search.max_tries`) that type rests at this search point and is tried again at the next one | `mission_manager.cpp:1563-1591`, `:939-942`, `:959-962` |
-| VLA pick | 3 times (`pick.vla.attempts`); if it still cannot grasp and `pick.vla.fallback` is set, scripted pick | `mission_manager.cpp:1786-1806` |
-| Failed to place in the bin | back off 30 cm and try once more. If that also fails, set it on the floor and skip | `mission_manager.cpp:1514-1532` |
-| Stuck on the route | when Nav2 ends with "failed to make progress", back off 12 cm and re-route (2 times, `drive.stuck_retries`). If it moves less than 5 cm in 20 s or spins more than one full turn within 30 cm, give up that goal | `mission_manager.cpp:973-997`, `:1121-1191` |
-| Cannot reach a search point | go to the next search point. Fail if all of them fail in a row | `mission_manager.cpp:948-955` |
-| Lock-on target too far | cell route to the front of that object again (up to 3 times) | `mission_manager.cpp:1656-1662` |
+| What | How |
+|---|---|
+| Cannot get to the object, or cannot grasp from there | the arm straightens the object once and it measures again; after 2 failures the object is skipped |
+| Type unknown · pick failed | up to 3 times, then skipped |
+| VLA pick | 3 times (`pick.vla.attempts`); if it still cannot grasp and `pick.vla.fallback` is set, scripted pick |
+| Place failed, still holding | two more tries without putting it down |
+| Stuck on the route | when Nav2 reports it is stuck, back off and re-route (2 times, `drive.stuck_retries`). If it moves less than 5 cm in 20 s or spins more than one full turn within 30 cm, give up that goal |
+| Cannot reach a search spot | go to the next one |
 
 ## 7. Policy (numbers live outside the code)
 
-Decision thresholds, timings, speeds, distances and feature toggles are in a YAML policy. **It is reloaded on every recycling command**, so editing the file is enough — no rebuild (`engine/nodes/mission/mission_policy.hpp:3-9`).
+Decision thresholds, timings, speeds, distances and feature toggles are in a YAML policy. **It is reloaded on every recycling command**, so editing the file is enough — no rebuild (`engine/nodes/mission/mission_policy.hpp`).
 
 - `artifacts/srf_recycling_ws/configs/policy/mission/schema.yaml` — fields, types, defaults, ranges
 - `default.yaml` — all values · `vla.yaml` (extends default, VLA picking on) · `vla-local.yaml` (extends vla, server 127.0.0.1)
-- For the pick method, `planner.mode` (script · vla · claude) in `artifacts/srf_recycling_ws/configs/ml/model.json`, chosen in the viz VLA panel, overrides the policy, and command arguments override that (`mission_manager.cpp:734-751`)
+- For the pick method, `planner.mode` (script · vla) in `artifacts/srf_recycling_ws/configs/ml/model.json`, chosen in the viz VLA panel, overrides the policy, and command arguments override that (`mission_manager_node.cpp`)
 
 Key values are in [doc 04](software-architecture/04-sorting-mission.md#key-parameters).
 
 ## 8. Simulator and tests
 
-- The simulator uses the same engine and the same mission node. In the simulator, the detector can be made slow, lossy and confused like the real one (`object_detector.cpp:429-444`, `min_latency` · `item_drop_rate` · `item_flip_rate`).
+- The simulator uses the same engine and the same mission node. In the simulator, the detector can be made slow, lossy and confused like the real one (`object-detector/object_detector_node.cpp`, `min_latency` · `item_drop_rate` · `item_flip_rate`).
 - Unit tests: `./run-tests.sh` — list in [doc 06](software-architecture/06-safety-and-testing.md#tests).

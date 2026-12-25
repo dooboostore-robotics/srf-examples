@@ -387,13 +387,22 @@ MissionManagerNode::MissionManagerNode(srf_engine::Context& context, std::string
     out["policies"] = list;
     return srf_engine::msgs::String{out.dump()};
   });
-  create_service<srf_engine::msgs::TriggerRequest, srf_engine::msgs::TriggerResponse>("recycle/stop", [this](const srf_engine::msgs::TriggerRequest&) {
-    if (active_.load() == 0 && !skills_.running("drive_track") && !skills_.running("grip_check")) return srf_engine::msgs::TriggerResponse{false, "하던 미션이 없다"};
-    ++generation_;  // 스킬 전부 (모두 중지)
+  const auto stop_all = [this] {  // 스킬 전부 (모두 중지)
+    ++generation_;
     drive_track_stop_ = true;
     grip_check_stop_ = true;
+  };
+  create_service<srf_engine::msgs::TriggerRequest, srf_engine::msgs::TriggerResponse>("recycle/stop", [this, stop_all](const srf_engine::msgs::TriggerRequest&) {
+    if (active_.load() == 0 && !skills_.running("drive_track") && !skills_.running("grip_check")) return srf_engine::msgs::TriggerResponse{false, "하던 미션이 없다"};
+    stop_all();
     return srf_engine::msgs::TriggerResponse{true, "중지"};
   });
+  // E-STOP (MoveIt 의 정지 토픽): 팔 goal 만 취소되면 미션이 다음 goal 을 보내 또 움직이고 바퀴는 계속 갔다 — 미션도 끝낸다. 이어서 하려면 사람이 다시 시작한다
+  subscribe<srf_engine::msgs::String>("trajectory_execution_event", [this, stop_all](const srf_engine::msgs::String& event) {
+    if (event.data != "stop") return;
+    logger().warn("MissionManager: [정지] E-STOP → 하던 것을 모두 멈춘다");
+    stop_all();
+  }, srf_engine::QOS_DEFAULT);
   // 스킬 하나 중지: {"skill": 이름} (또는 이름만)
   create_service<srf_engine::msgs::String, srf_engine::msgs::String>("skills/stop", [this](const srf_engine::msgs::String& request) {
     const auto json = srf_engine::Json::parse(request.data);
@@ -437,6 +446,7 @@ MissionManagerNode::MissionManagerNode(srf_engine::Context& context, std::string
       need = false;
       if (!skills_.holder("팔").empty()) continue;  // 다른 스킬이 팔을 쓰는 중 — 그 스킬에 맡긴다
       for (int k = 1; k <= 5 && !closing_; ++k) {
+        const int before = generation_;
         Handle handle("boot_stow", srf_engine::msgs::String{R"({"skill":"pose","name":"stow"})"}, {});
         const auto r = srf_engine::Json::parse(run(handle).data).value_or(srf_engine::Json::object());
         if (r["ok"].as_bool()) {
@@ -446,6 +456,7 @@ MissionManagerNode::MissionManagerNode(srf_engine::Context& context, std::string
         logger().warn("MissionManager: 켜짐 → 팔 수납 실패 (%d/5): %s", k, r["error"].as_string().c_str());
         if (r["state"].as_string() == "rejected") break;  // 다른 스킬이 팔을 쓴다 — 그 스킬에 맡긴다
         for (int w = 0; w < 30 && !closing_; ++w) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (generation_ != before + 1) break;  // 그 사이 멈추라 했거나 (E-STOP · 중지) 다른 스킬이 시작했다 — 다시 접지 않는다
       }
     }
   });
@@ -2304,6 +2315,10 @@ bool MissionManagerNode::arm(Handle& handle, int generation, srf_manipulation::M
   if (head_held_) {  // 주행 중 미션이 쥔 고개를 mux 가 MoveIt 에 넘기게 (timeout 0.5) — 아니면 궤적 첫 0.5 s 가 묻히고 튄다
     sim_sleep(pol_.lockon.release_wait_s);
     head_held_ = false;
+  }
+  if (!alive(handle, generation)) {  // 멈춘 뒤 (E-STOP · 중지) 에는 보내지 않는다 — 보냈다 취소하면 그 사이 움직인다
+    error = "중지";
+    return false;
   }
   std::shared_ptr<srf_engine::ClientGoalHandle<srf_manipulation::MoveGroupGoal, srf_manipulation::MoveGroupFeedback, srf_manipulation::MoveGroupResult>> h;
   try {

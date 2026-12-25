@@ -1,59 +1,74 @@
-# ml — 분리수거 로봇이 배우는 곳
+English · [한국어](README_KO.md)
 
-도구는 [libs/srf-gym](../../../libs/srf-gym), 여기는 과제만 있다. 짜임 · 이름 · 실행 방식은 우리 Isaac Lab 학습 폴더를 따른다.
+# ml — where the recycling robot learns
 
-| 폴더 | 무엇 |
+The tools are in [libs/srf-gym](../../../libs/srf-gym); only the tasks are here. Layout · names · the way of running follow our Isaac Lab training folder.
+
+## Flow
+
+```mermaid
+flowchart LR
+    S["mission sim<br/>· planner"] -- "export_world" --> W["world to learn in<br/>MJCF · scenes"]
+    W --> T["run-training"]
+    T --> R["runs/time<br/>checkpoints"]
+    R --> E["run-evaluate<br/>report.html"]
+    R --> O["run-make-onnx"]
+    O --> A["plugged into the app<br/>(off by default)"]
+```
+
+| Folder | What |
 |---|---|
-| [rl_nav](rl_nav) | 주행 정책 (강화학습) |
-| [rl_pick](rl_pick) | 집기 정책 (강화학습). 아직 안 배움 |
-| object-detect | 물건 찾기 (이미지 학습). 자기 train.py · evaluate.py · export.py 를 가진다 |
-| [robot_cfg.py](robot_cfg.py) | 두 강화학습 과제가 같이 쓰는 로봇의 숫자 |
+| [rl_nav](rl_nav) | Driving policy (reinforcement learning) |
+| [rl_pick](rl_pick) | Picking policy (reinforcement learning). Not trained yet |
+| object-detect | Finding objects (learning from images). Has its own train.py · evaluate.py · export.py |
+| [robot_cfg.py](robot_cfg.py) | The robot's numbers shared by the two reinforcement learning tasks (body · wheels · arm motors). Joint limits are read from the model |
 
 ```bash
-./run-training.sh rl_nav --num_envs 1024 --label v2 env.rewards.near=-2.0    # → rl_nav/runs/<시각>_v2/
-./run-evaluate.sh rl_nav rl_nav/runs/<시각>/checkpoints/model_610.pt         # 또는 견줄 상대: pursuit
-./run-make-onnx.sh rl_nav/runs/<시각>/checkpoints/model_610.pt <낼 폴더>
-./run-training-report.sh rl_nav                                              # 가장 최근 run 의 report.html
+./run-training.sh rl_nav --num_envs 1024 --label v2 env.rewards.near=-2.0    # → rl_nav/runs/<time>_v2/
+./run-evaluate.sh rl_nav rl_nav/runs/<time>/checkpoints/model_610.pt         # or something to compare with: pursuit
+./run-make-onnx.sh rl_nav/runs/<time>/checkpoints/model_610.pt <output folder>
+./run-training-report.sh rl_nav                                              # report.html of the latest run
 ```
 
-`-h` 로 쓰는 법. 파이썬은 `libs/srf-gym/.venv` (`libs/srf-gym/setup.sh` 로 만든다), 다른 것은 `PYTHON=<파이썬>`.
-설정은 과제의 `env_cfg.py` · `agent.py` 에 있고 명령줄에서 `env.<이름>=값` · `agent.<이름>=값` 으로 바꾼다. 물려받은 값까지 합친 전체가 run 마다 `params/{env,agent}.yaml` 에 남고, 채점 · 내보내기는 그것을 읽는다.
+`-h` for usage. Python is `libs/srf-gym/.venv` (made by `libs/srf-gym/setup.sh`); for another one, `PYTHON=<python>`.
+Values measured on a real robot (fit.json of srf-twin) go into `NAME` · `CALIBRATION` in [robot_cfg.py](robot_cfg.py). Left empty (the default), it randomizes within ranges written by hand. So far only the wheel ratio · floor friction · body weight of rl_nav are read; the delay is not. What it randomized with is kept in `randomize.source` of the run's `params/env.yaml`.
+Settings are in the task's `env_cfg.py` · `agent.py` and are changed on the command line with `env.<name>=value` · `agent.<name>=value`. The full set, including inherited values, is kept per run in `params/{env,agent}.yaml`, and scoring · exporting read that.
 
-## 과제 폴더
+## Task folder
 
 ```text
-__init__.py   등록 (register)          env.py       관측 · 행동 · 종료 · 흔들기
-env_cfg.py    환경의 숫자 전부          command.py   판마다 줄 일 (장면 · 길 · 물건)
-agent.py      학습자 (PPO) 값           reward.py    보상 항 (항마다 기록된다)
-evaluate.py   재는 것 · 견줄 상대       test_env.py  시험: ml/ 에서 python -m unittest rl_nav.test_env
-world/        배울 세상을 시뮬레이터에서 꺼내는 도구
+__init__.py   registration (register)  env.py       observations · actions · termination · randomization
+env_cfg.py    all numbers of the env   command.py   what each round is given (scene · path · object)
+agent.py      learner (PPO) values     reward.py    reward terms (each one is logged)
+evaluate.py   measures · baselines     test_env.py  tests: python -m unittest rl_nav.test_env in ml/
+world/        tool that takes the world to learn in out of the simulator
 ```
 
-## Isaac 과 다르게 한 것
+## What differs from Isaac
 
-| 무엇 | Isaac | 여기 | 까닭 |
+| What | Isaac | Here | Why |
 |---|---|---|---|
-| 시뮬레이터 | Isaac Sim (USD) | mujoco-warp (MJCF) | 미션 시뮬이 MuJoCo 다. 같은 세상에서 배워야 견줄 수 있다 |
-| 학습 스크립트 | Isaac Lab 의 train.py · play.py | `srf_gym.train` · `evaluate` · `export` | 그 스크립트는 Isaac Sim 을 켠다. 학습기는 같은 RSL-RL 이다 |
-| 재생 (`--play`) | run-training.sh 안 | `run-evaluate.sh` | 창으로 보는 것이 아니라 정한 장면을 한 판씩 채점한다 |
-| 덮어쓰기 | Hydra | 같은 꼴 (`env.x.y=값`), Hydra 없이 | 의존을 늘리지 않는다. 없는 이름 · 틀린 형은 멈춘다 |
-| 로봇 파일 | 과제 폴더마다 | `robot_cfg.py` 하나 | 같은 로봇이다. 둘이면 어긋난다 |
-| 보고서 코드 | 과제마다 report.py | `srf_gym.report` 하나, 그림만 과제의 evaluate.py | 같은 까닭 |
-| 결과 자리 | `artifacts/<과제>/training/` | `<과제>/runs/` | 이미 있는 run 을 옮기지 않는다 |
-| 기록 | TensorBoard event | `log.jsonl` + `report.html` | 파일 하나로 끝난다 |
-| 관측 · 보상 | DirectRLEnv 안에서 계산 | 이름 붙은 항목 (Isaac Lab 의 manager 방식) | 정책 폴더의 이름 · 차례가 여기서 나오고 보상이 항마다 기록된다 |
+| Simulator | Isaac Sim (USD) | mujoco-warp (MJCF) | The mission sim is MuJoCo. Only learning in the same world makes a comparison possible |
+| Training scripts | Isaac Lab's train.py · play.py | `srf_gym.train` · `evaluate` · `export` | Those scripts start Isaac Sim. The learner is the same RSL-RL |
+| Playback (`--play`) | inside run-training.sh | `run-evaluate.sh` | Not for watching in a window: it scores fixed scenes, one round each |
+| Overrides | Hydra | Same form (`env.x.y=value`), without Hydra | No extra dependency. An unknown name or a wrong type stops it |
+| Robot file | one per task folder | one `robot_cfg.py` | It is the same robot. Two files would drift apart |
+| Report code | a report.py per task | one `srf_gym.report`, only the pictures in the task's evaluate.py | The same reason |
+| Where results go | `artifacts/<task>/training/` | `<task>/runs/` | Runs that already exist are not moved |
+| Logging | TensorBoard event | `log.jsonl` + `report.html` | One file is enough |
+| Observations · rewards | computed inside DirectRLEnv | named terms (Isaac Lab's manager style) | The names · order in the policy folder come from here, and rewards are logged per term |
 
-| 실행 스크립트 | 여기 | 까닭 |
+| Run script | Here | Why |
 |---|---|---|
-| run-training.sh | 있음 | |
-| run-make-onnx.sh | 있음 (`--quantize` 없음) | 정책이 작아 이득이 없다 |
-| run-training-report.sh | 있음 | |
-| run-evaluate.sh | 더 있음 | `--play` 자리 |
-| run-calibration.sh | 없음 | 진짜와 시뮬을 맞추는 것은 srf-twin 이 한다 |
-| run-usd.sh | 없음 | USD 를 안 쓴다. 세상은 과제의 `world/` 가 꺼낸다 |
-| run-world.sh | 없음 | 창으로 보는 것은 미션 시뮬이 한다 |
-| run-tensorboard.sh · run-tb-summary.sh | 없음 | TensorBoard 기록이 없다. 곡선은 report.html, 숫자는 학습 중 터미널에 |
+| run-training.sh | yes | |
+| run-make-onnx.sh | yes (no `--quantize`) | The policy is small, so it gains nothing |
+| run-training-report.sh | yes | |
+| run-evaluate.sh | added | In place of `--play` |
+| run-calibration.sh | no | srf-twin matches real and simulated |
+| run-usd.sh | no | USD is not used. The task's `world/` takes the world out |
+| run-world.sh | no | The mission sim shows it in a window |
+| run-tensorboard.sh · run-tb-summary.sh | no | There is no TensorBoard log. Curves are in report.html, numbers in the terminal while training |
 
-## 옛 run
+## Old runs
 
-`params/` 가 없는 run 은 채점 · 내보내기 · 이어 배우기를 하지 않고 멈춘다: 무엇으로 배웠는지 모른다. 2026-12-24 08 시 앞의 run 가운데 `20261223-235651` 과 `20261224-055335` 에는 그 run 의 `train.yaml` 값을 옮겨 적어 두었다. 그때의 보고서는 다시 만들지 못한다 (`report.json` 이 없다).
+A run without `params/` stops instead of being scored · exported · continued: nobody knows what it learned with. Of the runs before 2026-12-24 08:00, `20261223-235651` and `20261224-055335` had the values of their `train.yaml` copied over. Their reports cannot be made again (there is no `report.json`).

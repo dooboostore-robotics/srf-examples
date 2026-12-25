@@ -6,8 +6,10 @@
 #include <string>
 #include <thread>
 
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
+#include "srf_engine/net/keys.hpp"
 #include "srf_engine/net/net_peer.hpp"
 #include "srf_engine/util/args.hpp"
 
@@ -15,17 +17,19 @@ int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   const std::string robot = args.get("--robot", "127.0.0.1:9000");
   try {
-    const std::string token = srf_engine::net::token_argument(args);
+    const std::string secret = srf_engine::net::key_argument(args), robot_key = args.get("--server-key", "");
     const auto words = args.positional();
     if (args.help() || words.size() != 2 || (words[1] != "true" && words[1] != "false") || !args.unknown().empty()) {
-      std::fprintf(stderr, "usage: physical_ai_set [--robot HOST:PORT] [--token-file FILE] SERVICE true|false\n"
+      std::fprintf(stderr, "usage: physical_ai_set [--robot HOST:PORT] [--key-file FILE --server-key KEY] SERVICE true|false\n"
                            "  리더 (:9000)     arm/set_torque · wheel/set_torque\n"
                            "  팔로워 (:9001)   leader_follower/enable_arm · leader_follower/enable_base · arm/set_torque · wheel/set_torque\n");
       return args.help() ? 0 : 2;
     }
     srf_engine::Context::Options options;
     options.name = options.network.name = "physical_ai_set";
-    options.network.servers.emplace_back(robot, token);
+    options.network.secret_key = secret;
+    options.network.servers.emplace_back(robot, robot_key);
+    srf_engine::AppConfig().add_tool_network(options.network, false);  // 열쇠를 줬으면 보안 켬, 안 줬으면 끔
     srf_engine::Context context(options);
     const auto has = [&] {
       for (const auto& service : context.peer_network()->remote_services())

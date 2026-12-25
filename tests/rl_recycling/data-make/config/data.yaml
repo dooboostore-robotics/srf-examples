@@ -1,0 +1,19 @@
+# 합성 데이터의 숫자는 모두 여기. 경로는 이 파일 기준
+out: ../out/v1
+count: {train: 40000, val: 2000, test: 3000}
+seed: {train: 21000, val: 31000, test: 32000}  # 조각마다 +1 (train 1600 조각). recycling-ws 의 sim_obb40k (11000 · 99000 · 123000 대) 와 겹치지 않는다
+chunk: 25           # 한 번에 그리는 장수: 그릴 때마다 PNG (0.4 MB) 를 JPEG 로 바꾸고 지운다. 생성기의 메모리는 장마다 는다 (25 장에 0.9 GB)
+jobs: 6             # 나란히 도는 생성기 (모두 5.5 GB 쯤)
+keep_free_gb: 20    # 디스크가 이보다 줄면 멈춘다 (만든 조각은 남고, 다시 부르면 이어 만든다)
+
+# 자리 · 시점 (1~10 개, 가까이 · 멀리 · 위에서), 빛 · 노출 · 색은 recycling-ws 의 생성기 (dataset.cpp) 가 흔든다. 아래는 여기서 더하는 것.
+scene:              # shake.cpp: 배경과 잡동사니
+  floor: 0.4        # 바닥 재질을 바꿀 확률 (아니면 실물과 맞춘 카펫)
+  wall: 0.4         # 벽판 재질을 바꿀 확률
+  textures: [concrete_1.jpg, concrete_2.jpg, concrete_3.jpg, carpet_1.jpg, carpet_2.jpg, carpet_3.jpg, carpet_4.jpg, wood_1.jpg, wood_2.jpg, wood_3.jpg, wood_4.jpg, parquet.jpg, tile_floor.png, plaster_1.jpg, plaster_2.jpg, plaster_3.jpg, fabric_1.jpg, fabric_3.jpg, brick.png, terracotta.jpg, chipboard.jpg, rubber.jpg]
+  clutter: {count: [0, 6], size: [0.03, 0.14], gap: [0.0, 0.08], near_item: 0.6, textured: 0.4}  # 아무 색의 상자 · 원기둥 · 구긴 종이 · 종잇조각 (m)
+photo:              # make.py: 렌즈 · 센서 · 압축
+  defocus: [0.0, 1.2]                # 가우스 σ (px). 실물 D435 640x360 은 0.7 쯤
+  motion: {chance: 0.3, length: [2, 9]}  # 움직임 흐림 (px, 아무 방향)
+  noise: {shot: [0.0, 0.03], read: [0.0, 0.015]}  # 밝을수록 커지는 몫 · 늘 있는 몫 (0..1 의 σ)
+  jpeg: [50, 95]                     # 품질. 실물 카메라 노드의 기본은 70

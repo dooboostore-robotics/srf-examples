@@ -75,6 +75,7 @@ target_link_libraries(multi_control_simulator PRIVATE multi_control_engine srf_s
   opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf
   opencr_srf::sim lds03_srf::sim realsense_srf::sim realsense_srf::sim_qt iphone_srf::sim android_srf::sim picam_srf::sim)
 target_compile_definitions(multi_control_simulator PRIVATE MULTI_CONTROL_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description"
+  MULTI_CONTROL_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs"
   MULTI_CONTROL_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(multi_control_simulator PRIVATE -Wall -Wextra -Wpedantic)
 

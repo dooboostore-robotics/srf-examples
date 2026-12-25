@@ -1,9 +1,12 @@
-# firmware (이 ws 의 것, 로봇마다 한 벌)
+English · [한국어](ABOUT_KO.md)
 
-`libs/opencr-srf/firmware` 를 **의도적으로 복사**해 둔 것이다. 로봇마다 설계가 달라 로봇 이름 (`$HOSTNAME`) 폴더를 따로 둔다:
+# firmware (this workspace's own, one set per robot)
 
-- `pak/` — 원본 그대로 (바퀴 ID 1 = 오른쪽, 2 = 왼쪽)
-- `pa23/` — 모터 1 · 2 번이 바뀐 로봇 (`turtlebot_opencr.ino` 의 `WHEEL_LEFT_ID` · `WHEEL_RIGHT_ID` 만 다르다)
+A **deliberate copy** of `libs/opencr-srf/firmware`. The robots are built differently, so each has a folder with its robot name (`$HOSTNAME`):
 
-`../deploy-pi.sh` 는 로봇마다 자기 폴더만 그 로봇의 `~/multi-control-ws/firmware/` 로 보낸다 (이름에 맞는 폴더가 없으면 `pak/`). 컴파일 · 업로드는 로봇 안에서 한다 (`./compile.sh` → `./upload.sh`, 사용법은 README.md).
-새 로봇이 생기면 `pak/` 을 `<이름>/` 으로 복사해 고친다.
+- `pak/` — as the original (wheel ID 1 = right, 2 = left)
+- `pa23/` — a robot whose motors 1 and 2 are swapped and whose left wheel turns backwards (`WHEEL_LEFT_ID` · `WHEEL_RIGHT_ID` · `WHEEL_LEFT_SIGN` in `turtlebot_opencr.ino`)
+- `sikpi/` · `turtle11/` — robots whose motors 1 and 2 are swapped and whose two wheels both turn backwards (`WHEEL_RIGHT_SIGN` on top of the above)
+
+`../deploy-pi.sh` sends each robot only its own folder, to `~/multi-control-ws/firmware/` on that robot (`pak/` when no folder has its name). Compiling and uploading happen on the robot (`./compile.sh` → `./upload.sh`, see README.md).
+For a new robot, copy `pak/` to `<name>/` and edit it.

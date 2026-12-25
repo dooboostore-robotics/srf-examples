@@ -1,3 +1,5 @@
+English · [한국어](CUDA_KO.md)
+
 # Training the VLM on an NVIDIA GPU (Ubuntu)
 
 **Goal**: generate data on any PC, then move only the training to a CUDA PC to finish quickly. (A job that takes hours on CPU becomes much shorter on GPU.)

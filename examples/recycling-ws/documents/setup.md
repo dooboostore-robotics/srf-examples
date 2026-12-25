@@ -1,7 +1,9 @@
+English · [한국어](setup_KO.md)
+
 # New machine setup — PC · pa200 · pak
 
 Goal: someone starting fresh can follow just this document to get **build · AI servers · simulator tests · robot deployment** working.
-Addresses and wireless: [network.md](network.md). Run every command from `recycling-ws/`.
+Addresses and wireless: [network.md](network.md). Run every command from `examples/recycling-ws/`.
 
 | Machine | Role | Steps |
 |---|---|---|
@@ -30,8 +32,8 @@ curl -LsSf https://astral.sh/uv/install.sh | sh      # the venv scripts use uv (
 
 ```bash
 git clone git@github.com:dooboostore-robotics/srf-examples.git && cd srf-examples
-git submodule update --init             # libs/: srf, srf-simulator and the hardware drivers
-cd recycling-ws
+git submodule update --init             # libs/: the srf libraries and the hardware drivers
+cd examples/recycling-ws
 ```
 
 ## 3. Build · test (PC)
@@ -44,7 +46,7 @@ cd recycling-ws
 | `./build.sh <target>` | Builds |
 |---|---|
 | `robot` | `srf_recycling_ws_real` (robot engine) |
-| `simulator` (PC) | `srf_recycling_ws_simulator` · `_snapshot` · `_dataset` · `_vla_demos` · `_data_maker` |
+| `simulator` (PC) | `srf_recycling_ws_simulator` · `_object_detector` · `_cartographer` · `_slam_trial` · `_snapshot` · `_dataset` · `_vla_demos` · `_data_maker` |
 | `viz-web` (PC) | `srf_recycling_ws_viz_web` (→ `../../libs/srf/build/viz/web/`) |
 | `data-maker` (PC) | `srf_recycling_ws_data_maker` |
 | `data-engine` | Same as `robot` (the data-maker profile uses the same binary with `--profile data-maker`) |
@@ -79,7 +81,7 @@ On fallback to the CPU, `artifacts/logs/detect_server.log` shows `[detector] …
 
 ### (Optional) AI API gateway — `tools/cloude`
 
-Only for PCs that use the `cloude-ai` pick method (viz VLA panel): `cp tools/cloude/.env.example tools/cloude/.env`, fill in the key · model · hourly cap, then `./tools/run-cloude.sh` (`:8769`, stop with `./tools/stop-cloude.sh`).
+Only for trying the AI gateway by hand (the engine does not call it now): `cp tools/cloude/.env.example tools/cloude/.env`, fill in the key · model · hourly cap, then `./tools/run-cloude.sh` (`:8769`, stop with `./tools/stop-cloude.sh`).
 Without `tools/.venv` it runs on the system `python3`.
 
 ## 5. Models · data — not in git, copy from a machine that has them
@@ -96,10 +98,10 @@ Without `tools/.venv` it runs on the system `python3`.
 R=pa200@pa200.local:<path to recycling-ws on pa200>
 rsync -a $R/artifacts/models/detector/ artifacts/models/detector/
 rsync -a $R/artifacts/ml/hf-cache/ artifacts/ml/hf-cache/
-rsync -a $R/artifacts/ml/vla/runs/smolvla-v10/checkpoints/020000/ artifacts/ml/vla/runs/smolvla-v10/checkpoints/020000/   # only the steps you need
+rsync -a $R/artifacts/ml/vla/runs/smolvla-v12/checkpoints/020000/ artifacts/ml/vla/runs/smolvla-v12/checkpoints/020000/   # only the steps you need
 ```
 
-Current `model.json`: detector `yolo_obb_sim_v3` · VLA `smolvla-v10/020000`. Folders with these names must exist on the server machine.
+Current `model.json`: detector `obb_40k` · VLA `smolvla-v12/020000` on `http://127.0.0.1:8766/act` (this computer — on pak pick the `pa200` server in viz). Folders with these names must exist on the server machine.
 
 ## 6. Starting the AI servers (pa200, or a PC for testing)
 
@@ -112,8 +114,8 @@ curl -s http://127.0.0.1:8766/health      # models (<run>/<step>) · loaded · l
 ```
 
 - Servers bind to `0.0.0.0` (`SRF_RECYCLING_WS_AI_BIND`). VLA port: `SRF_RECYCLING_WS_VLA_PORT`. Logs in `artifacts/logs/*.log`, pids in `artifacts/run/*.pid`.
-- The detector server has no default model. The caller picks one with `POST /detect/<model>` (the engine uses what `model.json` · viz selected).
-- Switch models in viz's Object Detector · VLA panels (the same row is on the recycling tab). The engine node asks the server and records it in `model.json`.
+- The detector server has no default model. The caller picks one with `POST /detect/<model>` (`object-detector` uses what `model.json` · viz selected).
+- Switch models in viz's Object Detector · VLA panels (the same row is on the recycling tab). The node asks the server and records it in `model.json`.
 
 ## Testing in the simulator (PC)
 
@@ -123,24 +125,25 @@ curl -s http://127.0.0.1:8766/health      # models (<run>/<step>) · loaded · l
 SRF_MISSION_POLICY=vla-local ./run-simulator-vizweb.sh     # with a different policy (detector server run separately)
 ```
 
-- The simulator's detector URL is `SRF_RECYCLING_WS_DETECT_URL` (default `http://127.0.0.1:8768/detect`).
+- Objects are found by a separate program: in another terminal run `./run-object-detector.sh --sim`. Without it the mission sees no objects. Its detector URL is `--detect-url` or `SRF_RECYCLING_WS_DETECT_URL` (default `http://127.0.0.1:8768/detect`).
 - Mission policies `artifacts/srf_recycling_ws/configs/policy/mission/*.yaml`: `default` (scripted pick) · `vla` (pa200 VLA) · `vla-local` (this PC's VLA `127.0.0.1:8766`). The default comes from `SRF_MISSION_POLICY` (`default` if unset); you can also pick one in viz's recycling tab.
-- Simulated detection is late and sometimes misses, like the real robot: `SRF_SIM_DETECT_LATENCY` (0.55 s) · `SRF_SIM_DETECT_DROP` (0.30) · `SRF_SIM_DETECT_FLIP` (0.08).
+- With `--sim` detection is late and sometimes misses, like the real robot: `SRF_SIM_DETECT_LATENCY` (0.55 s) · `SRF_SIM_DETECT_DROP` (0.30) · `SRF_SIM_DETECT_FLIP` (0.08).
 
 ## 7. Deploying to pak (robot) — from the PC
 
 ```bash
 ./tools/cross/build-pi.sh      # arm64 build in Docker (first run fetches pak's librealsense2 into ~/.cache/srf-cross/pi)
-./tools/cross/deploy-pi.sh     # to pak:~/srf-robot/recycling-ws/ — a running engine must be restarted to pick it up
+./tools/cross/deploy-pi.sh     # to pak:~/srf-robot/examples/recycling-ws/ — a running engine must be restarted to pick it up
 # or all at once: build committed code (origin/main) → deploy → restart engine → check it came up
 ./tools/cross/ship-pak.sh [ref]
 ```
 
 - `PI_HOST` (default `pak`, ssh name) · `PI_ROOT` (default `/home/pak/srf-robot`). Passwordless ssh into `pak` is required.
 - Deployed: `build/srf_recycling_ws_real` (stripped) · `bin/srf` · `engine/description/` · `artifacts/srf_recycling_ws/maps/` (existing files not overwritten) · `artifacts/srf_recycling_ws/configs/` (newer files edited on pak not overwritten) · `run.sh`.
-- Start the engine on pak: `cd ~/srf-robot/recycling-ws && ./run.sh` (`ship-pak.sh` starts it with logs in `artifacts/logs/engine.log`).
-- `run.sh` calls the detector at `http://pa200.local:8768/detect` (change with `SRF_RECYCLING_WS_DETECT_URL`) → `pa200.local` must resolve on pak ([network.md](network.md)).
-- Web viz runs on the PC with `./run-viz-web.sh` (connects to pak.local:9000). `ship-pak.sh` tells you at the end if viz changed.
+- Start the engine on pak: `cd ~/srf-robot/examples/recycling-ws && ./run.sh` (`ship-pak.sh` starts it with logs in `artifacts/logs/engine.log`).
+- Web viz runs on the PC with `./run-viz-web.sh` (connects to pak.local:9000), and the object detector with `./run-object-detector.sh --robot 127.0.0.1:9100 --detect-url http://pa200.local:8768/detect` (through viz, so the robot sends its images only once).
+- `ship-pak.sh` looks for a line of the object detector in the engine log. That program now runs on the PC, so the script ends with an error even when the engine is up: check `artifacts/logs/engine.log` on pak.
+- `ship-pak.sh` tells you at the end if viz changed.
 
 ## 8. SmolVLA training (pa200)
 

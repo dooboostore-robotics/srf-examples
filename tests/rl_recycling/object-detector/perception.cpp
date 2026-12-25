@@ -1,0 +1,507 @@
+#include "perception.hpp"
+
+
+#include <algorithm>
+#include <cmath>
+#include <random>
+
+#include "srf_engine/math.hpp"
+#include "srf_engine/util/base64.hpp"
+#include "srf_engine/util/json.hpp"
+
+namespace rl_recycling::detector {
+
+namespace {
+
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kFloorZ = -0.010;  // base_link 가 바닥 위 1 cm
+
+std::array<double, 4> box_of(const srf_engine::Json& value) {
+  const auto& a = value.as_array();
+  if (a.size() != 4) return {0, 0, 0, 0};
+  return {a[0].as_double(), a[1].as_double(), a[2].as_double(), a[3].as_double()};
+}
+
+// 컬러 화소 광선 → 깊이 화소 (두 카메라가 같은 자리·같은 방향이라고 본다: D435 color·depth 는 1.5 cm 떨어져 있다)
+struct Pinhole {
+  double c_fx = 0.0, d_fx = 0.0, d_fy = 0.0;
+  double cw = 0.0, ch = 0.0;
+  int dw = 0, dh = 0, step = 0;
+  srf_engine::msgs::Transform color_from_depth = srf_engine::math::kIdentity;  // 두 렌즈 사이 (D435 15 mm) — base_from_depth 가 없으면 같은 자리
+};
+
+std::optional<Pinhole> pinhole(const Frame& frame) {
+  const auto& c = frame.color;
+  const auto& d = frame.depth;
+  if (d.encoding != "16UC1" || d.width == 0 || d.height == 0 || c.width == 0 || c.height == 0) return std::nullopt;
+  Pinhole p;
+  p.cw = c.width;
+  p.ch = c.height;
+  p.dw = static_cast<int>(d.width);
+  p.dh = static_cast<int>(d.height);
+  p.step = d.step > 0 ? static_cast<int>(d.step) : p.dw * 2;
+  p.c_fx = (p.cw * 0.5) / std::tan(frame.model.color_hfov_deg * kPi / 360.0);
+  p.d_fx = (p.dw * 0.5) / std::tan(frame.model.depth_hfov_deg * kPi / 360.0);
+  p.d_fy = (p.dh * 0.5) / std::tan(frame.model.depth_vfov_deg * kPi / 360.0);
+  if (frame.base_from_depth) p.color_from_depth = srf_engine::math::compose(srf_engine::math::inverse(frame.base_from_camera), *frame.base_from_depth);
+  return p;
+}
+
+// 컬러 화소 (u, v) 를 컬러 광학 z 깊이에 둔 점 → 깊이 영상 화소 (렌즈 사이 15 mm 시차 포함)
+std::array<double, 2> depth_pixel_of(const Pinhole& p, double u, double v, double z) {
+  const auto d = srf_engine::math::apply(srf_engine::math::inverse(p.color_from_depth),
+                                    srf_engine::msgs::Vector3{(u - p.cw * 0.5) * z / p.c_fx, (v - p.ch * 0.5) * z / p.c_fx, z});
+  return {p.dw * 0.5 + p.d_fx * d.x / d.z, p.dh * 0.5 + p.d_fy * d.y / d.z};
+}
+
+// bbox 가운데 (margin 만큼 안쪽) 에 비치는 깊이들 (컬러 광학 z, 0.10~2.5 m), 오름차순.
+// 깊이 화소를 3D → 컬러 카메라로 옮겨 상자 안에 들어오는 것만 — 두 렌즈가 15 mm 떨어져 30 cm 에서 깊이 영상 16 px 어긋난다
+std::vector<double> depths_in(const Frame& frame, const Pinhole& p, const std::array<double, 4>& bbox, double margin) {
+  const double x0 = bbox[0] / 1000.0 * p.cw, y0 = bbox[1] / 1000.0 * p.ch, x1 = bbox[2] / 1000.0 * p.cw, y1 = bbox[3] / 1000.0 * p.ch;
+  const double mx = (x1 - x0) * margin, my = (y1 - y0) * margin;
+  // 찾을 깊이 영상 범위: 시차가 가장 큰 가까운 끝 (0.10 m) 과 먼 끝 (2.5 m) 의 상자를 합친다
+  double lo_x = 1e9, hi_x = -1e9, lo_y = 1e9, hi_y = -1e9;
+  for (const double z : {0.10, 2.5})
+    for (const double u : {x0, x1})
+      for (const double v : {y0, y1}) {
+        const auto d = depth_pixel_of(p, u, v, z);
+        lo_x = std::min(lo_x, d[0]), hi_x = std::max(hi_x, d[0]), lo_y = std::min(lo_y, d[1]), hi_y = std::max(hi_y, d[1]);
+      }
+  const int dx0 = std::max(0, static_cast<int>(lo_x) - 1), dx1 = std::min(p.dw - 1, static_cast<int>(hi_x) + 1);
+  const int dy0 = std::max(0, static_cast<int>(lo_y) - 1), dy1 = std::min(p.dh - 1, static_cast<int>(hi_y) + 1);
+  std::vector<double> out;
+  for (int y = dy0; y <= dy1; ++y) {
+    for (int x = dx0; x <= dx1; ++x) {
+      const std::size_t at = static_cast<std::size_t>(y) * static_cast<std::size_t>(p.step) + static_cast<std::size_t>(x) * 2;
+      const double z = (frame.depth.data[at] | (frame.depth.data[at + 1] << 8)) / 1000.0;
+      if (z <= 0.0) continue;
+      const auto c = srf_engine::math::apply(p.color_from_depth, srf_engine::msgs::Vector3{(x - p.dw * 0.5) * z / p.d_fx, (y - p.dh * 0.5) * z / p.d_fy, z});
+      if (c.z < 0.10 || c.z > 2.5) continue;
+      const double u = p.cw * 0.5 + p.c_fx * c.x / c.z, v = p.ch * 0.5 + p.c_fx * c.y / c.z;
+      if (u >= x0 + mx && u <= x1 - mx && v >= y0 + my && v <= y1 - my) out.push_back(c.z);
+    }
+  }
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
+srf_engine::msgs::Vector3 ray_point(const Frame& frame, const Pinhole& p, double u, double v, double z) {
+  const srf_engine::msgs::Vector3 optical{(u - p.cw * 0.5) * z / p.c_fx, (v - p.ch * 0.5) * z / p.c_fx, z};
+  return srf_engine::math::apply(frame.base_from_camera, optical);
+}
+
+// 16UC1 깊이 영상 → mm 배열
+std::vector<std::uint16_t> depth_mm_of(const Frame& frame, const Pinhole& p) {
+  std::vector<std::uint16_t> mm(static_cast<std::size_t>(p.dw) * static_cast<std::size_t>(p.dh));
+  for (int y = 0; y < p.dh; ++y) {
+    for (int x = 0; x < p.dw; ++x) {
+      const std::size_t at = static_cast<std::size_t>(y) * static_cast<std::size_t>(p.step) + static_cast<std::size_t>(x) * 2;
+      mm[static_cast<std::size_t>(y) * static_cast<std::size_t>(p.dw) + static_cast<std::size_t>(x)] =
+          static_cast<std::uint16_t>(frame.depth.data[at] | (frame.depth.data[at + 1] << 8));
+    }
+  }
+  return mm;
+}
+
+// 다각형은 depth 영상 좌표 (0~1000): 화소 가운데를 0~1000 으로 → 짝홀 규칙으로 안이면 값을 지운다
+void mask_out(std::vector<std::uint16_t>& mm, const Pinhole& p, const std::vector<Polygon>& mask) {
+  if (mask.empty()) return;
+  const auto inside = [&](double u, double v) {
+    for (const auto& poly : mask) {
+      bool in = false;
+      for (std::size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+        if ((poly[i][1] > v) != (poly[j][1] > v) && u < (poly[j][0] - poly[i][0]) * (v - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) in = !in;
+      if (in) return true;
+    }
+    return false;
+  };
+  for (int y = 0; y < p.dh; ++y)
+    for (int x = 0; x < p.dw; ++x)
+      if (inside((x + 0.5) / p.dw * 1000.0, (y + 0.5) / p.dh * 1000.0)) mm[static_cast<std::size_t>(y) * static_cast<std::size_t>(p.dw) + static_cast<std::size_t>(x)] = 0;
+}
+
+DepthCamera depth_camera_of(const Pinhole& p) {
+  DepthCamera dc;
+  dc.fx = p.d_fx, dc.fy = p.d_fy, dc.cx = p.dw * 0.5, dc.cy = p.dh * 0.5, dc.width = p.dw, dc.height = p.dh;
+  return dc;
+}
+
+}  // namespace
+
+DetectRequest detect_request(const srf_engine::msgs::Image& image, const std::optional<srf_engine::msgs::Transform>& odom_from_base, double hfov_deg, double tag_size,
+                             const srf_engine::Json* meta) {
+  srf_engine::Json info = srf_engine::Json::object();
+  info["encoding"] = image.encoding;
+  info["width"] = static_cast<std::int64_t>(image.width);
+  info["height"] = static_cast<std::int64_t>(image.height);
+  if (hfov_deg > 0.0 && tag_size > 0.0) {
+    info["hfov_deg"] = hfov_deg;
+    info["tag_size"] = tag_size;
+  }
+  if (odom_from_base) {
+    srf_engine::Json meta = srf_engine::Json::object();
+    meta["stamp"] = image.header.stamp;
+    meta["x"] = odom_from_base->translation.x;
+    meta["y"] = odom_from_base->translation.y;
+    meta["z"] = odom_from_base->translation.z;
+    meta["qx"] = odom_from_base->rotation.x;
+    meta["qy"] = odom_from_base->rotation.y;
+    meta["qz"] = odom_from_base->rotation.z;
+    meta["qw"] = odom_from_base->rotation.w;
+    info["meta"] = meta;
+  }
+  if (meta) info["meta"] = *meta;  // 서버는 그대로 돌려준다 (찍은 때 TF 묶음 — object_detector)
+  const std::string boundary = "srfdetect7f3a9c";
+  DetectRequest request;
+  request.content_type = "multipart/form-data; boundary=" + boundary;
+  request.body = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"info\"\r\nContent-Type: application/json\r\n\r\n" + info.dump() +
+                 "\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"image\"\r\nContent-Type: application/octet-stream\r\n\r\n";
+  request.body.append(reinterpret_cast<const char*>(image.data.data()), image.data.size());
+  request.body += "\r\n--" + boundary + "--\r\n";
+  return request;
+}
+
+std::optional<Seen> parse_detect_reply(const std::string& body, std::string& error) {
+  const auto reply = srf_engine::Json::parse(body);
+  if (!reply || !reply->is_object()) {
+    error = "검출기 답이 JSON 이 아니다";
+    return std::nullopt;
+  }
+  const srf_engine::Json& r = *reply;
+  if (!r["ok"].as_bool(false)) {
+    error = "검출기: " + r["error"].as_string("ok=false");
+    return std::nullopt;
+  }
+  Seen seen;
+  if (r["meta"].is_object()) {
+    const srf_engine::Json& m = r["meta"];
+    srf_engine::msgs::Transform t;
+    t.translation = {m["x"].as_double(), m["y"].as_double(), m["z"].as_double()};
+    t.rotation = {m["qx"].as_double(), m["qy"].as_double(), m["qz"].as_double(), m["qw"].as_double(1.0)};
+    seen.odom_from_base = t;
+    seen.stamp = m["stamp"].as_double();
+  }
+  for (const auto& o : r["objects"].as_array()) {
+    Detection d;
+    d.category = o["category"].as_string();
+    if (d.category == "tag") continue;  // 태그는 아래 "tags" 로 받는다
+    d.label = o["label"].as_string();
+    d.bbox = box_of(o["bbox"]);
+    if (o["angle"].is_number()) {
+      d.image_angle_deg = o["angle"].as_double();
+      d.image_angle_confidence = o["angle_confidence"].as_double(1.0);
+    }
+    d.raw = o;
+    if (d.width() <= 0.0 || d.height() <= 0.0) continue;
+    seen.objects.push_back(std::move(d));
+  }
+  for (const auto& o : r["tags"].as_array()) {  // AprilTag (회수통 안쪽 뒷벽): 번호 · 가운데 · 상자 · (화각을 줬으면) 자세
+    Tag t;
+    t.id = static_cast<int>(o["id"].as_double(-1));
+    if (o["center"].is_array() && o["center"].as_array().size() >= 2) {
+      const auto& c = o["center"].as_array();
+      t.center = {c[0].as_double(), c[1].as_double()};
+    }
+    t.bbox = box_of(o["bbox"]);
+    const auto vec3 = [&](const char* key) -> std::optional<std::array<double, 3>> {
+      if (!o[key].is_array() || o[key].as_array().size() < 3) return std::nullopt;
+      const auto& v = o[key].as_array();
+      return std::array<double, 3>{v[0].as_double(), v[1].as_double(), v[2].as_double()};
+    };
+    t.position = vec3("position");
+    t.normal = vec3("normal");
+    if (t.id >= 0) seen.tags.push_back(std::move(t));
+  }
+  return seen;
+}
+
+namespace {
+
+struct Blob {
+  std::vector<std::size_t> cells;
+  int inside = 0;  // 검출기 bbox 안에 든 화소 수
+};
+// 창 [x0,x1)×[y0,y1) 의 깊이를 base_link 점으로 옮기고, 바닥 위로 솟은 점을 덩어리로 나눈다
+struct Cloud {
+  int x0 = 0, y0 = 0, cw = 0, ch = 0;
+  std::vector<srf_engine::msgs::Vector3> point;
+  std::vector<Blob> blobs;
+};
+
+constexpr double kMinHeight = 0.015;  // 바닥 위 1.5 cm 부터 (바닥 잡음 빼기)
+
+Cloud segment(const std::vector<std::uint16_t>& depth_mm, const DepthCamera& camera, const srf_engine::msgs::Transform& base_from_optical, int x0, int y0, int x1,
+              int y1, const std::array<int, 4>& box, double floor_z, double top_z, double max_height, FindStats& st, const std::array<double, 3>& body = {0, 0, 0}) {
+  Cloud cloud;
+  cloud.x0 = x0, cloud.y0 = y0, cloud.cw = x1 - x0, cloud.ch = y1 - y0;
+  const int w = camera.width, cw = cloud.cw, ch = cloud.ch;
+  st.window_pixels = cw * ch;
+  auto& point = cloud.point;
+  point.resize(static_cast<std::size_t>(cw) * static_cast<std::size_t>(ch));
+  std::vector<char> solid(point.size(), 0);
+  for (int y = y0; y < y1; ++y) {
+    for (int x = x0; x < x1; ++x) {
+      const double z = depth_mm[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)] / 1000.0;
+      if (z < 0.10 || z > 2.5) continue;
+      const srf_engine::msgs::Vector3 optical{(x - camera.cx) * z / camera.fx, (y - camera.cy) * z / camera.fy, z};
+      const auto p = srf_engine::math::apply(base_from_optical, optical);
+      const std::size_t i = static_cast<std::size_t>(y - y0) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x - x0);
+      point[i] = p;
+      solid[i] = p.z - floor_z >= kMinHeight && p.z - floor_z <= max_height && p.z < top_z;
+      if (body[1] > body[0] && p.x > body[0] && p.x < body[1] && std::abs(p.y) < body[2]) solid[i] = 0;  // 로봇 몸체 (base_link)
+      ++st.valid;
+      st.solid += solid[i];
+      st.min_z = std::min(st.min_z, p.z);
+      st.max_z = std::max(st.max_z, p.z);
+    }
+  }
+  // 덩어리: 4 이웃, 이웃끼리 깊이 차 4 cm 이하
+  std::vector<int> label(point.size(), -1);
+  for (std::size_t seed = 0; seed < point.size(); ++seed) {
+    if (!solid[seed] || label[seed] >= 0) continue;
+    Blob blob;
+    std::vector<std::size_t> stack{seed};
+    label[seed] = static_cast<int>(cloud.blobs.size());
+    while (!stack.empty()) {
+      const std::size_t i = stack.back();
+      stack.pop_back();
+      blob.cells.push_back(i);
+      const int px = static_cast<int>(i % static_cast<std::size_t>(cw)) + x0, py = static_cast<int>(i / static_cast<std::size_t>(cw)) + y0;
+      if (px >= box[0] && px < box[2] && py >= box[1] && py < box[3]) ++blob.inside;
+      const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
+      for (int k = 0; k < 4; ++k) {
+        const int nx = px + dx[k] - x0, ny = py + dy[k] - y0;
+        if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+        const std::size_t j = static_cast<std::size_t>(ny) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(nx);
+        if (!solid[j] || label[j] >= 0) continue;
+        // 이웃 점이 3D 로 4 cm 넘게 떨어지면 다른 덩어리 (화면에서 겹친 그리퍼와 그 아래 물체를 가른다)
+        if (std::hypot(point[j].x - point[i].x, point[j].y - point[i].y, point[j].z - point[i].z) > 0.04) continue;
+        label[j] = label[i];
+        stack.push_back(j);
+      }
+    }
+    cloud.blobs.push_back(std::move(blob));
+  }
+  return cloud;
+}
+
+// 덩어리 하나의 3D: 중심 · 높이 · 발자국 긴 축 · 크기
+FoundObject describe(const Cloud& cloud, const Blob& blob, const srf_engine::msgs::Transform& base_from_optical, double floor_z, double radius) {
+  std::vector<double> xs, ys, zs;
+  FoundObject out;
+  out.box = {1 << 30, 1 << 30, -1, -1};
+  for (const std::size_t i : blob.cells) {
+    xs.push_back(cloud.point[i].x);
+    ys.push_back(cloud.point[i].y);
+    zs.push_back(cloud.point[i].z);
+    const int px = static_cast<int>(i % static_cast<std::size_t>(cloud.cw)) + cloud.x0, py = static_cast<int>(i / static_cast<std::size_t>(cloud.cw)) + cloud.y0;
+    out.box = {std::min(out.box[0], px), std::min(out.box[1], py), std::max(out.box[2], px + 1), std::max(out.box[3], py + 1)};
+  }
+  const auto median = [](std::vector<double>& v) {
+    std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(v.size() / 2), v.end());
+    return v[v.size() / 2];
+  };
+  std::vector<double> xs_sorted = xs, ys_sorted = ys;  // median 이 순서를 바꾼다 (주축 계산은 x·y 짝이 그대로여야 한다)
+  const double mx = median(xs_sorted), my = median(ys_sorted);
+  std::sort(zs.begin(), zs.end());
+  const double top = zs[zs.size() * 9 / 10];  // 윗면 (잡음 한 점에 흔들리지 않게 90 백분위)
+  // 보이는 면 → 중심: 옆에서 보면 앞면이라 시선 방향(수평)으로 반지름만큼 안쪽, 위에서 내려다보면 윗면이라 그대로.
+  //   그 사이는 시선이 수평인 만큼 (카메라에서 물체로 가는 방향의 수평 성분 비율) 만 민다.
+  const auto& cam = base_from_optical.translation;
+  const double hx = mx - cam.x, hy = my - cam.y, hz = (top + floor_z) / 2.0 - cam.z;
+  const double horizontal = std::hypot(hx, hy);
+  const double level = horizontal / std::max(1e-6, std::hypot(horizontal, hz));  // 1 = 수평으로 봄, 0 = 바로 위에서
+  out.center.x = horizontal > 1e-6 ? mx + radius * level * hx / horizontal : mx;
+  out.center.y = horizontal > 1e-6 ? my + radius * level * hy / horizontal : my;
+  out.center.z = (top + floor_z) / 2.0;  // 바닥~윗면의 가운데 = 물체 중심 높이
+  out.height = top - floor_z;
+  out.pixels = static_cast<int>(blob.cells.size());
+  // 발자국 주축: xy 공분산의 고유벡터
+  double sxx = 0.0, syy = 0.0, sxy = 0.0;
+  for (std::size_t k = 0; k < xs.size(); ++k) {
+    sxx += (xs[k] - mx) * (xs[k] - mx);
+    syy += (ys[k] - my) * (ys[k] - my);
+    sxy += (xs[k] - mx) * (ys[k] - my);
+  }
+  const double n = std::max<double>(1.0, static_cast<double>(xs.size()));
+  sxx /= n;
+  syy /= n;
+  sxy /= n;
+  const double mean = (sxx + syy) / 2, spread = std::sqrt(std::max(0.0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy));
+  const double big = mean + spread, small = std::max(1e-9, mean - spread);
+  out.axis_yaw = 0.5 * std::atan2(2 * sxy, sxx - syy);
+  out.elongation = std::sqrt(big / small);
+  out.footprint = {std::sqrt(12.0 * std::max(0.0, mean - spread)), std::sqrt(12.0 * big)};
+  return out;
+}
+
+}  // namespace
+
+std::optional<FoundObject> find_object(const std::vector<std::uint16_t>& depth_mm, const DepthCamera& camera,
+                                       const srf_engine::msgs::Transform& base_from_optical, const std::array<int, 4>& box,
+                                       double floor_z, double radius, FindStats* stats, double top_z, double max_height) {
+  FindStats local;
+  FindStats& st = stats != nullptr ? *stats : local;
+  const int w = camera.width, h = camera.height;
+  if (w <= 0 || h <= 0 || depth_mm.size() < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) return std::nullopt;
+  // 찾는 창: bbox 를 가로세로 60 % 씩 넓힌다 (bbox 가 빗나가도 옆의 덩어리를 잡도록)
+  const int bw = box[2] - box[0], bh = box[3] - box[1];
+  const int pad = std::max({bw, bh, 60});  // 검출기 bbox 가 빗나가도 옆의 덩어리가 창 안에 들어오게
+  const int x0 = std::max(0, box[0] - pad), x1 = std::min(w, box[2] + pad);
+  const int y0 = std::max(0, box[1] - pad), y1 = std::min(h, box[3] + pad);
+  if (x1 - x0 < 3 || y1 - y0 < 3) return std::nullopt;
+  const Cloud cloud = segment(depth_mm, camera, base_from_optical, x0, y0, x1, y1, box, floor_z, top_z, max_height, st);
+  const int cw = cloud.cw;
+  const auto& blobs = cloud.blobs;
+  // bbox 안에 가장 많이 들어 있는 덩어리 (너무 작으면 잡음)
+  const Blob* best = nullptr;
+  for (const auto& blob : blobs) {
+    if (blob.cells.size() < 12) continue;
+    if (best == nullptr || blob.inside > best->inside || (blob.inside == best->inside && blob.cells.size() > best->cells.size())) best = &blob;
+  }
+  st.blobs = static_cast<int>(blobs.size());
+  if (best != nullptr) {
+    st.best_inside = best->inside;
+    st.best_size = static_cast<int>(best->cells.size());
+  }
+  // bbox 와 겹치는 덩어리가 없으면 (bbox 위치가 빗나갔다) bbox 중심에서 가장 가까운 큰 덩어리를 쓴다
+  if (best == nullptr || best->inside < 6) {
+    const double bcx = (box[0] + box[2]) / 2.0, bcy = (box[1] + box[3]) / 2.0;
+    const double reach = std::max(100.0, 2.0 * std::max(bw, bh));
+    double nearest = 1e18;
+    best = nullptr;
+    for (const auto& blob : blobs) {
+      if (blob.cells.size() < 40) continue;
+      double sx = 0.0, sy = 0.0;
+      for (const std::size_t i : blob.cells) {
+        sx += static_cast<double>(i % static_cast<std::size_t>(cw)) + x0;
+        sy += static_cast<double>(i / static_cast<std::size_t>(cw)) + y0;
+      }
+      const double d = std::hypot(sx / static_cast<double>(blob.cells.size()) - bcx, sy / static_cast<double>(blob.cells.size()) - bcy);
+      if (d < reach && d < nearest) {
+        nearest = d;
+        best = &blob;
+      }
+    }
+    if (best == nullptr) return std::nullopt;
+  }
+  return describe(cloud, *best, base_from_optical, floor_z, radius);
+}
+
+std::vector<FoundObject> find_shapes(const std::vector<std::uint16_t>& depth_mm, const DepthCamera& camera, const srf_engine::msgs::Transform& base_from_optical,
+                                     double floor_z, double top_z, double max_height, int min_pixels, const std::array<double, 3>& body) {
+  const int w = camera.width, h = camera.height;
+  if (w <= 0 || h <= 0 || depth_mm.size() < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) return {};
+  FindStats st;
+  const Cloud cloud = segment(depth_mm, camera, base_from_optical, 0, 0, w, h, {0, 0, 0, 0}, floor_z, top_z, max_height, st, body);
+  std::vector<FoundObject> out;
+  for (const auto& blob : cloud.blobs)
+    if (static_cast<int>(blob.cells.size()) >= min_pixels) {
+      auto shape = describe(cloud, blob, base_from_optical, floor_z, 0.0);  // 반지름 0: 보이는 면의 자리
+      const std::size_t step = blob.cells.size() / 600 + 1;                  // 점은 600 개쯤으로 솎는다
+      for (std::size_t k = 0; k < blob.cells.size(); k += step) shape.points.push_back(cloud.point[blob.cells[k]]);
+      out.push_back(std::move(shape));
+    }
+  return out;
+}
+
+std::optional<srf_engine::msgs::Vector3> locate_object(const Frame& frame, const std::array<double, 4>& bbox, double radius) {
+  const auto shape = locate_shape(frame, bbox, radius);
+  if (!shape) return std::nullopt;
+  return shape->center;
+}
+
+std::optional<FoundObject> locate_shape(const Frame& frame, const std::array<double, 4>& bbox, double radius, double max_height, FindStats* stats) {
+  const auto p = pinhole(frame);
+  if (!p) return std::nullopt;
+  // 1) 깊이에서 bbox 가 가리키는 덩어리 (bbox 는 어느 덩어리인지 고르는 데만)
+  //    깊이 영상의 상자는 bbox 속 깊이 (가까운 면) 로 옮긴다 — 렌즈 시차 (깊이가 없으면 1 m 로 본다)
+  std::array<int, 4> box{};
+  const double bx[2] = {bbox[0] / 1000.0 * p->cw, bbox[2] / 1000.0 * p->cw}, by[2] = {bbox[1] / 1000.0 * p->ch, bbox[3] / 1000.0 * p->ch};
+  const auto depths = depths_in(frame, *p, bbox, 0.2);
+  const double z_box = depths.size() >= 5 ? depths[depths.size() / 5] : 1.0;
+  for (int k = 0; k < 2; ++k) {
+    const auto d = depth_pixel_of(*p, bx[k], by[k], z_box);
+    box[static_cast<std::size_t>(2 * k)] = static_cast<int>(d[0]);
+    box[static_cast<std::size_t>(2 * k + 1)] = static_cast<int>(d[1]);
+  }
+  box = {std::clamp(box[0], 0, p->dw - 1), std::clamp(box[1], 0, p->dh - 1), std::clamp(box[2], 1, p->dw), std::clamp(box[3], 1, p->dh)};
+  const auto mm = depth_mm_of(frame, *p);
+  const DepthCamera dc = depth_camera_of(*p);
+  if (const auto found = find_object(mm, dc, frame.base_from_depth.value_or(frame.base_from_camera), box, kFloorZ, radius, stats,
+                                     frame.gripper_z - 0.035, max_height))  // 손가락 끝은 그리퍼 끝(TCP) 보다 3 cm 쯤 아래까지
+    return found;
+  // 2) bbox 가운데 60 % 의 가까운 면(20 백분위) → 시선 방향으로 반지름만큼 안쪽
+  if (depths.size() < 5) return std::nullopt;
+  const double u = (bx[0] + bx[1]) * 0.5, v = (by[0] + by[1]) * 0.5;
+  FoundObject fallback;
+  fallback.center = ray_point(frame, *p, u, v, depths[depths.size() / 5] + radius);
+  return fallback;
+}
+
+std::optional<srf_engine::msgs::Vector3> locate_point(const Frame& frame, const std::array<double, 4>& bbox, double percentile) {
+  const auto p = pinhole(frame);
+  if (!p) return std::nullopt;
+  const auto depths = depths_in(frame, *p, bbox, 0.1);
+  if (depths.size() < 5) return std::nullopt;
+  const std::size_t at = std::min(depths.size() - 1, static_cast<std::size_t>(std::clamp(percentile, 0.0, 1.0) * static_cast<double>(depths.size())));
+  const double u = (bbox[0] + bbox[2]) / 2000.0 * p->cw, v = (bbox[1] + bbox[3]) / 2000.0 * p->ch;
+  return ray_point(frame, *p, u, v, depths[at]);
+}
+
+std::optional<std::array<double, 2>> project(const Frame& frame, const srf_engine::msgs::Vector3& base_point) {
+  if (frame.color.width == 0 || frame.color.height == 0) return std::nullopt;
+  const auto p = srf_engine::math::apply(srf_engine::math::inverse(frame.base_from_camera), base_point);  // 광학 좌표 (+z 앞)
+  if (p.z <= 1e-3) return std::nullopt;
+  const double cw = frame.color.width, ch = frame.color.height;
+  const double f = (cw * 0.5) / std::tan(frame.model.color_hfov_deg * kPi / 360.0);
+  const double u = cw * 0.5 + f * p.x / p.z, v = ch * 0.5 + f * p.y / p.z;
+  return std::array<double, 2>{u / cw * 1000.0, v / ch * 1000.0};
+}
+
+std::optional<std::array<double, 2>> project_depth(const Frame& frame, const srf_engine::msgs::Vector3& base_point) {
+  const auto p = pinhole(frame);
+  if (!p) return std::nullopt;
+  const auto o = srf_engine::math::apply(srf_engine::math::inverse(frame.base_from_depth.value_or(frame.base_from_camera)), base_point);
+  if (o.z <= 1e-3) return std::nullopt;
+  const double u = p->dw * 0.5 + p->d_fx * o.x / o.z, v = p->dh * 0.5 + p->d_fy * o.y / o.z;
+  return std::array<double, 2>{u / p->dw * 1000.0, v / p->dh * 1000.0};
+}
+
+int points_near(const Frame& frame, const std::vector<Polygon>& mask, const srf_engine::msgs::Vector3& center, double radius) {
+  const auto p = pinhole(frame);
+  if (!p) return 0;
+  auto mm = depth_mm_of(frame, *p);
+  mask_out(mm, *p, mask);
+  const auto base_from_optical = frame.base_from_depth.value_or(frame.base_from_camera);
+  int n = 0;
+  for (int y = 0; y < p->dh; y += 2)
+    for (int x = 0; x < p->dw; x += 2) {
+      const double z = mm[static_cast<std::size_t>(y) * static_cast<std::size_t>(p->dw) + static_cast<std::size_t>(x)] * 0.001;
+      if (z < 0.10 || z > 2.5) continue;
+      const auto q = srf_engine::math::apply(base_from_optical, srf_engine::msgs::Vector3{(x - p->dw * 0.5) * z / p->d_fx, (y - p->dh * 0.5) * z / p->d_fy, z});
+      n += std::hypot(q.x - center.x, q.y - center.y, q.z - center.z) <= radius;
+    }
+  return n;
+}
+
+std::optional<srf_engine::msgs::Vector3> floor_point(const Frame& frame, double u, double v, double height) {
+  if (frame.color.width == 0 || frame.color.height == 0) return std::nullopt;
+  const double cw = frame.color.width, ch = frame.color.height;
+  const double f = (cw * 0.5) / std::tan(frame.model.color_hfov_deg * kPi / 360.0);
+  const srf_engine::msgs::Vector3 optical{(u / 1000.0 * cw - cw * 0.5) / f, (v / 1000.0 * ch - ch * 0.5) / f, 1.0};
+  const auto& origin = frame.base_from_camera.translation;
+  const auto ahead = srf_engine::math::apply(frame.base_from_camera, optical);
+  const double dx = ahead.x - origin.x, dy = ahead.y - origin.y, dz = ahead.z - origin.z;
+  if (dz > -1e-3) return std::nullopt;  // 바닥을 향하지 않는다
+  const double t = (height - origin.z) / dz;
+  return srf_engine::msgs::Vector3{origin.x + dx * t, origin.y + dy * t, height};
+}
+
+std::array<double, 2> metric_size(const Frame& frame, const std::array<double, 4>& bbox, double distance) {
+  const auto p = pinhole(frame);
+  if (!p) return {0.0, 0.0};
+  return {(bbox[2] - bbox[0]) / 1000.0 * p->cw * distance / p->c_fx, (bbox[3] - bbox[1]) / 1000.0 * p->ch * distance / p->c_fx};
+}
+
+}  // namespace rl_recycling::detector

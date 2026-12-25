@@ -73,7 +73,7 @@ srf_engine::msgs::String MissionManagerNode::drive_track(Handle& handle, const s
   };
   if (error.empty()) {  // 팔이 놀고 있고 주행 자세가 아니면 MoveIt 으로 주행 자세에 (다른 스킬이 팔을 쥐었으면 그 스킬이 돌려놓을 때까지 기다린다)
     const auto q = actual();
-    if (skills_.holder("팔").empty() && (!q || !in_cruise(*q)) && !arm_pose(handle, generation_.load(), {}, "cruise", error)) error = "주행 자세로 못 간다: " + error;
+    if (!drive_track_stop_ && skills_.holder("팔").empty() && (!q || !in_cruise(*q)) && !arm_pose(handle, generation_.load(), {}, "cruise", error)) error = "주행 자세로 못 간다: " + error;
   }
   Tracker tr;
   tr.wanted = target;

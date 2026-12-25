@@ -34,6 +34,7 @@ add_subdirectory(../libs/realsense-srf realsense_srf_build)  # librealsense2 가
 add_subdirectory(../libs/srf-simulator srf_simulator_build)  # 첫 빌드는 MuJoCo 를 받아 빌드한다 (몇 분)
 add_subdirectory(../libs/iphone-srf/sim iphone_srf_sim_build)  # 가짜 폰 (srf-simulator 뒤에 더해야 그 타깃을 본다)
 add_subdirectory(../libs/android-srf/sim android_srf_sim_build)
+add_subdirectory(../libs/picam-srf/sim picam_srf_sim_build)
 set(SRF_BUILD_TOOLS OFF)  # srf::bag (MCAP 기록 · 재생) 만 — rgbd-slam 의 --record · rgbd_slam_replay
 add_subdirectory(../libs/srf srf_bag_build)
 
@@ -48,3 +49,8 @@ endfunction()
 add_subdirectory(points-map-surface)
 add_subdirectory(rgbd-slam)
 add_subdirectory(simulator)
+add_subdirectory(arm-planning)
+add_subdirectory(rl_recycling)
+add_subdirectory(robot-description)
+add_subdirectory(robot-cameras)
+add_subdirectory(smoke)

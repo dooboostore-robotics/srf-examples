@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # ml/yolo-obb — oriented-box detector (current default detector)
 
 **Goal**: from one wrist camera image, find cans · PET bottles · paper · boxes · bins · AprilTags, and for **items lying down, which way they lie** (long-axis angle).
@@ -32,7 +34,7 @@ Output: `artifacts/ml/yolo-obb/runs/<name>/weights/{best.pt,best.onnx}`.
 `train.py` does not create the server folder (the YOLO-seg `train.py` does). Lay it out by hand:
 
 ```
-artifacts/models/detector/<name>/        (currently used: yolo_obb_sim_v3 — artifacts/srf_recycling_ws/configs/ml/model.json)
+artifacts/models/detector/<name>/        (currently used: obb_40k — artifacts/srf_recycling_ws/configs/ml/model.json)
   detector.onnx    ← runs/<name>/weights/best.onnx
   classes.json     {"classes": [the 17 above], "width": 640, "height": 640, "format": "yolo-obb", "description": "…"}
   test.txt         (optional) key=value lines — shown as metrics in /models

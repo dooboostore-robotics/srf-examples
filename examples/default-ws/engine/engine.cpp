@@ -24,6 +24,8 @@
 #include "srf_map/nodes/map_marker_node.hpp"
 #include "srf_map/nodes/map_server_node.hpp"
 #include "srf_manipulation/nodes/move_group_node.hpp"
+#include "srf_manipulation/nodes/moveit_executor_node.hpp"
+#include "srf_manipulation/nodes/moveit_planner_node.hpp"
 #include "srf_nav/nodes/behavior_server_node.hpp"
 #include "srf_nav/nodes/bt_navigator_node.hpp"
 #include "srf_nav/nodes/controller_server_node.hpp"
@@ -333,24 +335,30 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   }
 
   if (options_.enable_moveit) {
-    move_group_ = std::make_unique<srf_manipulation::MoveGroupNode>(
-        context_, "move_group",
-        std::map<std::string, srf_engine::ParamValue>{
-            {"base_link", std::string("base_link")},
-            {"tip_link", std::string("end_effector_link")},
-            {"joint_names", std::vector<std::string>{"joint1", "joint2", "joint3", "joint4"}},
-            {"lower_limits", std::vector<double>{-2.827433388230814, -1.790707812546182, -0.9424777960769379, -1.790707812546182}},
-            {"upper_limits", std::vector<double>{2.827433388230814, 1.5707963267948966, 1.382300767579509, 2.0420352248333655}},
-            {"max_joint_speed", 0.35},
-            {"max_joint_accel", 1.0},
-            {"cartesian_speed", 0.08},
-            {"cartesian_accel", 0.25},
-            {"sample_time", 0.05},
-            {"kinematics.plugin", std::string("srf_moveit/ArmChainKinematics")},
-            {"planner.plugin", std::string("srf_moveit/CartesianPlanner")},
-            {"controller_manager.plugin", std::string("srf_moveit/SimpleControllerManager")},
-            {"controller_manager.action",
-             std::string("joint_trajectory_controller/follow_joint_trajectory")}});
+    const std::map<std::string, srf_engine::ParamValue> moveit_parameters{
+        {"base_link", std::string("base_link")},
+        {"tip_link", std::string("end_effector_link")},
+        {"joint_names", std::vector<std::string>{"joint1", "joint2", "joint3", "joint4"}},
+        {"lower_limits", std::vector<double>{-2.827433388230814, -1.790707812546182, -0.9424777960769379, -1.790707812546182}},
+        {"upper_limits", std::vector<double>{2.827433388230814, 1.5707963267948966, 1.382300767579509, 2.0420352248333655}},
+        {"max_joint_speed", 0.35},
+        {"max_joint_accel", 1.0},
+        {"cartesian_speed", 0.08},
+        {"cartesian_accel", 0.25},
+        {"sample_time", 0.05},
+        {"kinematics.plugin", std::string("srf_moveit/ArmChainKinematics")},
+        {"planner.plugin", std::string("srf_moveit/CartesianPlanner")},
+        {"controller_manager.plugin", std::string("srf_moveit/SimpleControllerManager")},
+        {"controller_manager.action",
+         std::string("joint_trajectory_controller/follow_joint_trajectory")},
+        // 이름 붙은 자세 (preset). home 은 stow 와 구분되는 안전한 기본 자세
+        {"pose_names", std::vector<std::string>{"stow", "home"}},
+        {"poses.home", std::vector<double>{0.5, -1.75, 1.35, 0.8}},
+        {"poses.stow", std::vector<double>{0.0, -1.75, 1.344, 0.9023}}};
+    // 계획 (planner) 과 실행 (executor) 은 따로 노드다
+    moveit_planner_ = std::make_unique<srf_manipulation::MoveItPlannerNode>(context_, "moveit_planner", moveit_parameters);
+    moveit_executor_ = std::make_unique<srf_manipulation::MoveItExecutorNode>(context_, "moveit_executor", moveit_parameters);
+    move_group_ = std::make_unique<srf_manipulation::MoveGroupNode>(context_, "move_group", moveit_parameters);
   }
 
   if (options_.enable_map) {

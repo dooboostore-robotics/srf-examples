@@ -4,19 +4,18 @@
 
 add_library(srf_default_ws_viz_plugins STATIC
   plugins/project_panel.cpp
-  plugins/moveit_plugin.cpp
   plugins/rl_nav_plugin.cpp
   plugins/ai_plugin.cpp
   plugins/camera_plugin.cpp
 )
 target_include_directories(srf_default_ws_viz_plugins PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(srf_default_ws_viz_plugins PUBLIC srf_viz::qt srf_viz::qt_plugins srf_manipulation::srf_manipulation)  # moveit_plugin: move_action
+target_link_libraries(srf_default_ws_viz_plugins PUBLIC srf_viz::qt srf_viz::qt_plugins)
 
 # 하드웨어 드라이버 패널 (realsense · lds03 · opencr): 드라이버 저장소의 viz/ 를 이 빌드에 더한다 (드라이버 README "Viewer plugins").
 foreach(driver realsense lds03 opencr)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../libs/${driver}-srf/viz" "${CMAKE_CURRENT_BINARY_DIR}/${driver}_srf_viz")
 endforeach()
-# 주행·지도 패널 (slam · navigation) 은 srf-nav, 팔 패널 (manipulator) 은 srf-manipulation 의 viz/ (각 README "Viewer plugins")
+# 주행·지도 패널 (slam · navigation) 은 srf-nav, 팔 패널 (moveit · manipulator) 은 srf-manipulation 의 viz/ (각 README "Viewer plugins")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../libs/srf-nav/viz" "${CMAKE_CURRENT_BINARY_DIR}/srf_nav_viz")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../libs/srf-manipulation/viz" "${CMAKE_CURRENT_BINARY_DIR}/srf_manipulation_viz")
 target_compile_options(srf_default_ws_viz_plugins PRIVATE -Wall -Wextra -Wpedantic)

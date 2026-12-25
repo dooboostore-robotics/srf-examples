@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # tools/cloude — AI API gateway (Claude · OpenCode, :8769)
 
 **Goal**: let the robot ask a large commercial AI, once, "what in this wrist photo should I grasp, and how".
@@ -24,7 +26,7 @@ Log: `artifacts/logs/cloude_ai_server.log` (sent and received bodies, base64 tru
 
 Models are set **only via `<PROVIDER>_<USE>_MODEL` in `.env`** (e.g. `CLAUDE_VLA_MODEL`, `OPENCODE_GO_VLA_MODEL`). A `model` in the request is stripped — so the robot or panel cannot switch to an expensive model.
 If empty, that route returns 503. `.env.example` includes DeepSeek (`deepseek-v4-pro` · `deepseek-v4.1-flash`) as comments (image input not tested yet).
-**Hourly cap** `MAX_CALLS_PER_HOUR` (default 30) — beyond it the server returns 429 and the robot picks by script.
+**Hourly cap** `MAX_CALLS_PER_HOUR` (default 30) — beyond it the server returns 429.
 
 ## Routes
 
@@ -39,6 +41,6 @@ If empty, that route returns 503. `.env.example` includes DeepSeek (`deepseek-v4
 
 The `/vla` `plan` is a single JSON object defined by the server's system prompt (`VLA_SYSTEM`):
 `bbox` (0~1000) · `pose` (`standing|lying`) · `xyz` (base_link, m) · `twist` (`turn_deg` ≤15, `forward_m` ≤0.06) · `joints` (`[[q1,q2,q3,q4,grip], …]` pre-grasp → descend → close → lift) · `what` · `confidence` · `reason`.
-The prompt contains the arm kinematics (URDF values) and coordinate frames; the engine fills `state` with camera intrinsics · TF · joints · the lock-on target.
-The engine (`mission_manager`, policy `pick.planner.mode: claude`) steps through these joints to grasp after range and floor checks, and falls back to the scripted pick on failure.
+The prompt contains the arm kinematics (URDF values) and coordinate frames; the caller fills `state` with camera intrinsics · TF · joints · the target.
+**The engine does not call this route now**: the pick code that used it was removed, and `pick.planner.mode: claude` picks by script. Before a robot follows these joints, their range and the floor must be checked again.
 Reasoning models think for a long time, so the server timeout is 300 s, and opencode providers are sent `reasoning_effort` (default `low`, env var `REASONING_EFFORT`).

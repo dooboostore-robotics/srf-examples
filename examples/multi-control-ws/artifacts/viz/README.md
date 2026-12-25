@@ -1,7 +1,9 @@
+English · [한국어](README_KO.md)
+
 # viz artifacts
 
 Files of the central viz app (`srf_engine::App` named `viz`). The engine gives every App the folder
-`<artifacts root>/<app name>/`; in this workspace the root is `artifacts`, next to the robot apps (`waffle1` … `waffle4`).
+`<artifacts root>/<app name>/`; in this workspace the root is `artifacts`, next to the robot apps (one folder per robot name).
 
 | Path | What |
 |---|---|

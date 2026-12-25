@@ -1,0 +1,6 @@
+# rl_recycling 의 App 설정 (앱 · viz-web · object-detector) — 실행 스크립트가 --config 로 넘긴다 (몰래 찾지 않는다)
+#   packages: URDF 의 package://<패키지>/<경로> → <경로 값>/<경로>. 상대 경로는 이 파일 기준 (저장소 배치가 같으면 어느 PC 에서나)
+packages:
+  rl_recycling_description: ../engine/description/rl_recycling_description
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

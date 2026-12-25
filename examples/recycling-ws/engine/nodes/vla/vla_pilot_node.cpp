@@ -153,6 +153,10 @@ VlaPilotNode::VlaPilotNode(srf_engine::Context& context, std::string offset_path
     }
   });
   server_ = std::make_unique<Server>(context, "vla_pick", [this](Handle& handle) { return run(handle); });
+  // MoveIt 의 정지 토픽 (E-STOP): 팔 · 바퀴에 바로 내니 스스로 듣고 받은 goal 을 취소한다 (RlPickNode 와 같다)
+  subscribe<srf_engine::msgs::String>("trajectory_execution_event", [this](const srf_engine::msgs::String& event) {
+    if (event.data == "stop") (void)this->context().services().call<srf_engine::CancelGoalRequest, srf_engine::CancelGoalResponse>("vla_pick/cancel_goal", {});
+  }, srf_engine::QOS_DEFAULT);
   // 모델 바꾸기: {"url": 그 정책의 서버, "name": "<run>/<step>"} → model.json 에 적고 서버에 POST /load/<name> (서버가 뒤에서 미리 올린다)
   create_service<srf_engine::msgs::String, srf_engine::msgs::String>("vla_pilot/model", [this](const srf_engine::msgs::String& r) {
     const auto req = srf_engine::Json::parse(r.data).value_or(srf_engine::Json::object());
@@ -249,6 +253,7 @@ VlaPilotNode::VlaPilotNode(srf_engine::Context& context, std::string offset_path
 }
 
 VlaPilotNode::~VlaPilotNode() {
+  shutdown();  // 정지 토픽 콜백이 사라진 액션을 부르지 않게 먼저
   server_.reset();
   {
     std::lock_guard<std::mutex> lock(mutex_);

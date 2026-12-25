@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "srf_engine/util/args.hpp"
+#include "srf_engine/app_config.hpp"
 #include "srf_engine/util/env.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
@@ -47,7 +48,7 @@
 #include "realsense_srf/sim/simulated_realsense.hpp"
 
 #ifndef SRF_DEFAULT_WS_URDF_PATH
-#define SRF_DEFAULT_WS_URDF_PATH "simulator/robot/urdf/turtlebot3_real.urdf"
+#define SRF_DEFAULT_WS_URDF_PATH "engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 #ifndef SRF_DEFAULT_WS_ARTIFACTS_DIR
 #define SRF_DEFAULT_WS_ARTIFACTS_DIR "artifacts"
@@ -125,7 +126,7 @@ int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
     std::cout << "usage: srf_default_ws_simulator [--port 9000] [--duration SEC] [--pucks N]\n"
-                 "                          [--seed N] [--no-noise] [--slam] [--arm]\n";
+                 "                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]\n";
     return 0;
   }
   int port = 9000;
@@ -134,6 +135,7 @@ int main(int argc, char** argv) {
   std::uint32_t seed = 42;
   bool noisy = true;
   bool slam = false;
+  std::string config;  // App 설정 (app.yaml) — network: 보안 · 열쇠 · 받는 App 의 목록
   bool arm = true;  // srf_default_ws 로봇은 매니퓰레이터/MoveIt 포함이 기본
   try {
     port = args.get("--port", port);
@@ -143,6 +145,7 @@ int main(int argc, char** argv) {
     noisy = !args.flag("--no-noise");
     slam = args.flag("--slam");
     arm = args.flag("--arm") || arm;
+    config = args.get("--config", config);
   } catch (const std::invalid_argument& error) {
     std::cerr << error.what() << "\n";
     return 2;
@@ -171,6 +174,7 @@ int main(int argc, char** argv) {
   }
   std::unique_ptr<srf_engine::Context> context_holder;
   try {
+    if (port > 0) (config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(config)).add_network(context_options.network);
     context_holder = std::make_unique<srf_engine::Context>(context_options);
   } catch (const std::exception& error) {
     std::cerr << "[srf_default_ws_sim] 시작 실패: " << error.what() << "\n";

@@ -38,6 +38,7 @@ target_link_libraries(points_map_surface_simulator PRIVATE points_map_surface_en
   opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf
   opencr_srf::sim lds03_srf::sim realsense_srf::sim realsense_srf::sim_qt)
 target_compile_definitions(points_map_surface_simulator PRIVATE POINTS_MAP_SURFACE_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description"
+  POINTS_MAP_SURFACE_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs"
   POINTS_MAP_SURFACE_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts"
   POINTS_MAP_SURFACE_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps")
 target_compile_options(points_map_surface_simulator PRIVATE -Wall -Wextra -Wpedantic)

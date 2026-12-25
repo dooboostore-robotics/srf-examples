@@ -22,6 +22,7 @@ const std::vector<std::string> kArm{"joint1", "joint2", "joint3", "joint4", "gri
 SRF_TEST(leader_link_over_tcp_does_not_mix_topics) {
   srf_engine::Context::Options options;
   options.name = "leader";
+  options.network.security = false;
   options.network.host = "127.0.0.1";  // 포트 0 = 빈 포트
   options.network.announce = false;
   auto leader = std::make_unique<srf_engine::Context>(options);

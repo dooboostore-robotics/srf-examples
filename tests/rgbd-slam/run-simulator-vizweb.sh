@@ -20,7 +20,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-"$build/rgbd-slam/rgbd_slam_simulator" --port "$port" --maps "${MAPS:-$here/artifacts/maps}" "$@" > /tmp/rgbd_slam_simulator.log 2>&1 &
+"$build/rgbd-slam/rgbd_slam_simulator" --security off --port "$port" --maps "${MAPS:-$here/artifacts/maps}" "$@" > /tmp/rgbd_slam_simulator.log 2>&1 &
 sim_pid=$!
 for _ in $(seq 1 150); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.2; done  # 로봇 포트가 열릴 때까지
 

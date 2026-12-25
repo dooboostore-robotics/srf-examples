@@ -1,91 +1,171 @@
+English · [한국어](README_KO.md)
+
 # multi-control-ws
 
-로봇 여러 대 (지금은 2대) 를 노트북의 viz-web (서버) 하나로 조종하는 ws. 짜임은 recycling-ws · points-map-surface 와 같다 (`engine/` · `simulator/` · `viz/web` · 실행 스크립트).
+**Several robots, one screen.** Drive them, copy their maps and send them on their way from one web page. [See it on the site](https://dooboostore-robotics.github.io/package/srf-examples).
 
-- **로봇 이름 = 앱 이름 = 호스트명** (`$HOSTNAME`, 겹치면 `SRF_ROBOT_NAME` / `--name`). 토픽 이름은 그대로고, viz 가 앱 이름으로 구독 · 명령을 가린다 (`net::app_named`).
-- 로봇이 viz 서버로 붙어 간다 (`SRF_VIZ_SERVER=<PC>:9100`, 로봇의 `run.sh`). 로봇 쪽은 9000 으로도 기다린다.
+![Four small robots driving around in one walled arena](docs/images/front/hero.gif)
+
+*Four robots in one arena. Simulation, 2.4 times real speed.*
+
+| One floor plan for all | They take turns | Start here |
+|---|---|---|
+| Copy a map from one robot to the others, and they all stand on the same plan. | The server gives out the goals and lets one robot at a time through a shared spot. How late they were: [Measured](#measured). | [Starting](#starting) puts two robots into one simulator. No numbers from real robots yet. |
+
+## What is inside
+
+A workspace that controls several robots (2 for now) from one viz-web (server) on the laptop. The layout is the same as recycling-ws · points-map-surface (`engine/` · `simulator/` · `viz/web` · run scripts).
+
+- **Robot name = app name = host name** (`$HOSTNAME`; when two are the same, `SRF_ROBOT_NAME` / `--name`). Topic names stay as they are, and the viz separates subscriptions and commands by app name (`net::app_named`).
+- The robots connect to the viz server (`SRF_VIZ_SERVER=<PC>:9100`, the robot's `run.sh`). The robot side also waits on 9000.
+
+## Flow
+
+```mermaid
+flowchart LR
+    U["browser<br/>phone"] -- ":8080" --> V["central server<br/>viz-web :9100"]
+    A["robot 1<br/>App"] -- "connects" --> V
+    B["robot 2<br/>App"] -- "connects" --> V
+    V -- "commands, only to<br/>the chosen robots" --> A
+    V -. "map copy" .-> B
+    V --- F["dispatch · traffic<br/>fleet"]
+```
+
+The robots are not connected to each other, and the central server does not pass one robot's topics on to another (`relay = false`).
+
+## Starting
 
 ```
-./run-simulators.sh        # 시뮬레이터 하나에 robot1 :9000 · robot2 :9001 (월드 하나, 창) — ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200 로 바꾼다, --headless 면 창 없이
-./run-viz-web.sh           # http://localhost:8080/  (로봇 접속 :9100). 휴대폰에서도 보려면 BIND=0.0.0.0 ./run-viz-web.sh → 터미널에 나온 주소와 PIN 6 자리
+./run-simulators.sh        # one simulator with robot1 :9000 · robot2 :9001 (one world, a window) — change with ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200, no window with --headless
+./run-viz-web.sh           # http://localhost:8080/  (robots connect to :9100). To see it from a phone too: BIND=0.0.0.0 ./run-viz-web.sh → the address and a 6-digit PIN appear in the terminal
+ROBOTS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # desktop (Qt), terminal: ./run-viz-tui.sh. These connect to the robots directly
 ./stop-simulator.sh
 ```
 
-시뮬레이터를 직접 띄울 때: 로봇 목록 (`이름:종류[@x;y;yaw]`, 쉼표로) 을 주면 **월드 하나에 여러 대**가 들어간다. 로봇마다 App 이 하나씩 (앱 이름 = 로봇 이름, 포트는 `--port` 부터 하나씩) — viz 에는 실기 여러 대처럼 보이고, 로봇끼리 부딪히고 서로의 라이다 · 카메라에 보인다.
+![Simulator window: a robot with an arm and one with a camera in the same room](docs/images/simulator.jpg)
+
+Starting the simulator directly: give a list of robots (`name:kind[@x;y;yaw]`, separated by commas) and **several of them enter one world**. Each robot has its own App (app name = robot name, ports count up from `--port`), so the viz sees them like several real robots, and the robots bump into each other and appear in each other's lidar and camera.
 
 ```
 SRF_VIZ_SERVER=127.0.0.1:9100 ./build/multi_control_simulator --robots "t1:turtlebot,t2:turtlebot-manipulator@1.5;0;3.14,d1:drone@0;1.5" --port 9000
 ```
 
-진실 화면 위쪽 메뉴에서 로봇을 고르면 따라가기 (F) · 라이다 점 (L) · 키보드 조종 (WASD, 드론은 U/O · I/K) 이 그 로봇으로 간다. 오른쪽 탭 = 로봇마다 카메라 (`D435 <이름>`) · 팔.
-종류: `turtlebot` · `turtlebot-camera` · `turtlebot-manipulator` · `drone` · `drone-lidar`. 로봇 하나는 예전처럼 `--robot 종류 --name 이름` 도 된다.
+Choosing a robot in the menu above the truth view sends following (F) · lidar points (L) · keyboard driving (WASD, for a drone also U/O · I/K) to that robot. Tabs on the right = camera (`D435 <name>`) · arm of each robot.
+Kinds: `turtlebot` · `turtlebot-camera` · `turtlebot-manipulator` · `drone` · `drone-lidar`. A single robot can also be started with `--robot kind --name name`.
 
-`--world room|town|arena` (드론만이면 town, arena = 레슨 20 · 21 경기장) · `--port` · `--artifacts` (기본 `artifacts` — 로봇마다 그 아래 `<이름>/`, 지도는 `<이름>/maps`. viz 중앙 서버 (App 이름 `viz`) 는 `artifacts/viz`).
+`--world room|town|arena` (town when there are only drones, arena = the arena of lessons 20 · 21) · `--port` · `--artifacts` (default `artifacts` — `<name>/` below it for each robot, maps in `<name>/maps`. The central viz server (App name `viz`) uses `artifacts/viz`).
 
-### 폰 · 라즈베리파이 카메라 달기 (시뮬레이터)
+### Adding a phone · Raspberry Pi camera (simulator)
 
-`--config configs/simulator.yaml` 을 주면 로봇마다 장치를 더 단다. 안 주면 아무것도 안 단다. 어느 로봇에 무엇을 달지는 [configs/simulator_devices.yaml](configs/simulator_devices.yaml) 에 적는다 (본보기: robot1 = 아이폰 + picam, robot2 = 안드로이드).
+`--config configs/simulator.yaml` adds devices to the robots. Without it nothing is added. Which robot gets what is written in [configs/simulator_devices.yaml](configs/simulator_devices.yaml) (example: robot1 = iPhone + picam, robot2 = Android).
 
 ```
 ./run-simulators.sh --config configs/simulator.yaml
 ```
 
-- 가짜 폰이 앱과 같은 프로토콜로 보내고, 진짜 드라이버 노드 (iphone-srf `sensor_stream` · android-srf `sensor_server`) 가 받아 `imu/data` 를 낸다. picam 은 `camera/image_raw/compressed`. 폰의 각도는 고정 TF `phone_link`.
-- 폰의 IMU 는 EKF 에 아직 안 넣는다 (OpenCR 의 `imu` 가 들어간다).
-- 웹 · Qt 는 iPhone · Android · Picam 의 메인 탭 (실시간 그래프 · 영상) 과 오른쪽 패널 (상태 · 설정), 터미널은 `y` · `x` · `e` 에서 값을 보고 토픽마다 켜고 끈다. 폰의 위치 (`gps/fix`) 는 켜야 나온다. 없는 장치는 LDS-03 처럼 "no data" 로 보인다.
-- 실기 로봇 (recycling-ws 엔진) 에는 아직 안 들어갔다.
+- A fake phone sends with the same protocol as the phone app, and the real driver nodes (iphone-srf `sensor_stream` · android-srf `sensor_server`) receive it and publish `imu/data`. The picam is `camera/image_raw/compressed`. The angle of the phone is the fixed TF `phone_link`.
+- The phone's IMU does not go into the EKF yet (the OpenCR's `imu` does).
+- Web · Qt have main tabs for iPhone · Android · Picam (live graphs · video) and panels on the right (state · settings); in the terminal viz, `y` · `x` · `e` show the values and switch each topic on and off. The phone's position (`gps/fix`) comes only after it is switched on. A missing device shows "no data", like the LDS-03.
+- Not in the real robots (the recycling-ws engine) yet.
 
-## 토큰
+## Keys
 
-토큰은 앱마다 자기 문이다. 토큰이 있는 앱은 그 토큰으로 확인된 것만 처리한다 (토픽 · 구독 · 서비스 · 액션 · 파라미터, 다른 앱을 거쳐 와도). 토큰이 없는 앱은 누구의 것이나 처리한다.
+Security is off for now, during development (`network.security: false` in app.yaml, `--security off` for the simulator): anyone can connect. The robot and the viz need the same value to connect to each other. Not written means off too. When it is on (`true`), it works like this.
 
-- 만들기 (로봇마다 하나, viz 도 하나): `(umask 077; mkdir -p secrets; openssl rand -hex 32 > secrets/pak.token)`
-- viz 의 토큰: 로봇이 viz 에 붙을 때 준다. `./run-viz-web.sh --peer-token-file secrets/viz.token` 또는 viz 의 app.yaml `network.token_file`.
-- 로봇의 토큰: 관제 viz 가 로봇마다 알아야 한다. `artifacts/viz/configs/app.yaml` 의 `network.apps` (`pak: …/pak.token`) — 그 파일에 주석으로 본보기가 있다. viz 의 토큰만으로는 viz 가 로봇에 명령하지 못하고 지도 · 스캔도 받지 못한다.
-- 아직 막지 못하는 것: 카메라 영상 · 점 구름의 위조, 엿보기 (암호화하지 않는다). [자세히](../../libs/srf-engine/docs/peer-network.md#5-security)
-- 로봇 엔진 (recycling-ws) 은 아직 viz 의 토큰을 줄 자리가 없다. 토큰을 건 viz 에는 붙지 못한다.
+Every App has its own key pair. An App with security on handles only what was verified with a name and public key in its `network.clients` list (topics · subscriptions · services · actions · parameters, also when it comes through another App). With an empty list nobody can connect. The connection is encrypted.
 
-## 실기 로봇 설정
+- Making a key (on the machine that uses it): `mkdir -p secrets && srf key new secrets/pak.key` → write the public key it prints (`srf-key:…`) into the other side's config. Never move the secret key file. `deploy-pi.sh` sends the PC's config folder to the robot, so do not keep it there.
+- The viz (`artifacts/viz/configs/app.yaml`): `key_file`, the list `clients` of the robots that connect to it, and `apps`, the public keys it uses to command those robots. The file has an example in its comments.
+- A robot (`artifacts/<robot>/configs/app.yaml`): `key_file`, the public keys of the viz and the PC in `clients`, and `{host: <PC>, port: 9100, public_key: <the viz's public key>}` in `servers` (with the same address as `SRF_VIZ_SERVER` in run.sh there is only one connection).
+- What this does not stop yet: an App in the middle reading or changing camera images and point clouds. [More](../../libs/srf-engine/docs/peer-network.md#5-security)
 
-로봇 엔진 (recycling-ws `srf_recycling_ws_real`, `./deploy-pi.sh <로봇>` 이 올린다) 는 로봇의 `run.sh` 가 `--config artifacts/<로봇>/configs/app.yaml` 로 넘긴 파일을 읽는다 (`srf_engine::AppConfig::load` — 엔진이 스스로 찾지 않는다). app.yaml 은 설정 파일 목록이다 (`configs: {realsense: realsense.yaml}`, 경로는 app.yaml 기준). 엔진은 `app.config("realsense")` 로 그 파일을 읽어 카메라 값으로 쓴다. 공통값 (424x240 · 30 fps · 10 Hz 발행 …) 은 `configs/realsense.yaml` 에 있고, 로봇 파일은 `extends: ../../../configs/realsense.yaml` 로 받아 시리얼만 둔다. 명령줄 `--camera-*` · 환경 변수가 파일보다 세다. app.yaml 의 `packages` 는 cartographer 자기 몸 거르기의 `package://` 메시 자리다. PC 의 viz (`run-viz-web.sh` · `run-viz-qt.sh`) 는 `--config artifacts/viz/configs/app.yaml` 로 로봇 URDF 메시를 찾는다 (웹: `/package/<패키지>/<경로>`). turtle11 은 카메라가 없어 설정이 없다.
+## Settings of the real robots
 
-## viz 에서 보이는 것
+The robot engine (recycling-ws `srf_recycling_ws_real`, put there by `./deploy-pi.sh <robot>`) reads the file that the robot's `run.sh` passes with `--config artifacts/<robot>/configs/app.yaml` (`srf_engine::AppConfig::load` — the engine does not look for it by itself). app.yaml is a list of settings files (`configs: {realsense: realsense.yaml}`, paths relative to app.yaml). The engine reads that file with `app.config("realsense")` and uses it for the camera. Common values (424x240 · 30 fps · 10 Hz publishing …) are in `configs/realsense.yaml`; a robot's file takes them with `extends: ../../../configs/realsense.yaml` and holds only the serial number. `--camera-*` on the command line and environment variables win over the file. `packages` in app.yaml says where the `package://` meshes are that cartographer uses to filter out the robot's own body. The viz on the PC (`run-viz-web.sh` · `run-viz-qt.sh`) finds the URDF meshes with `--config artifacts/viz/configs/app.yaml` (web: `/package/<package>/<path>`). turtle11 has no camera, so it has no settings.
 
-![2D 맵: 두 로봇이 한 지도 위에 — 로봇 표 · 바닥 지도 · 마커](docs/images/multi-2d.png)
+## What the viz shows
 
-| 어디 | 무엇 |
+The robots that receive commands are chosen in one place, **대상** (targets) at the top right. ☑ target = the robots that receive teleop · stop · SLAM · map load together, ★ reference = the one that the view · following · goals · map saving go to.
+
+![2D map: four robots on a mission on one map. App table · base map · Fleet panel](docs/images/multi-2d.png)
+
+| Where | What |
 |---|---|
-| **Apps** 탭 (srf-viz) | 모든 App "이름(id)" · 연결 · rtt · `로봇 찾기`. 로봇 App 은 `로봇` 꼬리표 + `대상으로` · `2D` / `3D` · `그리기`. `2D 맵 열기` / `3D 맵 열기` 버튼 |
-| **2D 맵** · **3D 맵** 탭 (왼쪽 아래) | **로봇 표**: 행 = 로봇, 맨 앞 "전체" = 그 로봇 전체 켜기 · 끄기, 열 = TF · Scan · Points · 모델 · Plan · Local · Trail · 마커 (로봇마다 따로). 이름 = 명령 대상, 이름 밑 = 그 로봇이 지금 보는 지도, `기준` = 그 지도를 바닥 지도로 |
-| 2D 맵 · 3D 맵 (오른쪽 아래) | **바닥 지도**: 지도 하나만 골라 그 위에 체크한 로봇들을 겹쳐 본다. 맨 위 "공통" = 같은 지도 (origin · id 같음) 를 가진 로봇들을 한 줄로 묶음 |
-| **SLAM / Map** 패널 | 고른 로봇의 지도 목록만 (`이름 · origin/id`). `다른 로봇에서 지도 복사해 오기` → 팝업 |
-| **지도 마커 · 구역** 패널 | 고른 로봇의 마커 · 구역 (찍기 · 편집 · 저장). 2D · 3D 에는 로봇마다 자기 것이 그려진다 |
-| **Teleop** 패널 | 로봇 체크박스로 여러 대에 동시에 명령 |
+| **Apps** tab (srf-viz) | Every App "name#id" · connection · delay · token, `App 찾기` (find Apps). For each robot `대상으로` (make it a target) · `★ 기준` (make it the reference) · `2D` / `3D` · `그리기` (draw it). Click an App for its topics · services |
+| **2D 맵** · **3D 맵** (map) tabs, bottom left | **App table**: rows = robots ("모두" = all, at the top), columns = TF · Scan · Points · model · Plan · Local · Trail · markers. Below the name = the map that robot sees now |
+| 2D 맵 · 3D 맵, bottom right | **Base map**: choose one map and lay the robots that are switched on over it. "공통" (common) = robots with the same map (same origin · id) in one line |
+| **SLAM / Map** panel | Map list of the reference robot (`name · origin/id`). `다른 로봇에서 지도 복사해 오기` (copy a map from another robot) → a popup |
+| **지도 마커 · 구역** (map markers · zones) panel | Markers · zones of the reference robot (place · edit · save). In 2D · 3D each robot's own are drawn |
+| **Teleop** panel | The same command to all targets. The stop-all button goes to every connected robot |
+| **Fleet · 미션** (mission) panel | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |
 
-![3D 맵: 같은 바닥 지도 위에 로봇과 점](docs/images/multi-3d.png)
+![3D map: the same mission, the 3D surface and the path each robot built up](docs/images/multi-3d.png)
 
-- **바닥 지도 고르기**: 그 지도를 불러와 쓰는 로봇이 있으면 그 로봇의 지도 (live) 를, 아무도 안 쓰면 저장된 지도 (`map.pgm`) 를 받아 와 그린다 (2D 칸만). 고른 것은 브라우저 localStorage 에 저장돼 새로고침해도 유지된다.
-- **표의 체크** (로봇별 켜기 · 끄기) 도 새로고침 뒤 유지된다. 새로 붙은 로봇은 켜진 채 나온다.
+- **Choosing the base map**: when a robot has loaded that map and uses it, that robot's map (live) is shown; when nobody uses it, the saved map (`map.pgm`) is fetched and drawn (2D cells only).
+- Everything chosen (targets · table cells · base map · camera) stays in the address: after a refresh, or in another browser with that address, the view is the same.
 
-### 지도 복사와 지도 id
+### Copying maps, and the map id
 
-![다른 로봇의 지도를 복사해 오기](docs/images/map-copy.png)
+![Copying a map from another robot](docs/images/map-copy.png)
 
-- 지도마다 **origin** 과 **id** 가 있다 (`map.id`). 처음 만들 때 `origin = id`; 복사본은 origin 을 이어 받고, 지도를 고치거나 다시 저장하면 id 만 새로 바뀐다. origin · id 가 모두 같은 지도는 "같은 지도"로 묶인다.
-- 로봇끼리는 서로 연결되지 않는다. PC 의 viz 가 한 로봇에서 파일을 읽어 (`get_map_file`) 다른 로봇에 쓴다 (`put_map_file`).
-- 복사본을 쓰려면 `복사하고 사용` (복사 후 load → localization) 또는 `복사만` 후 목록에서 load.
+- Every map has an **origin** and an **id** (`map.id`). When it is first made, `origin = id`; a copy inherits the origin, and editing or saving the map again changes only the id. Maps whose origin and id are both the same count as "the same map".
+- The viz on the PC reads the files from one robot (`get_map_file`) and writes them to the other (`put_map_file`).
+- To use a copy: `복사하고 사용` (copy and use: load → localization after copying), or `복사만` (copy only) and then load it from the list.
 
-## 알려진 한계
+## Mission: dispatch and traffic
 
-- 각 로봇의 SLAM `map` 원점은 시작 자리라, **SLAM 중인 로봇끼리**는 지도가 달라 겹쳐 보면 어긋난다. 같은 지도를 불러와 localization 한 로봇끼리만 위치가 맞는다 (마커도 같다).
-- 받아 온 저장 지도는 2D 만 그린다 (3D 표면 없음). 복사 뒤 `slam_state.bin` 으로 localization 이 이어지는지는 시뮬레이터에서만 보았다.
-- Qt viz 에는 아직 없다 (웹만).
+Two nodes in the central server (viz-web) drive four robots with the graph and the mission in `artifacts/viz/fleet/`. Without that folder it starts without fleet control.
 
-## 진행
-- [x] ws 골격: 빌드 · 시뮬레이터 2대 · 앱 이름
-- [x] `publish(to)` (srf-engine): 특정 앱에게만 명령
-- [x] viz-web: 로봇 찾기 · 실행 중 연결 · 로봇별 상태 · 로봇 선택 (대상) · initialpose
-- [x] 2D 맵 · 3D 맵: 로봇 표 (로봇별 오버레이) · 바닥 지도 · 공통 지도
-- [x] 지도 복사 · 지도 origin / id · 로봇별 마커
-- [ ] Qt viz
-- [ ] 실기 (pak · pa23) 에서 새 엔진 (마커 노드) 확인
+```mermaid
+sequenceDiagram
+    participant U as Fleet panel
+    participant D as dispatch
+    participant T as traffic
+    participant R as robot
+    R->>D: connected
+    D->>R: shared map · start position, load_map
+    alt the map could not be put in
+        D-->>U: error, again after a while
+    else
+        D-->>U: ready
+    end
+    U->>D: start (keep / reassign, handoff seconds)
+    D->>T: order: robot to destination
+    loop every vertex
+        T->>T: wait until the next vertex ·<br/>shared section is free
+        T->>R: navigate_to_pose
+        R-->>T: arrived, on failure again after 1 s
+    end
+    T-->>D: arrived
+    D->>D: runs/time/result.json
+```
+
+- Dispatch (`viz/nodes/dispatcher`): `keep` = the first owner stays, `reassign` = J17 goes to the robot that finishes earliest.
+- Traffic (`viz/nodes/traffic_scheduler`): vertices and shared sections (C · E · D · W) are used by one robot at a time.
+- Simulation: start `./run-viz-web.sh`, then `./run-mission.sh` puts four robots at their start positions with the names in `mission.json` (`pak` · `pa23` · `sikpi` · `turtle11`). With other names the dispatcher does not recognize the robots.
+
+## Measured
+
+Simulation on a laptop, 2026-12-24, once each, on a computer that was also doing other work. **Not measured on real robots yet**, nor is the CPU load of the central server.
+
+| | |
+|---|---|
+| One robot connects and drives to a goal 0.8 m ahead ([tests/smoke](../../tests/smoke)) | Drove 0.61 m, arrived 0.20 m from the goal. 838 wall cells in the saved map |
+| Mission (four robots, arena, `reassign`, handoff 3 s) | All four arrived, the last after 35.7 s. **The plan said 27.3 s**: each robot was 8–11 s late |
+| What one robot sends to the central server (momentary values from the Apps tab, only `pak` has a depth camera) | 0.25–0.32 MB/s with only the Apps tab open, 0.53–0.75 MB/s in the 2D · 3D map with all four drawn |
+
+## Known limits
+
+- The origin of each robot's SLAM `map` is where it started, so the maps of **robots that are doing SLAM** differ and do not line up when overlaid. Positions agree only between robots that loaded the same map and localize in it (markers too).
+- A saved map that was fetched is drawn in 2D only (no 3D surface). Whether localization continues from `slam_state.bin` after copying was seen only in the simulator.
+- The Qt · terminal viz can also choose several robots, and Qt can copy maps. Choosing the base map and the Fleet panel are in the web only.
+
+## Progress
+- [x] Workspace skeleton: build · 2 simulated robots · app names
+- [x] `publish(to)` (srf-engine): commands to one app only
+- [x] viz-web: finding robots · connecting while running · state per robot · choosing robots (targets) · initialpose
+- [x] 2D map · 3D map: robot table (overlays per robot) · base map · common map
+- [x] Map copy · map origin / id · markers per robot
+- [x] Qt · terminal viz (choosing the base map · Fleet are web only)
+- [x] Dispatch · traffic (simulator)
+- [ ] Check the new engine (marker node) on the real robots (pak · pa23)

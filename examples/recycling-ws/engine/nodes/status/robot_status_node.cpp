@@ -46,11 +46,22 @@ RobotStatusNode::RobotStatusNode(srf_engine::Context& context, opencr_srf::OpenC
       });
   create_service<srf_engine::msgs::TriggerRequest, srf_engine::msgs::TriggerResponse>(
       "arm/stop", [this](const srf_engine::msgs::TriggerRequest&) {
+        publish("trajectory_execution_event", srf_engine::msgs::String{"stop"}, srf_engine::QOS_DEFAULT, srf_engine::net::app_id(this->context().id()));  // 가던 궤적부터 취소한다: 아래의 "지금 자세" 는 한 번뿐이라 궤적이 바로 덮어쓴다. 이 App 에만: 중계를 타고 다른 로봇까지 세우지 않게
         const opencr_srf::ArmStatus arm = opencr_.arm_status();
         if (!arm.present) {
           return srf_engine::msgs::TriggerResponse{false, "arm status 없음"};
         }
         opencr_.write_arm(arm.position);
+        // 제어 루프는 마지막 팔 명령을 50 ms 마다 다시 쓴다: 미션 · VLA · arm_servo 가 바로 낸 먼 목표가 남아 있으면 끝까지 갔다. 지금 자세를 mux 의 손 조작 자리 (100) 로 내 그 명령을 바꾸고,
+        //   1.5 s 동안 되풀이해 늦게 온 명령을 막는다 (arm_servo 는 목표가 끊긴 뒤에도 0.5 s 넘게 낸다). 그리퍼는 뺀다 — 쥔 자세로 바꾸면 힘이 풀려 놓친다
+        srf_engine::msgs::JointState hold;
+        hold.name = {"joint1", "joint2", "joint3", "joint4"};
+        hold.position.assign(arm.position.begin(), arm.position.begin() + 4);
+        {
+          std::lock_guard<std::mutex> lock(hold_mutex_);
+          hold_ = hold, hold_until_ = now() + 1.5;
+        }
+        publish("arm_joint_command_teleop", std::move(hold), srf_engine::QOS_COMMAND, srf_engine::net::app_id(this->context().id()));  // 이 App 에만: 옆 로봇이 받으면 이 자세로 팔을 움직인다
         return srf_engine::msgs::TriggerResponse{true, "현재 자세 유지"};
       });
   // buzzer · arm/reset 를 다른 프로세스(뷰어 · data-maker)가 부를 수 있게 codec 등록
@@ -204,6 +215,10 @@ void RobotStatusNode::melody_tick() {
 }
 
 void RobotStatusNode::poll() {
+  {
+    std::lock_guard<std::mutex> lock(hold_mutex_);
+    if (now() < hold_until_) publish("arm_joint_command_teleop", hold_, srf_engine::QOS_COMMAND, srf_engine::net::app_id(context().id()));
+  }
   const double current = now();
   if (current - last_arm_status_ >= 0.5) {
     publish_arm_status();

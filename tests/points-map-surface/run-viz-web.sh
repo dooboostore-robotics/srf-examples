@@ -7,4 +7,4 @@ here="$(cd "$(dirname "$0")" && pwd)"
 build="$here/../build"
 "$here/build.sh" viz-web
 echo "[run-viz-web] http://localhost:${WEB_PORT:-8080}/  (robot ${ROBOT:-127.0.0.1:9000})"
-exec "$build/points-map-surface/points_map_surface_viz_web" --robot "${ROBOT:-127.0.0.1:9000}" --port "${WEB_PORT:-8080}" "$@"
+exec "$build/points-map-surface/points_map_surface_viz_web" --config "$here/configs/app.yaml" --robot "${ROBOT:-127.0.0.1:9000}" --port "${WEB_PORT:-8080}" "$@"

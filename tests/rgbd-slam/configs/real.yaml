@@ -5,3 +5,5 @@ configs:
   point_cloud_reconstruction: reconstruction_real.yaml
   realsense: realsense_real.yaml
   # gaussian_splatting: gaussian_splatting_real.yaml  # 스플랫 (기본 끔: GPU 를 쓴다). 줄을 살리거나 --splats FILE 로 켠다
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

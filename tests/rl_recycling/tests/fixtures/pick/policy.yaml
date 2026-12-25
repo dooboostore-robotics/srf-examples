@@ -1,0 +1,8 @@
+# 시험용 가짜 정책 (make.py)
+format: 1
+task: pick
+rate_hz: 20.0
+observations: [{name: joint_position, size: 4, unit: rad}, {name: gripper_position, size: 1, unit: m}, {name: tip_to_grasp, size: 3, unit: m}, {name: tip_pitch, size: 1, unit: rad}, {name: object_age, size: 1, unit: s}, {name: previous_action, size: 5}]
+actions: [{name: joint_delta, size: 4, unit: rad}, {name: finish, size: 1}]
+normalization: {inside_onnx: true}
+onnx_sha256: c660c5886b650eb2d239e44722035e9ed9610feea5469f6132f03f7f04271fa9

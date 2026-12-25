@@ -106,3 +106,7 @@
 	path = libs/srf-twin
 	url = https://github.com/dooboostore-robotics/srf-twin.git
 	branch = main
+[submodule "libs/srf-lidar"]
+	path = libs/srf-lidar
+	url = https://github.com/dooboostore-robotics/srf-lidar.git
+	branch = main
