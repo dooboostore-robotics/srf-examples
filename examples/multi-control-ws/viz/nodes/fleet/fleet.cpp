@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "srf_engine/util/yaml.hpp"
+#include "srf_engine/util/i18n.hpp"
 
 namespace multi_control::fleet {
 
@@ -18,11 +19,11 @@ double round1(double v) { return std::round(v * 10.0) / 10.0; }
 Graph Graph::load(const std::string& path) {
   const srf_engine::Json root = srf_engine::yaml::load(path);
   const srf_engine::Json& level = root["levels"]["L1"];
-  if (!level["vertices"].is_array() || !level["lanes"].is_array()) throw std::runtime_error("graph.yaml: levels.L1.vertices · lanes 가 없다: " + path);
+  if (!level["vertices"].is_array() || !level["lanes"].is_array()) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("graph.yaml has no levels.L1.vertices or lanes")) + ": " + path);
   Graph graph;
   for (const auto& row : level["vertices"].as_array()) {  // [x, y, {name, mutex, is_holding_point …}]
     const auto& items = row.as_array();
-    if (items.size() < 3) throw std::runtime_error("graph.yaml: 정점은 [x, y, {name …}]: " + path);
+    if (items.size() < 3) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("In graph.yaml a vertex is [x, y, {name …}]")) + ": " + path);
     Vertex v;
     v.x = items[0].as_double(), v.y = items[1].as_double();
     v.name = items[2]["name"].as_string();
@@ -36,7 +37,7 @@ Graph Graph::load(const std::string& path) {
     lane.from = static_cast<int>(items.at(0).as_int()), lane.to = static_cast<int>(items.at(1).as_int());
     if (items.size() > 2) lane.mutex = items[2]["mutex"].as_string();
     const int n = static_cast<int>(graph.vertices_.size());
-    if (lane.from < 0 || lane.to < 0 || lane.from >= n || lane.to >= n) throw std::runtime_error("graph.yaml: 차선이 없는 정점을 가리킨다: " + path);
+    if (lane.from < 0 || lane.to < 0 || lane.from >= n || lane.to >= n) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("A lane of graph.yaml points to a vertex that is not there")) + ": " + path);
     const auto& a = graph.vertices_[static_cast<std::size_t>(lane.from)];
     const auto& b = graph.vertices_[static_cast<std::size_t>(lane.to)];
     lane.length = std::hypot(b.x - a.x, b.y - a.y);
@@ -98,10 +99,10 @@ double Graph::distance(int from, int to) const {
 
 Mission Mission::load(const std::string& path) {
   std::ifstream file(path);
-  if (!file) throw std::runtime_error("mission.json 을 읽지 못했다: " + path);
+  if (!file) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("Cannot read mission.json")) + ": " + path);
   const std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   const auto parsed = srf_engine::Json::parse(text);
-  if (!parsed) throw std::runtime_error("mission.json 이 JSON 이 아니다: " + path);
+  if (!parsed) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("mission.json is not JSON")) + ": " + path);
   const srf_engine::Json& root = *parsed;
   Mission m;
   m.map = root["map"].as_string(), m.graph = root["graph"].as_string("graph.yaml"), m.reassign_order = root["reassign_order"].as_string();
@@ -110,15 +111,15 @@ Mission Mission::load(const std::string& path) {
     m.robots.push_back({r["key"].as_string(), r["name"].as_string(), r["home"].as_string(), r["order"].as_string(), r["goal"].as_string(),
                         r["yaw"].as_double(), r["backlog"].as_double()});
   }
-  if (m.robots.empty() || m.map.empty()) throw std::runtime_error("mission.json: map · robots 가 없다: " + path);
+  if (m.robots.empty() || m.map.empty()) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("mission.json has no map or robots")) + ": " + path);
   return m;
 }
 
 Plan make_plan(const Mission& mission, const Graph& graph, const std::string& policy, double handoff) {
-  if (policy != "keep" && policy != "reassign") throw std::runtime_error("policy 는 keep · reassign");
+  if (policy != "keep" && policy != "reassign") throw std::runtime_error(std::string(srf_engine::i18n::tr_later("Unknown policy (keep, reassign)")) + ": " + policy);
   const auto travel = [&](const MissionRobot& robot, const std::string& goal) {  // 일방통행 거리 / 예측 속도 (0.1 초로 반올림 — mission.py 와 같다)
     const double d = graph.distance(graph.find(robot.home), graph.find(goal));
-    if (!std::isfinite(d)) throw std::runtime_error(robot.name + " 이 " + goal + " 에 갈 수 없다");
+    if (!std::isfinite(d)) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("There is no way to the goal")) + ": " + robot.name + " → " + goal);
     return round1(d / mission.speed);
   };
   Plan plan;
@@ -127,7 +128,7 @@ Plan make_plan(const Mission& mission, const Graph& graph, const std::string& po
   for (const auto& r : mission.robots) {
     if (r.order == mission.reassign_order) first = &r;
   }
-  if (first == nullptr) throw std::runtime_error("mission.json: reassign_order 를 맡은 로봇이 없다");
+  if (first == nullptr) throw std::runtime_error(srf_engine::i18n::tr_later("No robot of mission.json has the reassign_order"));
   const MissionRobot* owner = first;
   double best = std::numeric_limits<double>::infinity();
   for (const auto& r : mission.robots) {  // 후보 차례 = 미션 차례 (A, B, C, D). 같으면 앞의 것 (A 먼저) — mission.py 의 solve 와 같다

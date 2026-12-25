@@ -91,11 +91,14 @@ target_compile_definitions(multi_control_viz_web PRIVATE MULTI_CONTROL_VIZ_WEB_R
   MULTI_CONTROL_VIZ_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(multi_control_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 
+srf_engine_translations(multi_control_viz_web)  # lang/ko.json
+
 # Qt viz (./run-viz-qt.sh): srf-viz Qt 뷰어 + 라이브러리 패널. App 에 바로 붙는다 (--server 여러 번)
 if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
   add_executable(multi_control_viz_qt viz/qt/main.cpp)
   target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_teleop::viz_qt srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt
     srf_system_agent::viz_qt opencr_srf::viz_qt lds03_srf::viz_qt realsense_srf::viz_qt iphone_srf::viz_qt android_srf::viz_qt picam_srf::viz_qt)
+  srf_engine_translations(multi_control_viz_qt)
   target_compile_options(multi_control_viz_qt PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 # 터미널 viz (./run-viz-tui.sh): srf-viz TUI 기본 기능 (srf_viz::features_tui) + 라이브러리 기능 (<lib>::viz_tui)

@@ -34,16 +34,17 @@
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
 #include "srf_viz/web/viz_web_plugins.hpp"
+#include "srf_engine/util/i18n.hpp"
 
 // 미션 패널 (www/plugins/fleet.js): 배차 (DispatcherNode) 의 계획 · 시작 · 정지 · 진행 — 로봇마다 준비 (공유 지도) · 교통 (정점 · 기다림)
 class FleetWebPlugin final : public srf_viz::web::VizWebPlugin {
  public:
-  explicit FleetWebPlugin(multi_control::DispatcherNode* dispatcher) : VizWebPlugin({"fleet", "Fleet", "/plugins/fleet.js"}), dispatcher_(dispatcher) {}
+  explicit FleetWebPlugin(multi_control::DispatcherNode* dispatcher) : VizWebPlugin({"fleet", srf_engine::i18n::tr_later("Fleet"), "/plugins/fleet.js"}), dispatcher_(dispatcher) {}
   void configure(srf_viz::web::VizWebHost& host) override {
     auto* d = dispatcher_;
     const auto missing = [] {
       srf_engine::Json out = srf_engine::Json::object();
-      out["error"] = "미션이 없다 (artifacts/viz/fleet/mission.json)";
+      out["error"] = srf_engine::i18n::tr_later("No mission (artifacts/viz/fleet/mission.json)");
       return out;
     };
     host.rpc().add("fleet/status", [d, missing](const srf_engine::Json&, const srf_viz::web::WebRpc::Notify&) { return d ? d->status() : missing(); });
@@ -151,9 +152,9 @@ int main(int argc, char** argv) {
           dispatcher = dispatch.get();
           nodes.push_back(std::move(traffic));
           nodes.push_back(std::move(dispatch));
-          std::printf("[viz-web] 관제: 지도 %s · 로봇 %zu 대 (%s)\n", mission.map.c_str(), mission.robots.size(), fleet_dir.c_str());
+          std::puts(srf_engine::i18n::text("[viz-web] fleet: map %s, robots %zu (%s)", mission.map.c_str(), mission.robots.size(), fleet_dir.c_str()).c_str());
         } catch (const std::exception& error) {
-          std::fprintf(stderr, "[viz-web] 관제 없음: %s\n", error.what());
+          std::fprintf(stderr, "%s\n", srf_engine::i18n::text("[viz-web] no fleet: %s", error.what()).c_str());
         }
         return nodes;
       },

@@ -85,19 +85,19 @@ The robot engine (recycling-ws `srf_recycling_ws_real`, put there by `./deploy-p
 
 ## What the viz shows
 
-The robots that receive commands are chosen in one place, **대상** (targets) at the top right. ☑ target = the robots that receive teleop · stop · SLAM · map load together, ★ reference = the one that the view · following · goals · map saving go to.
+The robots that receive commands are chosen in one place, **Targets** at the top right. ☑ target = the robots that receive teleop · stop · SLAM · map load together, ★ reference = the one that the view · following · goals · map saving go to.
 
 ![2D map: four robots on a mission on one map. App table · base map · Fleet panel](docs/images/multi-2d.png)
 
 | Where | What |
 |---|---|
-| **Apps** tab (srf-viz) | Every App "name#id" · connection · delay · confirmed by a key or open to anyone (`키 확인` / `누구나`), `App 찾기` (find Apps). For each robot `대상으로` (make it a target) · `★ 기준` (make it the reference) · `2D` / `3D` · `그리기` (draw it). Click an App for its topics · services |
-| **2D 맵** · **3D 맵** (map) tabs, bottom left | **App table**: rows = robots ("모두" = all, at the top), columns = TF · Scan · Points · model · Plan · Local · Trail · markers. Below the name = the map that robot sees now |
-| 2D 맵 · 3D 맵, bottom right | **Base map**: choose one map and lay the robots that are switched on over it. "공통" (common) = robots with the same map (same origin · id) in one line |
-| **SLAM / Map** panel | Map list of the reference robot (`name · origin/id`). `다른 로봇에서 지도 복사해 오기` (copy a map from another robot) → a popup |
-| **지도 마커 · 구역** (map markers · zones) panel | Markers · zones of the reference robot (place · edit · save). In 2D · 3D each robot's own are drawn |
+| **Apps** tab (srf-viz) | Every App "name#id" · connection · delay · confirmed by a key or open to anyone (`checks keys` / `open to anyone`), `Find apps`. For each robot `Target` · `★ Reference` · `2D` / `3D` · `Draw`. Click an App for its topics · services |
+| **2D map** · **3D map** tabs, bottom left | **App table**: rows = robots ("All" at the top), columns = TF · Scan · Points · model · Plan · Local · Trail · markers. Below the name = the map that robot sees now |
+| 2D map · 3D map, bottom right | **Floor map**: choose one map and lay the robots that are switched on over it. "Common" = robots with the same map (same origin · id) in one line |
+| **SLAM / Map** panel | Map list of the reference robot (`name · origin/id`). `Copy a map from another robot` → a popup |
+| **Map markers · zones** panel | Markers · zones of the reference robot (place · edit · save). In 2D · 3D each robot's own are drawn |
 | **Teleop** panel | The same command to all targets. The stop-all button goes to every connected robot |
-| **Fleet · 미션** (mission) panel | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |
+| **Fleet · mission** panel | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |
 
 ![3D map: the same mission, the 3D surface and the path each robot built up](docs/images/multi-3d.png)
 
@@ -110,7 +110,7 @@ The robots that receive commands are chosen in one place, **대상** (targets) a
 
 - Every map has an **origin** and an **id** (`map.id`). When it is first made, `origin = id`; a copy inherits the origin, and editing or saving the map again changes only the id. Maps whose origin and id are both the same count as "the same map".
 - The viz on the PC reads the files from one robot (`get_map_file`) and writes them to the other (`put_map_file`).
-- To use a copy: `복사하고 사용` (copy and use: load → localization after copying), or `복사만` (copy only) and then load it from the list.
+- To use a copy: `Copy and use` (load → localization after copying), or `Copy only` and then load it from the list.
 
 ## Mission: dispatch and traffic
 

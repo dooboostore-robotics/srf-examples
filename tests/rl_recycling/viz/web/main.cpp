@@ -15,6 +15,7 @@
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
+#include "srf_engine/util/i18n.hpp"
 #include "srf_viz/web/viz_web.hpp"
 #include "srf_viz/web/viz_web_cli.hpp"
 #include "srf_viz/web/viz_web_plugins.hpp"
@@ -58,10 +59,10 @@ void register_recycle_rpc(srf_viz::web::WebRpc& rpc, srf_engine::Context& contex
       const auto handle = client->send_goal(srf_engine::msgs::String{params["skill"].is_string() ? params.dump() : params["text"].as_string()});
       result["accepted"] = handle->status() != srf_engine::GoalStatus::Rejected;
       result["goal_id"] = handle->goal_id();
-      if (!result["accepted"].as_bool()) result["error"] = "거부 — 같은 자원을 다른 스킬이 쓰는 중 (skills/status 의 rejected)";
+      if (!result["accepted"].as_bool()) result["error"] = srf_engine::i18n::tr_later("Refused: another skill uses the same resource (rejected in skills/status)");
     } catch (const std::exception& error) {
       result["accepted"] = false;
-      result["error"] = std::string("mission 없음: ") + error.what();
+      result["error"] = std::string("no mission: ") + error.what();
     }
     return result;
   });
@@ -74,7 +75,7 @@ void register_recycle_rpc(srf_viz::web::WebRpc& rpc, srf_engine::Context& contex
       } catch (const std::exception& error) {
         srf_engine::Json result = srf_engine::Json::object();
         result["ok"] = false;
-        result["error"] = std::string(service) + " 없음: " + error.what();
+        result["error"] = std::string("no ") + service + ": " + error.what();
         return result;
       }
     });
@@ -132,10 +133,10 @@ int main(int argc, char** argv) {
                                               {.command_topic = "arm_joint_command_teleop",
                                                .joint_torque = true,
                                                .arm_servo = true,
-                                               .pose_titles = {{"stow", "수납"}, {"cruise", "주행 자세"}}});
-  registry.add("recycle", "분리수거", "/plugins/recycle.js");
-  registry.add("mission", "미션", "/plugins/mission.js");
-  registry.add("rl", "학습 정책 (RL)", "/plugins/rl.js");  // 검출 서버 패널도
+                                               .pose_titles = {{"stow", srf_engine::i18n::tr_later("Stow")}, {"cruise", srf_engine::i18n::tr_later("Drive pose")}}});
+  registry.add("recycle", "Recycling", "/plugins/recycle.js");
+  registry.add("mission", "Mission", "/plugins/mission.js");
+  registry.add("rl", "Learned policy (RL)", "/plugins/rl.js");  // 검출 서버 패널도
 
   // 프로젝트 플러그인이 쓰는 토픽. 코어 웹 게이트웨이는 기본 토픽만 안다.
   options.forward_topics = {

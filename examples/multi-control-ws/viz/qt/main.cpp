@@ -24,6 +24,7 @@
 #include "srf_viz/qt/plugins/registry.hpp"
 #include "srf_viz/qt/viz.hpp"
 #include "srf_viz/qt/viz_cli.hpp"
+#include "srf_viz/core/i18n.hpp"
 
 int main(int argc, char** argv) {
   QApplication application(argc, argv);
@@ -41,7 +42,7 @@ int main(int argc, char** argv) {
   defaults.fixed_frame = "map";
   defaults.tab = "map";
   defaults.plugins = "slam,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,iphone,android,picam,diagnostics,apps,resources";
-  defaults.usage_extra = "[--server HOST:PORT]...  (여러 번 = App 여럿)";
+  defaults.usage_extra = srf_viz::tr("[--server HOST:PORT]...  (repeat for several apps)");
 
   srf_viz::qt::VizOptions options;
   bool help = false;

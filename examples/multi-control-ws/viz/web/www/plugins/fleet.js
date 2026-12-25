@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import { element, button, buttonRow } from './util.js';
 
 // 미션 패널 (viz 중앙 서버의 배차 · 교통 관제 — viz/nodes/dispatcher · traffic_scheduler): lessons 21 의 재배정 미션.
@@ -17,20 +18,22 @@ const STYLE = `
 .fleet input { width: 56px; }
 `;
 
-const STATE = { waiting: '연결 대기', map: '지도 배포 중', ready: '준비', error: '오류' };
+const STATE = { waiting: tr('not connected'), map: tr('sending the map'), ready: tr('ready'), error: tr('error') };
+// 노드가 주는 까닭은 영어 "글: 값" 이다: 글만 번역한다
+const told = (text) => { const at = text.indexOf(': '); return at < 0 ? tr(text) : tr(text.slice(0, at)) + text.slice(at); };
 
 export function init(host) {
   const style = document.createElement('style');
   style.textContent = STYLE;
   document.head.append(style);
 
-  const body = host.addPanel('Fleet · 미션 (관제)', { allRobots: true });
+  const body = host.addPanel(tr('Fleet · mission'), { allRobots: true });
   const root = element('div', 'fleet');
   body.append(root);
 
   const controls = element('div', 'controls');
   const policy = element('select');
-  for (const [value, text] of [['reassign', 'reassign (재배정)'], ['keep', 'keep (기존 유지)']]) {
+  for (const [value, text] of [['reassign', tr('Reassign')], ['keep', tr('Keep the robot')]]) {
     const option = element('option', '', text);
     option.value = value;
     policy.append(option);
@@ -40,7 +43,7 @@ export function init(host) {
   handoff.min = '0';
   handoff.max = '60';
   handoff.value = '3';
-  controls.append(policy, element('span', 'muted', '인계'), handoff, element('span', 'muted', '초'));
+  controls.append(policy, element('span', 'muted', tr('Handover (s)')), handoff);
   root.append(controls);
   const actions = buttonRow(root);
   const message = element('div', 'muted');
@@ -48,29 +51,29 @@ export function init(host) {
   const planTitle = element('div', 'muted');
   const planTable = element('table');
   const runLine = element('div');
-  root.append(message, element('div', 'muted', '로봇'), robotsTable, planTitle, planTable, runLine);
+  root.append(message, element('div', 'muted', tr('Robots')), robotsTable, planTitle, planTable, runLine);
 
   const params = () => ({ policy: policy.value, handoff: Number(handoff.value) || 0 });
   const say = (text, bad = false) => {
     message.textContent = text;
     message.className = bad ? 'bad' : 'muted';
   };
-  button(actions, '계획 보기', async () => {
+  button(actions, tr('Show the plan'), async () => {
     const plan = await host.rpc('fleet/plan', params());
-    if (plan?.error) say(plan.error, true);
-    else showPlan(plan, null), say(`계획: ${plan.policy} · 인계 ${plan.handoff} 초 — J17 담당 ${plan.owner}`);
+    if (plan?.error) say(told(plan.error), true);
+    else showPlan(plan, null), say(tr('Plan: %s · handover %s s · J17: %s', plan.policy, plan.handoff, plan.owner));
   });
-  button(actions, '시작', async () => {
+  button(actions, tr('Start the mission'), async () => {
     const reply = await host.rpc('fleet/run', params());
-    say(reply?.ok ? '미션 시작' : (reply?.error || '시작 못 함'), !reply?.ok);
+    say(reply?.ok ? tr('Mission started') : reply?.error ? told(reply.error) : tr('Not started'), !reply?.ok);
   });
-  button(actions, '홈으로', async () => {  // 붙은 로봇마다 자기 출발점으로 (미션 중에는 먼저 정지)
+  button(actions, tr('Go home'), async () => {  // 붙은 로봇마다 자기 출발점으로 (미션 중에는 먼저 정지)
     const reply = await host.rpc('fleet/home', {});
-    say(reply?.ok ? '모두 자기 홈으로 보냈다' : (reply?.error || '보내지 못함'), !reply?.ok);
+    say(reply?.ok ? tr('All robots are on the way home') : reply?.error ? told(reply.error) : tr('Not sent home'), !reply?.ok);
   });
-  button(actions, '정지', async () => {
+  button(actions, tr('Stop'), async () => {
     await host.rpc('fleet/stop', {});
-    say('정지 (남은 주문을 버리고 주행을 멈췄다)');
+    say(tr('Stopped. The orders left are dropped'));
   });
 
   function cell(row, text, className = '') {
@@ -86,15 +89,15 @@ export function init(host) {
   }
 
   function showRobots(robots) {
-    header(robotsTable, ['로봇', '준비', '정점 → 다음', '맡은 주문', '교통']);
+    header(robotsTable, [tr('Robot'), tr('State'), tr('Vertex → next'), tr('Order'), tr('Traffic')]);
     for (const robot of robots || []) {
       const t = robot.traffic || {};
       const tr = element('tr');
       cell(tr, `${robot.key} ${robot.name}`);
-      cell(tr, STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' ? 'bad' : 'wait').title = robot.detail || '';
+      cell(tr, STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' ? 'bad' : 'wait').title = told(robot.detail || '');
       cell(tr, t.at ? `${t.at}${t.heading ? ` → ${t.heading}` : ''}` : '-');
       cell(tr, t.order ? `${t.order} → ${t.goal}` : '-');
-      cell(tr, t.waiting || (t.mutexes?.length ? `공용 ${t.mutexes.join(' ')}` : ''), t.waiting ? 'wait' : 'muted');
+      cell(tr, t.waiting ? told(t.waiting) : t.mutexes?.length ? tr('shared: %s', t.mutexes.join(' ')) : '', t.waiting ? 'wait' : 'muted');
       robotsTable.append(tr);
     }
   }
@@ -105,8 +108,8 @@ export function init(host) {
       planTable.replaceChildren();
       return;
     }
-    planTitle.textContent = `계획 ${plan.policy} · 인계 ${plan.handoff} 초 · J17 담당 ${plan.owner} · 마지막 예상 +${Number(plan.predicted_last).toFixed(1)} 초`;
-    header(planTable, ['주문', '로봇', '목적지', '보냄 (계획 · 실제)', '도착 (예상 · 실제)']);
+    planTitle.textContent = tr('Plan: %s · handover %s s · J17: %s · last arrival expected +%s s', plan.policy, plan.handoff, plan.owner, Number(plan.predicted_last).toFixed(1));
+    header(planTable, [tr('Order'), tr('Robot'), tr('Destination'), tr('Sent (plan · real)'), tr('Arrived (expected · real)')]);
     for (const job of plan.jobs || []) {
       const tr = element('tr');
       cell(tr, job.order);
@@ -124,7 +127,7 @@ export function init(host) {
     try {
       const status = await host.rpc('fleet/status', {});
       if (status?.error) {
-        say(status.error, true);
+        say(told(status.error), true);
         return;
       }
       showRobots(status.robots);
@@ -134,9 +137,9 @@ export function init(host) {
         const times = Object.values(run.arrived || {});
         runLine.textContent = run.finished
           ? (times.length === (run.plan.jobs || []).length
-            ? `끝: 마지막 완료 +${Math.max(...times).toFixed(1)} 초 · 편차 ${(Math.max(...times) - Math.min(...times)).toFixed(1)} 초 — 기록 ${run.folder}`
-            : '멈춤')
-          : `진행 +${Number(run.elapsed).toFixed(1)} 초 · 도착 ${times.length}/${(run.plan.jobs || []).length}`;
+            ? tr('Done: last arrival +%s s · spread %s s · record %s', Math.max(...times).toFixed(1), (Math.max(...times) - Math.min(...times)).toFixed(1), run.folder)
+            : tr('Stopped'))
+          : tr('Running +%s s · arrived %s/%s', Number(run.elapsed).toFixed(1), times.length, (run.plan.jobs || []).length);
       }
     } catch {
       // viz 가 다시 붙는 중

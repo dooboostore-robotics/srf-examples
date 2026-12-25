@@ -16,13 +16,14 @@
 #include "srf_engine/net/net_peer.hpp"
 #include "srf_engine/net/origin.hpp"
 #include "srf_map/map_srv.hpp"
+#include "srf_engine/util/i18n.hpp"
 
 namespace multi_control {
 
 namespace {
 std::vector<std::uint8_t> read_file(const std::string& path) {
   std::ifstream file(path, std::ios::binary);
-  if (!file) throw std::runtime_error("읽지 못했다: " + path);
+  if (!file) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("Cannot read")) + ": " + path);
   return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
@@ -30,7 +31,7 @@ std::vector<std::uint8_t> read_file(const std::string& path) {
 //   목적지는 어느 로봇이든 갈 수 있어 모든 로봇 지도에 같은 넷을 찍는다
 std::string robot_markers(const fleet::Vertex& home, double yaw, const std::vector<fleet::Vertex>& vertices) {
   std::ostringstream out;
-  out << "# srf map markers (map_marker) — viz 중앙 서버 (dispatcher) 가 이 로봇의 출발점 · 목적지로 만들었다\n"
+  out << "# srf map markers (map_marker): start and goals of this robot, written by the dispatcher of viz\n"
       << "markers:\n  - name: " << home.name << "\n    kind: home\n    frame_id: map\n"
       << "    position: [" << home.x << ", " << home.y << ", 0]\n"
       << "    orientation: [0, 0, " << std::sin(yaw / 2.0) << ", " << std::cos(yaw / 2.0) << "]\n"
@@ -87,15 +88,15 @@ std::string DispatcherNode::run(const std::string& policy, double handoff) {
     return error.what();
   }
   std::lock_guard<std::mutex> lock(mutex_);
-  if (run_ && !run_->finished) return "미션이 이미 돌고 있다";
+  if (run_ && !run_->finished) return srf_engine::i18n::tr_later("A mission is already running");
   for (const auto& [name, robot] : robots_) {
-    if (robot.state != "ready" && robot.state != "waiting") return name + " 이 아직 준비되지 않았다 (" + robot.state + ")";
+    if (robot.state != "ready" && robot.state != "waiting") return std::string(srf_engine::i18n::tr_later("A robot is not ready yet")) + ": " + name;
   }
   const auto traffic = traffic_.status();
   for (const auto& [name, robot] : robots_) {
     if (robot.state == "waiting") continue;  // 안 붙은 로봇은 이번 미션에서 빠졌다 (plan 이 이미 뺐다)
     if (traffic[name]["at"].as_string() != robot.spec.home || !traffic[name]["heading"].as_string().empty())
-      return name + " 이 출발점 (" + robot.spec.home + ") 에 서 있지 않다 — 로봇을 출발점에 두고 다시";
+      return std::string(srf_engine::i18n::tr_later("A robot is not at its start. Put it there and try again")) + ": " + name + " → " + robot.spec.home;
   }
   Run r;
   r.plan = std::move(plan);
@@ -105,7 +106,7 @@ std::string DispatcherNode::run(const std::string& policy, double handoff) {
   std::strftime(stamp, sizeof(stamp), "%Y%m%d_%H%M%S", std::localtime(&t));
   r.folder = artifacts_ + "/runs/" + std::string(stamp) + "_" + policy;
   run_ = std::move(r);
-  std::printf("[dispatcher] 미션 시작 %s (인계 %.0f 초) — %s 담당 %s\n", policy.c_str(), handoff, mission_.reassign_order.c_str(), run_->plan.owner.c_str());
+  std::puts(srf_engine::i18n::text("[dispatcher] mission started: %s, handover %.0f s, %s goes to %s", policy.c_str(), handoff, mission_.reassign_order.c_str(), run_->plan.owner.c_str()).c_str());
   return {};
 }
 
@@ -114,18 +115,18 @@ std::string DispatcherNode::go_home() {
   std::vector<std::pair<std::string, std::string>> targets;
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (run_ && !run_->finished) return "미션이 돌고 있다 — 먼저 정지";
+    if (run_ && !run_->finished) return srf_engine::i18n::tr_later("A mission is running. Stop it first");
     for (const auto& [name, robot] : robots_)
       if (robot.state == "ready") targets.emplace_back(name, robot.spec.home);
   }
-  if (targets.empty()) return "준비된 로봇이 없다";
+  if (targets.empty()) return srf_engine::i18n::tr_later("No robot is ready");
   std::string failed;
   for (const auto& [name, home] : targets) {
-    const bool ok = traffic_.assign(name, home, "home:" + name, [name] { std::printf("[dispatcher] %s 출발점 도착\n", name.c_str()); });
+    const bool ok = traffic_.assign(name, home, "home:" + name, [name] { std::puts(srf_engine::i18n::text("[dispatcher] %s: at its start", name.c_str()).c_str()); });
     if (!ok) failed += (failed.empty() ? "" : ", ") + name;
-    else std::printf("[dispatcher] %s → %s (출발점으로)\n", name.c_str(), home.c_str());
+    else std::puts(srf_engine::i18n::text("[dispatcher] %s → %s (its start)", name.c_str(), home.c_str()).c_str());
   }
-  return failed.empty() ? std::string{} : failed + " 을 보내지 못했다";
+  return failed.empty() ? std::string{} : std::string(srf_engine::i18n::tr_later("Not sent home")) + ": " + failed;
 }
 
 void DispatcherNode::stop() {
@@ -146,11 +147,11 @@ void DispatcherNode::setup(Robot& robot) {
   const std::string folder = artifacts_ + "/maps/" + mission_.map;
   const auto& graph = traffic_.graph();
   const int home = graph.find(robot.spec.home);
-  if (home < 0) throw std::runtime_error("graph 에 출발점 " + robot.spec.home + " 이 없다");
+  if (home < 0) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("The graph has no such start")) + ": " + robot.spec.home);
   const auto to = srf_engine::net::app_named(name);  // 아래 서비스는 이 로봇의 map_catalog 에게만
   const auto put = [&](const std::string& file, std::vector<std::uint8_t> data) {
     const auto reply = context().services().call<srf_map::PutMapFileRequest, srf_map::PutMapFileResponse>("map_catalog/put_map_file", {mission_.map, file, std::move(data)}, to);
-    if (!reply.result) throw std::runtime_error(file + " 넣기 실패: " + reply.message);
+    if (!reply.result) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("The robot did not take the map file")) + ": " + file + " (" + reply.message + ")");
   };
   for (const char* file : {"map.yaml", "map.pgm", "map.id"}) put(file, read_file(folder + "/" + file));
   const std::string markers = robot_markers(graph.vertices()[static_cast<std::size_t>(home)], robot.spec.yaw, graph.vertices());
@@ -158,7 +159,7 @@ void DispatcherNode::setup(Robot& robot) {
   srf_map::LoadMapRequest load;
   load.map_url = mission_.map;  // 지도 · localization · start 마커 → initialpose
   const auto loaded = context().services().call<srf_map::LoadMapRequest, srf_map::LoadMapResponse>("map_catalog/load_map", load, to);
-  if (loaded.result != srf_map::LoadMapResponse::RESULT_SUCCESS) throw std::runtime_error("load_map 실패 (result " + std::to_string(loaded.result) + ")");
+  if (loaded.result != srf_map::LoadMapResponse::RESULT_SUCCESS) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("The robot did not load the map, result")) + ": " + std::to_string(loaded.result));
 }
 
 std::vector<fleet::Job> DispatcherNode::due_jobs_locked() {
@@ -179,7 +180,7 @@ void DispatcherNode::release(const fleet::Job& job) {  // 잠금 밖: 교통 관
     std::lock_guard<std::mutex> lock(mutex_);
     if (!run_ || run_->arrived.count(order) != 0) return;
     run_->arrived[order] = now_mission() - run_->start;
-    std::printf("[dispatcher] %s 도착 +%.1f 초\n", order.c_str(), run_->arrived[order]);
+    std::puts(srf_engine::i18n::text("[dispatcher] %s: arrived +%.1f s", order.c_str(), run_->arrived[order]).c_str());
     if (run_->arrived.size() == run_->plan.jobs.size()) finish_run_locked();
   });
   std::lock_guard<std::mutex> lock(mutex_);
@@ -188,7 +189,7 @@ void DispatcherNode::release(const fleet::Job& job) {  // 잠금 밖: 교통 관
     run_->sent.erase(order);  // 다음 걸음에 다시
     return;
   }
-  std::printf("[dispatcher] +%.1f 초 %s 전송 %s → %s\n", run_->sent[order], order.c_str(), job.robot.c_str(), job.goal.c_str());
+  std::puts(srf_engine::i18n::text("[dispatcher] %s: sent +%.1f s, %s → %s", order.c_str(), run_->sent[order], job.robot.c_str(), job.goal.c_str()).c_str());
 }
 
 void DispatcherNode::finish_run_locked() {
@@ -208,9 +209,9 @@ void DispatcherNode::finish_run_locked() {
     std::filesystem::create_directories(run_->folder);
     std::ofstream(run_->folder + "/result.json") << result.dump() << "\n";
   } catch (const std::exception& error) {
-    std::fprintf(stderr, "[dispatcher] 기록 실패: %s\n", error.what());
+    std::fprintf(stderr, "%s\n", srf_engine::i18n::text("[dispatcher] the record was not written: %s", error.what()).c_str());
   }
-  std::printf("[dispatcher] 미션 끝: 마지막 완료 +%.1f 초 (편차 %.1f 초) → %s\n", last, last - first, run_->folder.c_str());
+  std::puts(srf_engine::i18n::text("[dispatcher] mission done: last arrival +%.1f s (spread %.1f s) → %s", last, last - first, run_->folder.c_str()).c_str());
 }
 
 void DispatcherNode::loop() {
@@ -227,7 +228,7 @@ void DispatcherNode::loop() {
       for (auto& [name, robot] : robots_) {
         const bool here = std::find(connected.begin(), connected.end(), name) != connected.end();
         if (!here) {
-          if (robot.state != "waiting") robot.state = "waiting", robot.detail = "연결 끊김", gone.push_back(name);
+          if (robot.state != "waiting") robot.state = "waiting", robot.detail = srf_engine::i18n::tr_later("The robot disconnected"), gone.push_back(name);
           continue;
         }
         if ((robot.state == "waiting" || robot.state == "error") && t >= robot.next_try) robot.state = "map", todo.push_back(name);
@@ -253,7 +254,7 @@ void DispatcherNode::loop() {
       std::lock_guard<std::mutex> lock(mutex_);
       auto& robot = robots_[name];
       robot.state = error.empty() ? "ready" : "error";
-      robot.detail = error.empty() ? "공유 지도 " + mission_.map + " · 출발점 " + copy.spec.home : error;
+      robot.detail = error.empty() ? std::string(srf_engine::i18n::tr_later("Shared map and start")) + ": " + mission_.map + " · " + copy.spec.home : error;
       robot.next_try = now_wall() + 5.0;
       std::printf("[dispatcher] %s: %s\n", name.c_str(), robot.detail.c_str());
     }
