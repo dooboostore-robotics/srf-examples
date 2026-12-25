@@ -46,6 +46,8 @@ function(srf_examples_test name)
   add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
+add_test(NAME service_events_are_sorted COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/service-events/check.py)  # 새 서비스는 "내용을 보여도 됨 / 뺌" 을 정해야 한다
+
 add_subdirectory(points-map-surface)
 add_subdirectory(rgbd-slam)
 add_subdirectory(simulator)

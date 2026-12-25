@@ -169,7 +169,7 @@ class PlannedSlam {
             return refused;
           }
         return nodes->context.services().call<Set, SetResult>(node + "/set_parameters", request);
-      }));
+      }, srf_engine::ServiceIntrospection::Metadata));  // 진짜 노드의 것과 같이: 값은 이벤트에 싣지 않는다
     }
     services_.push_back(stage.services().create_service<msgs::Empty, msgs::String>("planned_nodes", [text = plan.dump()](const msgs::Empty&) { return msgs::String{text}; }));  // 화면이 읽는다 (srf-nav slam_config.hpp)
   }
@@ -196,7 +196,7 @@ class PlannedSlam {
   }
   template <class Request, class Response>
   void answer(srf_engine::Context& stage, const std::string& name) {
-    services_.push_back(stage.services().create_service<Request, Response>(name, [nodes = nodes_, name](const Request& request) { return nodes->context.services().call<Request, Response>(name, request); }));
+    services_.push_back(stage.services().create_service<Request, Response>(name, [nodes = nodes_, name](const Request& request) { return nodes->context.services().call<Request, Response>(name, request); }, srf_engine::ServiceIntrospection::Metadata));
   }
   std::shared_ptr<Nodes> nodes_;
   std::vector<srf_engine::ServiceServer> services_;

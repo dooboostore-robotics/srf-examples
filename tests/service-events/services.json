@@ -1,0 +1,328 @@
+{
+ "libs/opencr-srf/src/nodes/torque_node.cpp": {
+  "shown": {
+   "\"arm/set_torque\"": "motor on or off",
+   "\"wheel/set_torque\"": "motor on or off"
+  }
+ },
+ "libs/srf/src/bag/player.cpp": {
+  "shown": {
+   "std::string(\"rosbag2_player/\") + name": "the helper serve; each service is a line below",
+   "\"pause\"": "pause, rate and time of a replay",
+   "\"resume\"": "pause, rate and time of a replay",
+   "\"toggle_paused\"": "pause, rate and time of a replay",
+   "\"is_paused\"": "pause, rate and time of a replay",
+   "\"get_rate\"": "pause, rate and time of a replay",
+   "\"set_rate\"": "pause, rate and time of a replay",
+   "\"play_next\"": "pause, rate and time of a replay",
+   "\"seek\"": "pause, rate and time of a replay"
+  }
+ },
+ "libs/srf/src/cli/topic/relay.cpp": {
+  "shown": {
+   "std::string(kRelayService) + id + \"/\" + input + \">\" + output": "request and answer are empty; the name says all"
+  }
+ },
+ "libs/srf-cartographer/src/nodes/cartographer_node.cpp": {
+  "shown": {
+   "this->name() + \"/list_plugins\"": "names of SLAM plugins",
+   "this->name() + \"/set_plugin\"": "names of SLAM plugins",
+   "this->name() + \"/write_state\"": "a file path",
+   "this->name() + \"/load_state\"": "a file path"
+  }
+ },
+ "libs/srf-control/src/nodes/controller_manager_node.cpp": {
+  "shown": {
+   "this->name() + \"/list_controllers\"": "names and states of controllers",
+   "this->name() + \"/list_controller_types\"": "names and states of controllers",
+   "this->name() + \"/load_controller\"": "names and states of controllers",
+   "this->name() + \"/configure_controller\"": "names and states of controllers",
+   "this->name() + \"/switch_controller\"": "names and states of controllers"
+  }
+ },
+ "libs/srf-engine/include/srf_engine/action.hpp": {
+  "shown": {
+   "name_ + \"/cancel_goal\"": "id of the goal",
+   "name_ + \"/send_goal\"": "passes on what the server of the action said; each action is a line of its own"
+  }
+ },
+ "libs/srf-engine/include/srf_engine/node.hpp": {
+  "shown": {
+   "resolved": "passes on what the node said; each node is a line of its own"
+  }
+ },
+ "libs/srf-engine/src/net/net_peer.cpp": {
+  "withheld": {
+   "std::string(kGraphServicePrefix) + hex_id(origin_id)": "addresses of the apps on the network"
+  }
+ },
+ "libs/srf-engine/src/node.cpp": {
+  "shown": {
+   "name_ + \"/list_parameters\"": "names of parameters, no values",
+   "name_ + \"/describe_parameters\"": "types, ranges and texts, no values"
+  },
+  "withheld": {
+   "name_ + \"/get_parameters\"": "values: a parameter may hold a token",
+   "name_ + \"/set_parameters\"": "values: a parameter may hold a token",
+   "name_ + \"/set_parameters_atomically\"": "values: a parameter may hold a token"
+  }
+ },
+ "libs/srf-engine/src/nodes/app_node.cpp": {
+  "withheld": {
+   "\"app/add_server\"": "addresses and public keys of servers",
+   "\"app/remove_server\"": "addresses and public keys of servers",
+   "\"app/move_server\"": "addresses and public keys of servers"
+  }
+ },
+ "libs/srf-manipulation/src/nodes/move_group_node.cpp": {
+  "shown": {
+   "Node::name() + \"/scrub\"": "time along a plan that is shown",
+   "Node::name() + \"/look_around\"": "on or off",
+   "Node::name() + \"/\" + srf_manipulation::QUERY_PLANNERS_SERVICE": "names of planners",
+   "action srf_manipulation::MOVE_ACTION": "a pose of the arm"
+  }
+ },
+ "libs/srf-manipulation/src/nodes/moveit_planner_node.cpp": {
+  "shown": {
+   "srf_manipulation::PLANNER_QUERY_SERVICE": "names of planners",
+   "action srf_manipulation::PLAN_ACTION": "a pose of the arm"
+  }
+ },
+ "libs/srf-map/src/nodes/map_catalog_node.cpp": {
+  "shown": {
+   "this->name() + \"/load_map\"": "names of maps",
+   "this->name() + \"/save_map\"": "names of maps",
+   "this->name() + \"/delete_map\"": "names of maps",
+   "this->name() + \"/unload_map\"": "names of maps",
+   "this->name() + \"/set_slam_mode\"": "name of a mode"
+  },
+  "withheld": {
+   "this->name() + \"/get_map_image\"": "a whole picture; the result is on the map topic",
+   "this->name() + \"/put_map_image\"": "a whole picture; the result is on the map topic",
+   "this->name() + \"/get_map_file\"": "a whole file, whatever it holds",
+   "this->name() + \"/put_map_file\"": "a whole file, whatever it holds"
+  }
+ },
+ "libs/srf-map/src/nodes/map_marker_node.cpp": {
+  "shown": {
+   "base + \"/upsert\"": "names and places of markers",
+   "base + \"/remove\"": "names and places of markers",
+   "base + \"/set\"": "names and places of markers",
+   "base + \"/clear\"": "names and places of markers",
+   "base + \"/load\"": "a file path",
+   "base + \"/save\"": "a file path"
+  }
+ },
+ "libs/srf-map/src/nodes/map_saver_node.cpp": {
+  "shown": {
+   "this->name() + \"/save_map\"": "name and options of a map"
+  }
+ },
+ "libs/srf-map/src/nodes/map_server_node.cpp": {
+  "shown": {
+   "this->name() + \"/load_map\"": "path of a map",
+   "this->name() + \"/unload_map\"": "path of a map"
+  }
+ },
+ "libs/srf-nav/src/nodes/controller_server_node.cpp": {
+  "shown": {
+   "this->name() + \"/list_plugins\"": "names of plugins",
+   "action srf_nav::FOLLOW_PATH_ACTION": "a path on the map"
+  }
+ },
+ "libs/srf-nav/src/nodes/planner_server_node.cpp": {
+  "shown": {
+   "this->name() + \"/list_plugins\"": "names of plugins",
+   "srf_nav::IS_PATH_VALID_SERVICE": "a path on the map",
+   "action srf_nav::COMPUTE_PATH_TO_POSE_ACTION": "places on the map",
+   "action srf_nav::COMPUTE_PATH_THROUGH_POSES_ACTION": "places on the map"
+  }
+ },
+ "libs/srf-point-cloud-reconstruction/src/nodes/esdf_node.cpp": {
+  "shown": {
+   "Node::name() + \"/get_esdf_and_gradient\"": "distances around the robot"
+  }
+ },
+ "libs/srf-point-cloud-reconstruction/src/nodes/gaussian_splatting_node.cpp": {
+  "shown": {
+   "Node::name() + \"/save\"": "a file path",
+   "Node::name() + \"/reset\"": "no contents but which part to reset"
+  }
+ },
+ "libs/srf-point-cloud-reconstruction/src/nodes/point_cloud_reconstruction_node.cpp": {
+  "shown": {
+   "this->name() + \"/reset\"": "no contents but which part to reset",
+   "this->name() + \"/get_mesh\"": "the surface that is also on a topic"
+  }
+ },
+ "libs/srf-scheduler/src/nodes/scheduler_node.cpp": {
+  "withheld": {
+   "prefix_ + method": "what a job calls is written by the user: unknown"
+  }
+ },
+ "libs/srf-system-agent/src/nodes/system_agent_node.cpp": {
+  "withheld": {
+   "\"system/command\"": "typed text and commands of a shell",
+   "std::string(\"system/terminal/\") + method": "typed text and commands of a shell"
+  }
+ },
+ "libs/srf-teleop/src/nodes/leader_follower_node.cpp": {
+  "shown": {
+   "this->name() + \"/enable_arm\"": "on or off",
+   "this->name() + \"/enable_base\"": "on or off"
+  }
+ },
+ "examples/recycling-ws/engine/nodes/mission/mission_manager_node.cpp": {
+  "shown": {
+   "\"recycle/stop\"": "which skill to stop",
+   "\"skills/stop\"": "which skill to stop",
+   "action \"recycle\"": "the mission: what a recording is for"
+  },
+  "withheld": {
+   "\"recycle/policies\"": "the server address may hold a key"
+  }
+ },
+ "examples/recycling-ws/engine/nodes/nav/nav_cell_planner_node.cpp": {
+  "shown": {
+   "\"nav_cell/plan\"": "a place on the map",
+   "\"nav_cell/goto\"": "a place on the map",
+   "\"nav_cell/preview\"": "a place on the map",
+   "\"nav_cell/cancel\"": "a place on the map"
+  }
+ },
+ "examples/recycling-ws/engine/nodes/status/robot_status_node.cpp": {
+  "shown": {
+   "\"arm/set_torque\"": "motor on or off",
+   "\"arm/set_torque_joints\"": "motor on or off",
+   "\"arm/stop\"": "empty",
+   "\"buzzer\"": "tones",
+   "\"buzzer/melody\"": "tones",
+   "\"arm/reset\"": "no contents but which part to reset"
+  }
+ },
+ "examples/recycling-ws/engine/nodes/vla/vla_pilot_node.cpp": {
+  "withheld": {
+   "\"vla_pilot/model\"": "the server address may hold a key",
+   "action \"vla_pick\"": "the server address may hold a key"
+  }
+ },
+ "examples/recycling-ws/object-detector/object_detector_node.cpp": {
+  "shown": {
+   "\"object_detector/watch\"": "on or off",
+   "\"object_detector/set_watch\"": "on or off",
+   "\"object_detector/shape_lock\"": "names, shapes and places of objects",
+   "\"object_detector/shape_reset\"": "no contents but which part to reset",
+   "\"object_detector/set_shape_class\"": "names, shapes and places of objects",
+   "\"object_detector/remember\"": "names, shapes and places of objects",
+   "\"object_detector/forget\"": "names, shapes and places of objects"
+  },
+  "withheld": {
+   "\"object_detector/model\"": "the server address may hold a key"
+  }
+ },
+ "examples/recycling-ws/simulator/main.cpp": {
+  "shown": {
+   "\"recycling/reset\"": "no contents but which part to reset",
+   "\"sim/deck_free\"": "objects of the simulated world",
+   "\"sim/edit\"": "objects of the simulated world"
+  }
+ },
+ "tests/rgbd-slam/real/real_app.cpp": {
+  "shown": {
+   "\"planned_nodes\"": "names of topics and services",
+   "\"handheld/start\"": "empty",
+   "\"handheld/stop\"": "empty"
+  },
+  "withheld": {
+   "node + \"/set_parameters\"": "stands in for parameter services: values",
+   "name": "stands in for parameter services: values"
+  }
+ },
+ "tests/rl_recycling/engine/nodes/mission/mission_manager_node.cpp": {
+  "shown": {
+   "\"recycle/stop\"": "which skill to stop",
+   "\"skills/stop\"": "which skill to stop",
+   "action \"recycle\"": "the mission: what a recording is for"
+  },
+  "withheld": {
+   "\"recycle/policies\"": "the server address may hold a key"
+  }
+ },
+ "tests/rl_recycling/engine/nodes/nav/nav_cell_planner_node.cpp": {
+  "shown": {
+   "\"nav_cell/plan\"": "a place on the map",
+   "\"nav_cell/goto\"": "a place on the map",
+   "\"nav_cell/preview\"": "a place on the map",
+   "\"nav_cell/cancel\"": "a place on the map"
+  }
+ },
+ "tests/rl_recycling/engine/nodes/status/robot_status_node.cpp": {
+  "shown": {
+   "\"arm/set_torque\"": "motor on or off",
+   "\"arm/set_torque_joints\"": "motor on or off",
+   "\"arm/stop\"": "empty",
+   "\"buzzer\"": "tones",
+   "\"buzzer/melody\"": "tones",
+   "\"arm/reset\"": "no contents but which part to reset"
+  }
+ },
+ "tests/rl_recycling/engine/nodes/vla/vla_pilot_node.cpp": {
+  "withheld": {
+   "\"vla_pilot/model\"": "the server address may hold a key",
+   "action \"vla_pick\"": "the server address may hold a key"
+  }
+ },
+ "tests/rl_recycling/main.cpp": {
+  "shown": {
+   "\"recycling/reset\"": "no contents but which part to reset",
+   "\"sim/edit\"": "objects of the simulated world"
+  }
+ },
+ "tests/rl_recycling/object-detector/object_detector_node.cpp": {
+  "shown": {
+   "\"object_detector/watch\"": "on or off",
+   "\"object_detector/set_watch\"": "on or off",
+   "\"object_detector/shape_lock\"": "names, shapes and places of objects",
+   "\"object_detector/shape_reset\"": "no contents but which part to reset",
+   "\"object_detector/set_shape_class\"": "names, shapes and places of objects",
+   "\"object_detector/remember\"": "names, shapes and places of objects",
+   "\"object_detector/forget\"": "names, shapes and places of objects"
+  },
+  "withheld": {
+   "\"object_detector/model\"": "the server address may hold a key"
+  }
+ },
+ "libs/srf-control/src/controllers/joint_trajectory_controller.cpp": {
+  "shown": {
+   "action action_name": "joint angles over time"
+  }
+ },
+ "libs/srf-manipulation/src/nodes/moveit_executor_node.cpp": {
+  "shown": {
+   "action srf_manipulation::EXECUTE_ACTION": "joint angles over time"
+  }
+ },
+ "libs/srf-nav/src/nodes/behavior_server_node.cpp": {
+  "shown": {
+   "action srf_nav::SPIN_ACTION": "an angle, a distance or a time",
+   "action srf_nav::BACKUP_ACTION": "an angle, a distance or a time",
+   "action srf_nav::WAIT_ACTION": "an angle, a distance or a time"
+  }
+ },
+ "libs/srf-nav/src/nodes/bt_navigator_node.cpp": {
+  "shown": {
+   "action srf_nav::NAVIGATE_TO_POSE_ACTION": "places on the map",
+   "action srf_nav::NAVIGATE_THROUGH_POSES_ACTION": "places on the map"
+  }
+ },
+ "libs/srf-nav/src/nodes/frontier_explorer_node.cpp": {
+  "shown": {
+   "action this->name()": "options of exploring"
+  }
+ },
+ "tests/rl_recycling/nodes/rl_pick_node.cpp": {
+  "shown": {
+   "action srf_manipulation::MOVE_ACTION": "a pose of the arm"
+  }
+ }
+}
