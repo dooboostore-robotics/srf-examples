@@ -136,7 +136,7 @@ Pi (`pak`, Ubuntu 26.04 arm64) 에서 바로 빌드하면 느려서, PC (x86) �
 | `--camera-quality` · `--camera-color-decimation` · `--camera-depth-decimation` | — | 70 · 1 · 1 | JPEG 품질 · 줄이는 배수 |
 | `--camera-serial` | `SRF_RECYCLING_WS_CAMERA_SERIAL` | 첫 장치 | D435 가 여러 대일 때 |
 | `--executor-threads N` | `SRF_RECYCLING_WS_EXECUTOR_THREADS` | 10 | 0–64 |
-| `--config APP_YAML` 의 `network` 절 | — | `configs/app.yaml` 의 `security: false` | 누가 붙을 수 있나: `security` · `key_file` · `clients` · `servers` ([srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network_KO.md#5-보안)). 그 파일이 없으면 보안이 켜져 아무도 못 붙는다 |
+| `--config APP_YAML` 의 `network` 절 | — | `configs/app.yaml` 의 `security: false` | 누가 붙을 수 있나: `security` · `key_file` · `clients` · `servers` ([srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network_KO.md#5-보안)). **`security: true` 를 적지 않으면 보안은 꺼져 있다: 그 줄이나 그 파일이 없으면 같은 네트워크의 누구나 붙어 명령할 수 있다** |
 | `--no-announce` | `SRF_RECYCLING_WS_ANNOUNCE=0` | 알림 | UDP 9099 로 주소를 알리지 않는다 (`srf discover` 에 안 보인다) |
 | `--record PATH` | — | — | 모든 토픽을 MCAP 으로 녹화 (`srf bag info/play`) |
 | `--ros2` · `--ros2-namespace NS` | `SRF_RECYCLING_WS_ROS2` · `_ROS2_NAMESPACE` | 끔 | ROS 2 bridge (ROS 의 `/cmd_vel` 은 `cmd_vel_teleop` 으로 들어온다) |

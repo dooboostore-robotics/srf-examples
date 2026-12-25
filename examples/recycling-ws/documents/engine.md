@@ -136,7 +136,7 @@ Building directly on the Pi (`pak`, Ubuntu 26.04 arm64) is slow, so we cross-com
 | `--camera-quality` · `--camera-color-decimation` · `--camera-depth-decimation` | — | 70 · 1 · 1 | JPEG quality · downscale factor |
 | `--camera-serial` | `SRF_RECYCLING_WS_CAMERA_SERIAL` | first device | When several D435s are attached |
 | `--executor-threads N` | `SRF_RECYCLING_WS_EXECUTOR_THREADS` | 10 | 0–64 |
-| `--config APP_YAML`, `network` section | — | `security: false` in `configs/app.yaml` | Who may connect: `security` · `key_file` · `clients` · `servers` ([srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network.md#5-security)). Without that file security is on and nobody can connect |
+| `--config APP_YAML`, `network` section | — | `security: false` in `configs/app.yaml` | Who may connect: `security` · `key_file` · `clients` · `servers` ([srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network.md#5-security)). **Security is off unless `security: true` is written: without it, or without that file, anyone on the same network can connect and send commands** |
 | `--no-announce` | `SRF_RECYCLING_WS_ANNOUNCE=0` | announce | Don't announce the address on UDP 9099 (hidden from `srf discover`) |
 | `--record PATH` | — | — | Record all topics to MCAP (`srf bag info/play`) |
 | `--ros2` · `--ros2-namespace NS` | `SRF_RECYCLING_WS_ROS2` · `_ROS2_NAMESPACE` | off | ROS 2 bridge (ROS `/cmd_vel` arrives as `cmd_vel_teleop`) |

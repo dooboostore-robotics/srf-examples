@@ -65,7 +65,7 @@ int run(int argc, char** argv) {
                          "         [--scene approach|curve] [--show after|before|mirror] [--place left|right] [--no-camera] [--headless] [--duration SEC] [--screenshot PATH]\n"
                          "  진짜가 서 있을 때 켠다 (첫 1 초의 스캔이 몸 자리의 기준). --scene 은 진짜가 선 판과 같게\n"
                          "  --server-key: 진짜 로봇의 공개키 (srf-key:…), 그 로봇에 목록 (network.clients) 이 있을 때. 내 비밀키는 --config 의 network.key_file\n"
-                         "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 와 clients 가 없으면 누구나 붙는다\n");
+                         "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 가 없으면 누구나 붙는다 (있으면 network.clients 의 App 만)\n");
     return args.help() ? 0 : 2;
   }
   twin::TwinOptions options{.robot = srf_engine::net::PeerServer(robot, robot_key), .found = sim::RobotPhysics::load(found), .scene = twin::scene(scene_name), .config = {}, .camera = camera, .port = port};

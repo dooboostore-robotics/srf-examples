@@ -189,7 +189,7 @@ int run(int argc, char** argv) {
                          "  --unmodeled: 복제가 모르는 효과 (백래시 · 데워지는 모터 · 바닥 이음매) 를 더한다.  --typical: 어긋남 없이 보통 값\n"
                          "       physical_ai_truth --seed N --answers DIR --live [--scene approach|curve] [--motion NAME] [--record FILE.mcap] [--port 9310] [--bind ADDRESS] [--config app.yaml]\n"
                          "         [--place left|right] [--no-camera] [--headless] [--duration SEC] [--screenshot PATH]    실시간. 창에서 몬다\n"
-                         "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 와 clients 가 없으면 누구나 붙는다\n");
+                         "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 가 없으면 누구나 붙는다 (있으면 network.clients 의 App 만)\n");
     return args.help() ? 0 : 2;
   }
   std::filesystem::create_directories(answers);

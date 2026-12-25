@@ -29,7 +29,7 @@
 | TCP **7860** | 라벨러 (`127.0.0.1` — 이 컴퓨터에서만) | 브라우저 | `data-maker/run-labeler.sh` → `libs/data-studio` |
 
 AI 서버가 듣는 주소는 `SRF_RECYCLING_WS_AI_BIND` 로 바꾼다 (기본 `0.0.0.0`).
-누가 엔진과 관문에 붙을 수 있는지는 `--config` 로 준 파일의 `network` 절에서 정한다 (`security` · `key_file` · `clients` · `servers`). 보안은 양쪽 다 켜거나 양쪽 다 꺼야 한다. 관문은 `--security on|off` · `--key-file` · `--server-key` 도 받는다. 자세히: [srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network_KO.md#5-보안).
+누가 엔진과 관문에 붙을 수 있는지는 `--config` 로 준 파일의 `network` 절에서 정한다 (`security` · `key_file` · `clients` · `servers`). `security: true` 를 적지 않으면 보안은 꺼져 있고, 같은 네트워크의 누구나 붙어 명령할 수 있다. 양쪽 다 켜거나 양쪽 다 꺼야 한다. 관문은 `--security on|off` · `--key-file` · `--server-key` 도 받는다. 자세히: [srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network_KO.md#5-보안).
 
 ## 주소 · 이름 (코드에 박힌 기본값)
 

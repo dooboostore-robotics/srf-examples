@@ -91,7 +91,7 @@ The robots that receive commands are chosen in one place, **대상** (targets) a
 
 | Where | What |
 |---|---|
-| **Apps** tab (srf-viz) | Every App "name#id" · connection · delay · token, `App 찾기` (find Apps). For each robot `대상으로` (make it a target) · `★ 기준` (make it the reference) · `2D` / `3D` · `그리기` (draw it). Click an App for its topics · services |
+| **Apps** tab (srf-viz) | Every App "name#id" · connection · delay · confirmed by a key or open to anyone (`키 확인` / `누구나`), `App 찾기` (find Apps). For each robot `대상으로` (make it a target) · `★ 기준` (make it the reference) · `2D` / `3D` · `그리기` (draw it). Click an App for its topics · services |
 | **2D 맵** · **3D 맵** (map) tabs, bottom left | **App table**: rows = robots ("모두" = all, at the top), columns = TF · Scan · Points · model · Plan · Local · Trail · markers. Below the name = the map that robot sees now |
 | 2D 맵 · 3D 맵, bottom right | **Base map**: choose one map and lay the robots that are switched on over it. "공통" (common) = robots with the same map (same origin · id) in one line |
 | **SLAM / Map** panel | Map list of the reference robot (`name · origin/id`). `다른 로봇에서 지도 복사해 오기` (copy a map from another robot) → a popup |
