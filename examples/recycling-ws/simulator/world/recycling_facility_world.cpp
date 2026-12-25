@@ -1,5 +1,6 @@
 #include "world/recycling_facility_world.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
