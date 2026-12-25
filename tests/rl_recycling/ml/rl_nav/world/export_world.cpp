@@ -52,7 +52,7 @@ struct Planner {  // 앱의 global_costmap (지도만, footprint · 팽창 0.25 
   srf_nav::NavfnPlanner navfn;
 };
 
-void write_scenes(const std::string& path, Planner& planner, const srf_simulator::worlds::RecyclingFacilityLayout& layout, unsigned first, unsigned last, int per_seed) {
+void write_scenes(const std::string& path, Planner& planner, const rl_recycling::sim::RecyclingFacilityLayout& layout, unsigned first, unsigned last, int per_seed) {
   std::FILE* out = std::fopen(path.c_str(), "w");
   if (out == nullptr) throw std::runtime_error("쓸 수 없다: " + path);
   const std::array<srf_nav::Costmap, 2> empties{planner.costmap({}, false), planner.costmap({}, true)};
@@ -113,7 +113,7 @@ void write_map(const std::string& path, const srf_nav::Costmap& map) {
   std::fclose(out);
 }
 
-void write_plans(const std::string& path, Planner& planner, const srf_simulator::worlds::RecyclingFacilityLayout& layout) {  // 장면 규칙 없이 아무 데나: 끼인 시작 · 막힌 목표 · 없는 길까지
+void write_plans(const std::string& path, Planner& planner, const rl_recycling::sim::RecyclingFacilityLayout& layout) {  // 장면 규칙 없이 아무 데나: 끼인 시작 · 막힌 목표 · 없는 길까지
   std::FILE* out = std::fopen(path.c_str(), "w");
   if (out == nullptr) throw std::runtime_error("쓸 수 없다: " + path);
   std::mt19937 rng(7);

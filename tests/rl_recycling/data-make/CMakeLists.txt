@@ -22,7 +22,7 @@ if(NOT TARGET realsense_srf::sim)
   add_subdirectory(${libs}/realsense-srf/sim realsense_sim)
 endif()
 find_package(Qt6 REQUIRED COMPONENTS Gui)
-add_executable(data_make shake.cpp dataset.cpp ${app}/simulator/world/recycling_world.cpp ${app}/simulator/world/items.cpp)
+add_executable(data_make shake.cpp dataset.cpp ${app}/simulator/world/recycling_world.cpp ${app}/simulator/world/recycling_facility_world.cpp ${app}/simulator/world/items.cpp)
 # dataset.cpp 만: main 은 shake.cpp 가 부르는 함수로, "world/recycling_world.hpp" 는 이 폴더의 것 (ShakenWorld) 으로
 set_source_files_properties(dataset.cpp PROPERTIES
   COMPILE_DEFINITIONS "main=dataset_main" INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/shaken")

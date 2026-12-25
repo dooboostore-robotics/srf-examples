@@ -19,7 +19,7 @@ The engine, simulator and viz use **the same body information (joints Â· links Â
 This folder stands on its own: the stock parts (wheels, arm links, gripper) are copies too (dooboostore-robotics/srf-simulator commit `c848316`), and every `package://` points to `rl_recycling_description`, the one line in `configs/app.yaml` (`packages`).
 If the provided robot changes, compare it with this copy and carry the change over by hand; nothing regenerates this file.
 
-The simulator robot is `rl_recycling::sim::WafflePiArm` (`simulator/robot/`), which derives from `srf_simulator::robots::robotis::TurtleBot3Manipulation` and gives it this URDF and SRDF.
+The simulator robot is `rl_recycling::sim::WafflePiArm` (`simulator/robot/`), which derives from `srf_simulator::robots::ArmRobot` and gives it this URDF and SRDF.
 
 ## Who uses it
 

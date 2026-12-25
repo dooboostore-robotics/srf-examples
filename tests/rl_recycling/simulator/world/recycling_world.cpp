@@ -7,8 +7,6 @@
 #include <random>
 #include <sstream>
 
-#include "srf_simulator/objects/cardboard_box/cardboard_box.hpp"
-#include "srf_simulator/objects/recycling_bin/recycling_bin.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/render/textures.hpp"
 
@@ -25,7 +23,7 @@ using srf_simulator::render::Pose;
 Pose up(double z) { return Pose::translation(0, 0, z); }
 
 // 수거함 이름 (시설의 BinSpec::name) 이 곧 분류 이름 (can · pet · paper)
-Category bin_category(const srf_simulator::worlds::BinSpec& bin) { return parse_category(bin.name).value_or(Category::Other); }
+Category bin_category(const BinSpec& bin) { return parse_category(bin.name).value_or(Category::Other); }
 
 std::string fixed(double value, int digits) {
   char text[32];
@@ -570,8 +568,6 @@ void RecyclableItem::tick(double time, double dt) {
 
 // ---- 월드 ----
 
-RecyclingWorld::RecyclingWorld(srf_simulator::worlds::RecyclingFacilityLayout layout) : RecyclingFacilityWorld(std::move(layout)) {}
-
 void RecyclingWorld::randomize(const SceneConfig& config) {
   reset_collision_counts();
   scene_ = config;
@@ -825,7 +821,7 @@ void RecyclingWorld::place_items(const std::vector<Category>& list, std::mt19937
 
 // ---- 수거함 상태 ----
 
-int RecyclingWorld::count_in(const srf_simulator::worlds::BinSpec& bin) const {
+int RecyclingWorld::count_in(const BinSpec& bin) const {
   int n = 0;
   for (const auto* item : items()) {
     n += bin_containing(*item) == &bin ? 1 : 0;
@@ -856,7 +852,7 @@ std::vector<const RecyclableItem*> RecyclingWorld::items() const {
   return out;
 }
 
-const srf_simulator::worlds::BinSpec* RecyclingWorld::bin_containing(const RecyclableItem& item) const {
+const BinSpec* RecyclingWorld::bin_containing(const RecyclableItem& item) const {
   if (item.held || item.on_robot) {
     return nullptr;  // 그리퍼에서 완전히 분리돼야 한다
   }
@@ -882,7 +878,7 @@ std::string RecyclingWorld::truth_json(double time) const {
   }
   bool first = true;
   for (const auto* item : items()) {
-    const srf_simulator::worlds::BinSpec* bin = bin_containing(*item);
+    const BinSpec* bin = bin_containing(*item);
     const std::string state = item->held ? "held" : item->on_robot ? "on_robot" : bin ? "bin"
                               : layout().work_area.contains(item->pose.x, item->pose.y) ? "work_area" : "floor";
     if (bin) {
@@ -939,7 +935,7 @@ srf_engine::msgs::MapMarkers RecyclingWorld::default_markers() const {
     item.properties = std::move(properties);
     m.markers.push_back(item);
   };
-  const auto rect = [&](const std::string& name, const std::string& kind, const srf_simulator::worlds::Rect& r,
+  const auto rect = [&](const std::string& name, const std::string& kind, const Rect& r,
                         std::vector<srf_engine::msgs::KeyValue> properties) {
     MapZone zone;
     zone.name = name;

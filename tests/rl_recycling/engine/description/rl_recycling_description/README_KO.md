@@ -19,7 +19,7 @@ rl_recycling 로봇의 몸 모델이다. ROBOTIS TurtleBot3 Waffle Pi + OpenMANI
 이 폴더는 혼자 선다. 기본 부품 (바퀴, 팔 링크, 그리퍼) 도 복사본이고 (dooboostore-robotics/srf-simulator 커밋 `c848316`), 모든 `package://` 는 `configs/app.yaml` 의 한 줄 (`packages`) 인 `rl_recycling_description` 을 가리킨다.
 srf-simulator 의 로봇이 바뀌면 이 사본과 견주어 손으로 옮겨야 한다. 이 파일을 저절로 다시 만드는 것은 없다.
 
-시뮬레이터 로봇은 `rl_recycling::sim::WafflePiArm` (`simulator/robot/`) 이다. `srf_simulator::robots::robotis::TurtleBot3Manipulation` 을 상속하고 이 URDF 와 SRDF 를 넘긴다.
+시뮬레이터 로봇은 `rl_recycling::sim::WafflePiArm` (`simulator/robot/`) 이다. `srf_simulator::robots::ArmRobot` 을 상속하고 이 URDF 와 SRDF 를 넘긴다.
 
 ## 누가 쓰나
 

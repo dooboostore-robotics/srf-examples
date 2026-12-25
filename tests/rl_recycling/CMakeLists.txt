@@ -44,6 +44,7 @@ endif()
 
 add_library(rl_recycling_world STATIC
   simulator/world/recycling_world.cpp
+  simulator/world/recycling_facility_world.cpp
   simulator/world/items.cpp)
 target_include_directories(rl_recycling_world PUBLIC simulator)
 target_link_libraries(rl_recycling_world PUBLIC srf_engine::srf_engine srf_map::srf_map srf_simulator::srf_simulator srf_simulator::render srf_simulator::assets srf_simulator::robots Qt6::Gui)
@@ -118,7 +119,7 @@ target_link_libraries(rl_recycling_trial PRIVATE srf_engine::srf_engine srf_map:
 target_compile_options(rl_recycling_trial PRIVATE -Wall -Wextra -Wpedantic)
 
 srf_examples_test(rl_recycling_tests tests/test_policy_folder.cpp tests/test_rl_pick_node.cpp tests/test_rl_nav_controller.cpp
-  tests/test_mission_manager.cpp tests/test_mission_policy.cpp tests/test_nav_cell_planner.cpp tests/test_skills.cpp tests/test_vla_pilot.cpp tests/test_robot_body.cpp tests/test_robot_status_node.cpp)
+  tests/test_mission_manager.cpp tests/test_mission_policy.cpp tests/test_nav_cell_planner.cpp tests/test_skills.cpp tests/test_vla_pilot.cpp tests/test_robot_body.cpp tests/test_robot_status_node.cpp tests/test_items.cpp)
 target_link_libraries(rl_recycling_tests PRIVATE rl_recycling_nodes rl_recycling_engine rl_recycling_world)
 # CPU 로: ONNX Runtime 1.26.0 의 CUDA 장치를 쓴 프로세스는 끝날 때 (exit) 자주 죽는다 (corrupted double-linked list)
 set_tests_properties(rl_recycling_tests PROPERTIES ENVIRONMENT "CUDA_VISIBLE_DEVICES=")

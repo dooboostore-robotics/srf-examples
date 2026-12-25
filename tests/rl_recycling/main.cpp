@@ -169,8 +169,8 @@ int main(int argc, char** argv) try {
   options.map_restore = "map";
   options.default_map = "recycling_facility";
   options.enable_moveit = options.enable_map = options.enable_arm = options.enable_status = options.enable_robot_state_publisher = options.enable_camera = true;
-  options.wheel_radius = rl_recycling::sim::WafflePiArm::kWheelRadius;
-  options.wheel_separation = rl_recycling::sim::WafflePiArm::kWheelSeparation;
+  options.wheel_radius = robot->robot().drive->wheel_radius;
+  options.wheel_separation = robot->robot().drive->wheel_separation;
   options.scan_topic = "scan";
   options.scan_frame = "base_scan";
   options.scan_period = 0.1;
