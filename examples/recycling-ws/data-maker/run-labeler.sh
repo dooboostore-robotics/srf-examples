@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 라벨러 = data-studio (libs/data-studio 하위 모듈). 이 앱의 클래스 · 세션 · 데이터셋 · 검출 서버를 넘긴다.
 #
-#   ./data-maker/run-labeler.sh               # → http://127.0.0.1:7860/
-#   ./data-maker/run-labeler.sh --port 7861   # 다른 data-studio label 옵션도 그대로 넘어간다
+#   ./data-maker/run-labeler.sh               # → http://127.0.0.1:7860/labeler
+#   ./data-maker/run-labeler.sh --port 7861   # 다른 data-studio serve 옵션도 그대로 넘어간다
 #   DETECT_URL=http://pa200:8768 ./data-maker/run-labeler.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -27,7 +27,7 @@ if [ -z "${DATA_STUDIO_REUSE_SITE:-}" ] && [ -d ml/.venv ]; then   # torch · tr
   export DATA_STUDIO_REUSE_SITE="$(ls -d "$ws"/ml/.venv/lib/python3*/site-packages | head -1)"
 fi
 exec "$studio/run.sh" \
-  --root artifacts/data-maker/labeling \
+  --sessions artifacts/data-maker/labeling \
   --import-from artifacts/data-maker/engines \
   --datasets artifacts/datasets/data-maker \
   --classes "$classes" \
