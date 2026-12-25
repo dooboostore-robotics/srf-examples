@@ -71,6 +71,7 @@ libs/                     이 예제들이 쓰는 라이브러리와 도구, git
   android-srf/            USB나 Wi-Fi의 Android 폰: IMU (SensorServer 앱)
   picam-srf/              Raspberry Pi 카메라 (CSI, libcamera)
   data-studio/            로봇 학습 데이터: 검출 라벨 (라벨 도구). 다음은 모방 학습 에피소드
+  dooboostore-develop/packages/  웹 컴포넌트 틀 (SWC): 이것으로 만든 웹 화면을 다시 빌드할 때만 필요하다
 examples/recycling-ws/      예제: 분리수거 로봇
 examples/default-ws/        예제: 기본 TurtleBot3 workspace
 examples/multi-control-ws/  예제: 로봇 여러 대, 웹 뷰어 하나

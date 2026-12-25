@@ -71,6 +71,7 @@ libs/                     the libraries and tools these examples use, as git sub
   android-srf/            Android phone over USB or Wi-Fi: IMU (SensorServer app)
   picam-srf/              Raspberry Pi camera (CSI, libcamera)
   data-studio/            robot learning data: detection labels (the labeler); imitation-learning episodes next
+  dooboostore-develop/packages/  web component framework (SWC): only needed to rebuild a web page that is built with it
 examples/recycling-ws/      example: recycling-sorting robot
 examples/default-ws/        example: base TurtleBot3 workspace
 examples/multi-control-ws/  example: several robots, one web viewer
