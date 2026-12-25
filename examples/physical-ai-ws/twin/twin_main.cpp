@@ -64,6 +64,7 @@ int run(int argc, char** argv) {
     std::fprintf(stderr, "usage: physical_ai_twin --found FILE.yaml [--server 127.0.0.1:9310] [--server-key KEY] [--config app.yaml] [--port 9311] [--bind ADDRESS]\n"
                          "         [--scene approach|curve] [--show after|before|mirror] [--place left|right] [--no-camera] [--headless] [--duration SEC] [--screenshot PATH]\n"
                          "  진짜가 서 있을 때 켠다 (첫 1 초의 스캔이 몸 자리의 기준). --scene 은 진짜가 선 판과 같게\n"
+                         "  --server: 붙을 App, 곧 진짜 로봇 (예: --server pak.local:9000). 안 주면 127.0.0.1:9310\n"
                          "  --server-key: 진짜 로봇의 공개키 (srf-key:…), 그 로봇에 목록 (network.clients) 이 있을 때. 내 비밀키는 --config 의 network.key_file\n"
                          "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 가 없으면 누구나 붙는다 (있으면 network.clients 의 App 만)\n");
     return args.help() ? 0 : 2;

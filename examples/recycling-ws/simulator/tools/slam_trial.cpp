@@ -121,6 +121,7 @@ class Trial final : public Node {
 
 int main(int argc, char** argv) {
   Args args(argc, argv);
+  if (args.help()) return std::printf("usage: srf_recycling_ws_slam_trial [--server HOST:PORT] …   붙을 App, 안 주면 127.0.0.1:9000. 나머지 옵션은 이 소스의 맨 위 주석\n"), 0;
   srf_map::register_codecs();
   srf_nav::register_codecs();  // save_map 서비스 · navigate_to_pose 액션을 로봇으로 보낸다
   const std::string robot = args.get("--server", std::string("127.0.0.1:9000"));

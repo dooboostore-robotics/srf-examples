@@ -297,6 +297,7 @@ void save_png(const std::string& path, const std::vector<XY>& layers, double cx,
 
 int main(int argc, char** argv) {
   Args args(argc, argv);
+  if (args.help()) return std::printf("usage: rgbd_slam_merge_check [--server HOST:PORT] …   붙을 App, 안 주면 127.0.0.1:9000. 나머지 옵션은 이 소스의 맨 위 주석\n"), 0;
   const std::string robot = args.get("--server", std::string("127.0.0.1:9000"));
   const std::string mode = args.get("--mode", std::string("spin"));
   const std::string png = args.get("--png", std::string());

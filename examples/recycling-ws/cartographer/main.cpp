@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
   if (args.help()) {
     std::cout << "usage: srf_recycling_ws_cartographer [--server HOST:PORT] [--key-file FILE] [--server-key KEY] [--slam] [--config APP_YAML]\n"
                  "  cartographer (SLAM · 위치 잡기) 를 로봇 밖 PC 에서 돌린다. 로봇은 SRF_RECYCLING_WS_SLAM_REMOTE=1 로 켠다\n"
-                 "  --server 붙을 App (기본: SRF_SERVER, 없으면 127.0.0.1:9000)\n"
+                 "  --server 붙을 App (예: pak.local:9000). 안 주면 환경 변수 SRF_SERVER, 그것도 없으면 127.0.0.1:9000\n"
                  "  --slam   mapping 으로 시작 (없으면 idle — viz 의 start SLAM · load 로 바꾼다)\n"
                  "  --config App 설정 (app.yaml) — packages: 자기 몸 거르기의 package:// 메시. 없으면 메시를 못 찾는다\n"
                  "  센서: SRF_RECYCLING_WS_SLAM_SENSORS=camera (기본) | lidar+camera · 영상 움직임: SRF_RECYCLING_WS_VISUAL_TOPIC (기본 켬, off = 끔)\n";

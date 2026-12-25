@@ -2,7 +2,7 @@
 # PC에서 data-maker Qt 앱을 띄운다. Pi의 data-engine(기본 pak.local:9000)에 붙는다.
 #
 #   ./data-maker/maker/run.sh
-#   SERVER=10.2.15.121:9000 ./data-maker/maker/run.sh
+#   SERVER=192.0.2.203:9000 ./data-maker/maker/run.sh
 #   ./data-maker/maker/run.sh --out artifacts/data-maker
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

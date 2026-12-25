@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
   if (args.help()) {
     std::cout << "usage: srf_recycling_ws_object_detector [--server HOST:PORT] [--key-file FILE] [--server-key KEY] [--sim] [--detect-url URL] [--port 9001] [--config APP_YAML]\n"
                  "  물체 검출 (object_detector — YOLO 종류 · shape_* 마커) 과 3D 재구성 (srf-point-cloud-reconstruction) 을 로봇 밖 PC 에서 한다\n"
-                 "  --server     붙을 App (기본: SRF_SERVER, 없으면 127.0.0.1:9000)\n"
+                 "  --server     붙을 App (예: pak.local:9000). 안 주면 환경 변수 SRF_SERVER, 그것도 없으면 127.0.0.1:9000\n"
                  "  --sim        로봇이 시뮬레이터다: 거르기 · 그리퍼 마스크를 sim_ 파일로, 검출을 실기에 맞춰 늦추고 버린다\n"
                  "               (SRF_SIM_DETECT_LATENCY 0.55 s · SRF_SIM_DETECT_DROP 0.30 · SRF_SIM_DETECT_FLIP 0.08)\n"
                  "  --detect-url 검출기 서버 (기본: SRF_RECYCLING_WS_DETECT_URL, 없으면 http://127.0.0.1:8768/detect)\n"

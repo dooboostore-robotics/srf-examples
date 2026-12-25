@@ -31,7 +31,7 @@ void print_usage(const char* program) {
   std::printf(
       "usage: %s [options]\n"
       "\n"
-      "  --server HOST[:PORT]     붙을 App (기본 127.0.0.1:9000, 비우면 로컬)\n"
+      "  --server HOST[:PORT]     붙을 App (예: pak.local:9000, 기본 127.0.0.1:9000, 비우면 로컬)\n"
       "  --out DIR                저장 폴더 (기본 artifacts/data-maker)\n"
       "  --session NAME           세션 폴더 이름 (비우면 session_YYYYmmdd_HHMMSS)\n"
       "  --forward-distance M     전진 거리 (기본 1.5)\n"

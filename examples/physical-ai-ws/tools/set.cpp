@@ -21,6 +21,7 @@ int main(int argc, char** argv) {
     const auto words = args.positional();
     if (args.help() || words.size() != 2 || (words[1] != "true" && words[1] != "false") || !args.unknown().empty()) {
       std::fprintf(stderr, "usage: physical_ai_set [--server HOST:PORT] [--key-file FILE --server-key KEY] SERVICE true|false\n"
+                           "  --server  붙을 App (예: --server pak.local:9000). 안 주면 127.0.0.1:9000\n"
                            "  리더 (:9000)     arm/set_torque · wheel/set_torque\n"
                            "  팔로워 (:9001)   leader_follower/enable_arm · leader_follower/enable_base · arm/set_torque · wheel/set_torque\n");
       return args.help() ? 0 : 2;

@@ -350,6 +350,7 @@ double boxes_moved_cm(const Json& before, const Json& after) {
 
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
+  if (args.help()) return std::printf("usage: rl_recycling_trial [--server HOST:PORT] …   붙을 App, 안 주면 127.0.0.1:9700. 나머지 옵션은 이 소스의 맨 위 주석\n"), 0;
   const int from = args.get("--from", 2000), count = args.get("--count", 30);
   const std::string out = args.get("--out", "result.csv"), pick_mode = args.get("--pick", ""), watch = args.get("--watch", "");
   const bool mission = args.flag("--mission");  // 물건 하나 집기 대신 분리수거 미션을 처음부터 끝까지 (물건 3 · 상자는 seed 대로)
