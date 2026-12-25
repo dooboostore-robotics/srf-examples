@@ -5,7 +5,7 @@
 
 #include "core/drone_profile.hpp"
 #include "core/ground_profile.hpp"
-#include "features/default_tui_plugins.hpp"
+#include "srf_viz/tui/plugins/default_tui_plugins.hpp"
 #include "srf_viz/tui/launch/command_line.hpp"
 #include "srf_viz/tui/launch/launcher.hpp"
 #include "tui/frames_plugin.hpp"

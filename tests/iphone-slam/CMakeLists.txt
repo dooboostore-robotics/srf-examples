@@ -31,4 +31,4 @@ add_executable(iphone_slam_viz_web viz/web/main.cpp)
 target_link_libraries(iphone_slam_viz_web PRIVATE srf_viz::web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web iphone_srf::viz_web)
 target_compile_definitions(iphone_slam_viz_web PRIVATE IPHONE_SLAM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/viz/web/www")
 target_compile_options(iphone_slam_viz_web PRIVATE -Wall -Wextra -Wpedantic)
-srf_engine_translations(iphone_slam_viz_web)  # lang/ko.json
+srf_engine_translations(iphone_slam_viz_web)  # artifacts/lang

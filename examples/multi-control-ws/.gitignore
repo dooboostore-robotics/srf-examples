@@ -5,6 +5,8 @@ artifacts/*/*
 # viz 중앙 서버 (App 이름 viz) 가 배포하는 원본 (공유 지도 · 그래프 · 미션) 은 남긴다. 미션 기록은 뺀다
 !artifacts/viz/*
 artifacts/viz/runs/
+# 화면의 글 (언어마다 파일 하나)
+!artifacts/lang/*
 firmware/*/build/
 
 # 토큰 파일 (openssl rand -hex 32, 권한 600)

@@ -100,7 +100,7 @@ bool TrafficSchedulerNode::send_segment(const std::string& name, Robot& robot, i
     srf_engine::net::detail::PublishTargetScope scope(srf_engine::net::app_named(name));  // 그 로봇의 bt_navigator 에게만 (ActionClient 에 받을 App 인자가 없다 — srf-viz web_rpc 와 같은 방법)
     robot.handle = nav_.send_goal(goal);
   } catch (const std::exception& error) {
-    std::fprintf(stderr, "%s\n", srf_engine::i18n::text("[traffic_scheduler] %s → %s: not sent: %s", name.c_str(), to.name.c_str(), error.what()).c_str());
+    std::fprintf(stderr, "%s\n", srf_engine::i18n::text("multi-control-ws.traffic_scheduler.traffic_scheduler_not_sent", name.c_str(), to.name.c_str(), error.what()).c_str());
     robot.handle.reset();
     return false;
   }
@@ -126,14 +126,14 @@ void TrafficSchedulerNode::step() {
       } else if (status == srf_engine::GoalStatus::Aborted || status == srf_engine::GoalStatus::Rejected || status == srf_engine::GoalStatus::Canceled ||
                  status == srf_engine::GoalStatus::Unknown) {
         robot.heading = -1, robot.handle.reset(), robot.retry_at = t + 1.0;  // 다시 보낸다 (잡은 것은 그대로)
-        robot.waiting = status == srf_engine::GoalStatus::Unknown ? srf_engine::i18n::tr_later("Disconnected. Sent again when it is back") : srf_engine::i18n::tr_later("The drive failed. Sending again");
+        robot.waiting = status == srf_engine::GoalStatus::Unknown ? srf_engine::i18n::english("multi-control-ws.traffic_scheduler.disconnected_sent_again_when_it") : srf_engine::i18n::tr_later("multi-control-ws.traffic_scheduler.the_drive_failed_sending_again");
       }
       continue;
     }
     if (robot.path.empty() || t < robot.retry_at) continue;
     const int next = robot.path.front();
     if (!vertex_free(name, next)) {
-      robot.waiting = std::string(srf_engine::i18n::tr_later("Another robot is on the vertex")) + ": " + graph_.vertices()[static_cast<std::size_t>(next)].name;
+      robot.waiting = std::string(srf_engine::i18n::english("multi-control-ws.traffic_scheduler.another_robot_is_on_the")) + ": " + graph_.vertices()[static_cast<std::size_t>(next)].name;
       continue;
     }
     const auto need = mutexes_for(next, robot.at);
@@ -142,7 +142,7 @@ void TrafficSchedulerNode::step() {
       if (!mutex_free(name, m)) busy = m;
     }
     if (!busy.empty()) {
-      robot.waiting = std::string(srf_engine::i18n::tr_later("Another robot is in the shared section")) + ": " + busy;
+      robot.waiting = std::string(srf_engine::i18n::english("multi-control-ws.traffic_scheduler.another_robot_is_in_the")) + ": " + busy;
       continue;
     }
     robot.waiting.clear();
@@ -150,7 +150,7 @@ void TrafficSchedulerNode::step() {
     robot.heading = next;
     if (!send_segment(name, robot, next)) {
       robot.heading = -1, robot.retry_at = t + 1.0;
-      robot.waiting = srf_engine::i18n::tr_later("The next goal was not sent. Sending again");
+      robot.waiting = srf_engine::i18n::english("multi-control-ws.traffic_scheduler.the_next_goal_was_not");
     }
   }
   lock.unlock();

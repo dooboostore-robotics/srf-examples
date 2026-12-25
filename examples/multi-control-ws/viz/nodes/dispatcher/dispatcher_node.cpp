@@ -23,7 +23,7 @@ namespace multi_control {
 namespace {
 std::vector<std::uint8_t> read_file(const std::string& path) {
   std::ifstream file(path, std::ios::binary);
-  if (!file) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("Cannot read")) + ": " + path);
+  if (!file) throw std::runtime_error(std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.cannot_read")) + ": " + path);
   return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
@@ -88,15 +88,15 @@ std::string DispatcherNode::run(const std::string& policy, double handoff) {
     return error.what();
   }
   std::lock_guard<std::mutex> lock(mutex_);
-  if (run_ && !run_->finished) return srf_engine::i18n::tr_later("A mission is already running");
+  if (run_ && !run_->finished) return srf_engine::i18n::english("multi-control-ws.dispatcher.a_mission_is_already_running");
   for (const auto& [name, robot] : robots_) {
-    if (robot.state != "ready" && robot.state != "waiting") return std::string(srf_engine::i18n::tr_later("A robot is not ready yet")) + ": " + name;
+    if (robot.state != "ready" && robot.state != "waiting") return std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.a_robot_is_not_ready")) + ": " + name;
   }
   const auto traffic = traffic_.status();
   for (const auto& [name, robot] : robots_) {
     if (robot.state == "waiting") continue;  // 안 붙은 로봇은 이번 미션에서 빠졌다 (plan 이 이미 뺐다)
     if (traffic[name]["at"].as_string() != robot.spec.home || !traffic[name]["heading"].as_string().empty())
-      return std::string(srf_engine::i18n::tr_later("A robot is not at its start. Put it there and try again")) + ": " + name + " → " + robot.spec.home;
+      return std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.a_robot_is_not_at")) + ": " + name + " → " + robot.spec.home;
   }
   Run r;
   r.plan = std::move(plan);
@@ -106,7 +106,7 @@ std::string DispatcherNode::run(const std::string& policy, double handoff) {
   std::strftime(stamp, sizeof(stamp), "%Y%m%d_%H%M%S", std::localtime(&t));
   r.folder = artifacts_ + "/runs/" + std::string(stamp) + "_" + policy;
   run_ = std::move(r);
-  std::puts(srf_engine::i18n::text("[dispatcher] mission started: %s, handover %.0f s, %s goes to %s", policy.c_str(), handoff, mission_.reassign_order.c_str(), run_->plan.owner.c_str()).c_str());
+  std::puts(srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_mission_started_handover_s", policy.c_str(), handoff, mission_.reassign_order.c_str(), run_->plan.owner.c_str()).c_str());
   return {};
 }
 
@@ -115,18 +115,18 @@ std::string DispatcherNode::go_home() {
   std::vector<std::pair<std::string, std::string>> targets;
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (run_ && !run_->finished) return srf_engine::i18n::tr_later("A mission is running. Stop it first");
+    if (run_ && !run_->finished) return srf_engine::i18n::english("multi-control-ws.dispatcher.a_mission_is_running_stop");
     for (const auto& [name, robot] : robots_)
       if (robot.state == "ready") targets.emplace_back(name, robot.spec.home);
   }
-  if (targets.empty()) return srf_engine::i18n::tr_later("No robot is ready");
+  if (targets.empty()) return srf_engine::i18n::english("multi-control-ws.dispatcher.no_robot_is_ready");
   std::string failed;
   for (const auto& [name, home] : targets) {
-    const bool ok = traffic_.assign(name, home, "home:" + name, [name] { std::puts(srf_engine::i18n::text("[dispatcher] %s: at its start", name.c_str()).c_str()); });
+    const bool ok = traffic_.assign(name, home, "home:" + name, [name] { std::puts(srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_at_its_start", name.c_str()).c_str()); });
     if (!ok) failed += (failed.empty() ? "" : ", ") + name;
-    else std::puts(srf_engine::i18n::text("[dispatcher] %s → %s (its start)", name.c_str(), home.c_str()).c_str());
+    else std::puts(srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_its_start", name.c_str(), home.c_str()).c_str());
   }
-  return failed.empty() ? std::string{} : std::string(srf_engine::i18n::tr_later("Not sent home")) + ": " + failed;
+  return failed.empty() ? std::string{} : std::string(srf_engine::i18n::english("multi-control-ws.common.not_sent_home")) + ": " + failed;
 }
 
 void DispatcherNode::stop() {
@@ -147,11 +147,11 @@ void DispatcherNode::setup(Robot& robot) {
   const std::string folder = artifacts_ + "/maps/" + mission_.map;
   const auto& graph = traffic_.graph();
   const int home = graph.find(robot.spec.home);
-  if (home < 0) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("The graph has no such start")) + ": " + robot.spec.home);
+  if (home < 0) throw std::runtime_error(std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.the_graph_has_no_such")) + ": " + robot.spec.home);
   const auto to = srf_engine::net::app_named(name);  // 아래 서비스는 이 로봇의 map_catalog 에게만
   const auto put = [&](const std::string& file, std::vector<std::uint8_t> data) {
     const auto reply = context().services().call<srf_map::PutMapFileRequest, srf_map::PutMapFileResponse>("map_catalog/put_map_file", {mission_.map, file, std::move(data)}, to);
-    if (!reply.result) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("The robot did not take the map file")) + ": " + file + " (" + reply.message + ")");
+    if (!reply.result) throw std::runtime_error(std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.the_robot_did_not_take")) + ": " + file + " (" + reply.message + ")");
   };
   for (const char* file : {"map.yaml", "map.pgm", "map.id"}) put(file, read_file(folder + "/" + file));
   const std::string markers = robot_markers(graph.vertices()[static_cast<std::size_t>(home)], robot.spec.yaw, graph.vertices());
@@ -159,7 +159,7 @@ void DispatcherNode::setup(Robot& robot) {
   srf_map::LoadMapRequest load;
   load.map_url = mission_.map;  // 지도 · localization · start 마커 → initialpose
   const auto loaded = context().services().call<srf_map::LoadMapRequest, srf_map::LoadMapResponse>("map_catalog/load_map", load, to);
-  if (loaded.result != srf_map::LoadMapResponse::RESULT_SUCCESS) throw std::runtime_error(std::string(srf_engine::i18n::tr_later("The robot did not load the map, result")) + ": " + std::to_string(loaded.result));
+  if (loaded.result != srf_map::LoadMapResponse::RESULT_SUCCESS) throw std::runtime_error(std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.the_robot_did_not_load")) + ": " + std::to_string(loaded.result));
 }
 
 std::vector<fleet::Job> DispatcherNode::due_jobs_locked() {
@@ -180,7 +180,7 @@ void DispatcherNode::release(const fleet::Job& job) {  // 잠금 밖: 교통 관
     std::lock_guard<std::mutex> lock(mutex_);
     if (!run_ || run_->arrived.count(order) != 0) return;
     run_->arrived[order] = now_mission() - run_->start;
-    std::puts(srf_engine::i18n::text("[dispatcher] %s: arrived +%.1f s", order.c_str(), run_->arrived[order]).c_str());
+    std::puts(srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_arrived_s", order.c_str(), run_->arrived[order]).c_str());
     if (run_->arrived.size() == run_->plan.jobs.size()) finish_run_locked();
   });
   std::lock_guard<std::mutex> lock(mutex_);
@@ -189,7 +189,7 @@ void DispatcherNode::release(const fleet::Job& job) {  // 잠금 밖: 교통 관
     run_->sent.erase(order);  // 다음 걸음에 다시
     return;
   }
-  std::puts(srf_engine::i18n::text("[dispatcher] %s: sent +%.1f s, %s → %s", order.c_str(), run_->sent[order], job.robot.c_str(), job.goal.c_str()).c_str());
+  std::puts(srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_sent_s", order.c_str(), run_->sent[order], job.robot.c_str(), job.goal.c_str()).c_str());
 }
 
 void DispatcherNode::finish_run_locked() {
@@ -209,9 +209,9 @@ void DispatcherNode::finish_run_locked() {
     std::filesystem::create_directories(run_->folder);
     std::ofstream(run_->folder + "/result.json") << result.dump() << "\n";
   } catch (const std::exception& error) {
-    std::fprintf(stderr, "%s\n", srf_engine::i18n::text("[dispatcher] the record was not written: %s", error.what()).c_str());
+    std::fprintf(stderr, "%s\n", srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_the_record_was_not", error.what()).c_str());
   }
-  std::puts(srf_engine::i18n::text("[dispatcher] mission done: last arrival +%.1f s (spread %.1f s) → %s", last, last - first, run_->folder.c_str()).c_str());
+  std::puts(srf_engine::i18n::text("multi-control-ws.dispatcher.dispatcher_mission_done_last_arrival", last, last - first, run_->folder.c_str()).c_str());
 }
 
 void DispatcherNode::loop() {
@@ -228,7 +228,7 @@ void DispatcherNode::loop() {
       for (auto& [name, robot] : robots_) {
         const bool here = std::find(connected.begin(), connected.end(), name) != connected.end();
         if (!here) {
-          if (robot.state != "waiting") robot.state = "waiting", robot.detail = srf_engine::i18n::tr_later("The robot disconnected"), gone.push_back(name);
+          if (robot.state != "waiting") robot.state = "waiting", robot.detail = srf_engine::i18n::english("multi-control-ws.dispatcher.the_robot_disconnected"), gone.push_back(name);
           continue;
         }
         if ((robot.state == "waiting" || robot.state == "error") && t >= robot.next_try) robot.state = "map", todo.push_back(name);
@@ -254,7 +254,7 @@ void DispatcherNode::loop() {
       std::lock_guard<std::mutex> lock(mutex_);
       auto& robot = robots_[name];
       robot.state = error.empty() ? "ready" : "error";
-      robot.detail = error.empty() ? std::string(srf_engine::i18n::tr_later("Shared map and start")) + ": " + mission_.map + " · " + copy.spec.home : error;
+      robot.detail = error.empty() ? std::string(srf_engine::i18n::english("multi-control-ws.dispatcher.shared_map_and_start")) + ": " + mission_.map + " · " + copy.spec.home : error;
       robot.next_try = now_wall() + 5.0;
       std::printf("[dispatcher] %s: %s\n", name.c_str(), robot.detail.c_str());
     }

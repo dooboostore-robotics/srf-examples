@@ -1,0 +1,11 @@
+# The texts people read, in English. A translation is a file next to this one, named by its language (ko.yaml), that extends it
+translation:
+  "iphone-slam.phone_points.as_the_camera_sees_it": "As the camera sees it (a double click does it too)"
+  "iphone-slam.phone_points.iphone_camera": "iPhone camera"
+  "iphone-slam.phone_points.iphone_point_cloud_what_it": "iPhone point cloud (what it sees now)"
+  "iphone-slam.phone_points.point_cloud_drag_to_turn": "Point cloud · drag to turn · wheel to zoom"
+  "iphone-slam.phone_points.points": "%s points"
+  "iphone-slam.phone_points.reset_view": "Reset view"
+  "iphone-slam.phone_points.the_jpeg_cannot_be_decoded": "The JPEG cannot be decoded"
+  "iphone-slam.phone_points.unknown_point_format": "unknown point format"
+  "iphone-slam.phone_points.waiting": "waiting"

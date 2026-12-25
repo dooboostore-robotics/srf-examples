@@ -13,4 +13,4 @@ target_link_libraries(rl_recycling_viz_web PRIVATE srf_viz::web srf_manipulation
   srf_teleop::viz_web srf_tf::viz_web srf_localization::viz_web srf_manipulation::viz_web)
 target_compile_definitions(rl_recycling_viz_web PRIVATE RL_RECYCLING_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/www")
 target_compile_options(rl_recycling_viz_web PRIVATE -Wall -Wextra -Wpedantic)
-srf_engine_translations(rl_recycling_viz_web)  # ../lang/ko.json
+srf_engine_translations(rl_recycling_viz_web)  # ../artifacts/lang

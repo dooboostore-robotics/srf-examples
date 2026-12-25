@@ -4,53 +4,53 @@ import { button, buttonRow, row, select, setLevel } from './util.js';
 // 분리수거 패널: mission_manager 노드 (engine/nodes/mission/mission_manager_node.hpp)
 //   명령 셋: 분리수거 · 중지 · 중지하고 처음 위치로. 브라우저는 srf action 을 직접 못 부르므로 viz-web RPC (recycle/start|stop) 를 거친다
 
-const STATE = { idle: [tr('idle'), ''], running: [tr('running'), 'warn'], done: [tr('done'), 'ok'], failed: [tr('failed'), 'bad'], stopped: [tr('stopped'), 'warn'] };
+const STATE = { idle: [tr('rl_recycling.common.idle'), ''], running: [tr('rl_recycling.recycle.running'), 'warn'], done: [tr('rl_recycling.common.done'), 'ok'], failed: [tr('rl_recycling.common.failed'), 'bad'], stopped: [tr('rl_recycling.common.stopped'), 'warn'] };
 
 export function init(host) {
-  const body = host.addPanel(tr('Recycling'));
+  const body = host.addPanel(tr('rl_recycling.recycle.recycling'));
   const tidy = (node) => { node.style.whiteSpace = 'nowrap'; node.style.flex = '1 0 auto'; return node; };
   const controls = buttonRow(body);
-  tidy(button(controls, tr('Recycling'), () => start('분리수거해'), 'primary')).title = tr('Nearest first: drive up, check the kind, pick it, put it in its bin (one can, one PET bottle, one carton)');
-  tidy(button(controls, tr('Stop'), async () => {
+  tidy(button(controls, tr('rl_recycling.recycle.recycling'), () => start('분리수거해'), 'primary')).title = tr('rl_recycling.recycle.nearest_first_drive_up_check');
+  tidy(button(controls, tr('rl_recycling.common.stop'), async () => {
     try {
       const result = await host.rpc('recycle/stop', {});
-      setLevel(reply, result.success ? tr('Asked it to stop') : tr('Stop: %s', result.message), result.success ? 'warn' : 'bad');
+      setLevel(reply, result.success ? tr('rl_recycling.recycle.asked_it_to_stop') : tr('rl_recycling.common.stop_2', result.message), result.success ? 'warn' : 'bad');
     } catch (error) {
-      setLevel(reply, tr('RPC failed: %s', error.message), 'bad');
+      setLevel(reply, tr('rl_recycling.recycle.rpc_failed', error.message), 'bad');
     }
-  }, 'danger')).title = tr('Stops the mission (the robot stays where it is)');
-  tidy(button(controls, tr('Stop and go back to the start'), () => start('중지하고 처음위치로'))).title = tr('Stops the mission and drives to the start (robot_home)');
+  }, 'danger')).title = tr('rl_recycling.recycle.stops_the_mission_the_robot');
+  tidy(button(controls, tr('rl_recycling.recycle.stop_and_go_back_to'), () => start('중지하고 처음위치로'))).title = tr('rl_recycling.recycle.stops_the_mission_and_drives');
 
   // 미션 정책 (configs/policy/mission/*.yaml — 로봇이 recycle/policies 로 알려 준다): 명령 문장에 " policy=이름" 을 붙인다. 주행 · 집기의 학습한 정책은 rl.js
-  const policyRow = row(body, tr('mission policy'));
+  const policyRow = row(body, tr('rl_recycling.recycle.mission_policy'));
   policyRow.textContent = '';
   const policySelect = select(policyRow);
-  policySelect.title = tr('The mission settings file for the recycling command (configs/policy/mission/<name>.yaml). Not a learned policy');
+  policySelect.title = tr('rl_recycling.recycle.the_mission_settings_file_for');
   let loaded = false;
   const loadPolicies = async () => {
     try {
       const r = await host.rpc('recycle/policies', {});
       if (!Array.isArray(r.policies)) return;
-      policySelect.replaceChildren(...r.policies.map((p) => new Option(`${p.name}${p.name === r.default ? ` · ${tr('default')}` : ''}`, p.name)));
+      policySelect.replaceChildren(...r.policies.map((p) => new Option(`${p.name}${p.name === r.default ? ` · ${tr('rl_recycling.recycle.default')}` : ''}`, p.name)));
       policySelect.value = r.default;
       loaded = true;
     } catch { /* 로봇이 아직 안 붙었다 — 다음에 다시 */ }
   };
   setInterval(() => { if (!loaded) loadPolicies(); }, 3000);
   loadPolicies();
-  const reply = row(body, tr('reply'));
-  const stateRow = row(body, tr('status'));
-  const waitRow = row(body, tr('blocked'));
-  const detailRow = row(body, tr('details'));
+  const reply = row(body, tr('rl_recycling.recycle.reply'));
+  const stateRow = row(body, tr('rl_recycling.recycle.status'));
+  const waitRow = row(body, tr('rl_recycling.common.blocked'));
+  const detailRow = row(body, tr('rl_recycling.recycle.details'));
 
   async function start(command) {
     const text = `${command}${policySelect.value ? ` policy=${policySelect.value}` : ''}`;
-    setLevel(reply, tr('Sending: %s', text), 'warn');
+    setLevel(reply, tr('rl_recycling.common.sending', text), 'warn');
     try {
       const result = await host.rpc('recycle/start', { text });
-      setLevel(reply, result.accepted ? tr('Accepted: %s', text) : tr('Refused: %s', result.error || tr('unknown')), result.accepted ? 'ok' : 'bad');
+      setLevel(reply, result.accepted ? tr('rl_recycling.recycle.accepted', text) : tr('rl_recycling.common.refused', result.error || tr('rl_recycling.common.unknown')), result.accepted ? 'ok' : 'bad');
     } catch (error) {
-      setLevel(reply, tr('RPC failed: %s', error.message), 'bad');
+      setLevel(reply, tr('rl_recycling.recycle.rpc_failed', error.message), 'bad');
     }
   }
 
@@ -66,7 +66,7 @@ export function init(host) {
     if (last === null) return;
     const silent = performance.now() - heard;
     if (silent > 5000) {
-      setLevel(stateRow, tr('lost · no news for %d s', Math.round(silent / 1000)), 'bad');
+      setLevel(stateRow, tr('rl_recycling.common.lost_no_news_for_s', Math.round(silent / 1000)), 'bad');
       setLevel(waitRow, '-');
       setLevel(detailRow, '-');
       return;
@@ -77,7 +77,7 @@ export function init(host) {
     setLevel(stateRow, `${text}${s.command ? ` · ${s.command}` : ''}${phase}`, level);
     // waiting: 상자 같은 것이 앞을 막아 비키기를 기다린다 (치우지 않는다)
     if (typeof s.waiting !== 'boolean') setLevel(waitRow, '-');
-    else setLevel(waitRow, s.waiting ? `${tr('waiting')}${s.waiting_reason ? ` · ${s.waiting_reason}` : ''}` : tr('none'), s.waiting ? 'warn' : 'ok');
+    else setLevel(waitRow, s.waiting ? `${tr('rl_recycling.recycle.waiting')}${s.waiting_reason ? ` · ${s.waiting_reason}` : ''}` : tr('rl_recycling.common.none'), s.waiting ? 'warn' : 'ok');
     setLevel(detailRow, s.detail || '-');
   };
   host.onTopic('recycle/status', (message) => {

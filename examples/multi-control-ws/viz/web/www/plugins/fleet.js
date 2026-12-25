@@ -18,7 +18,7 @@ const STYLE = `
 .fleet input { width: 56px; }
 `;
 
-const STATE = { waiting: tr('not connected'), map: tr('sending the map'), ready: tr('ready'), error: tr('error') };
+const STATE = { waiting: tr('multi-control-ws.fleet.not_connected'), map: tr('multi-control-ws.fleet.sending_the_map'), ready: tr('multi-control-ws.fleet.ready'), error: tr('multi-control-ws.fleet.error') };
 // 노드가 주는 까닭은 영어 "글: 값" 이다: 글만 번역한다
 const told = (text) => { const at = text.indexOf(': '); return at < 0 ? tr(text) : tr(text.slice(0, at)) + text.slice(at); };
 
@@ -27,13 +27,13 @@ export function init(host) {
   style.textContent = STYLE;
   document.head.append(style);
 
-  const body = host.addPanel(tr('Fleet · mission'), { allRobots: true });
+  const body = host.addPanel(tr('multi-control-ws.fleet.fleet_mission'), { allApps: true });
   const root = element('div', 'fleet');
   body.append(root);
 
   const controls = element('div', 'controls');
   const policy = element('select');
-  for (const [value, text] of [['reassign', tr('Reassign')], ['keep', tr('Keep the robot')]]) {
+  for (const [value, text] of [['reassign', tr('multi-control-ws.fleet.reassign')], ['keep', tr('multi-control-ws.fleet.keep_the_robot')]]) {
     const option = element('option', '', text);
     option.value = value;
     policy.append(option);
@@ -43,7 +43,7 @@ export function init(host) {
   handoff.min = '0';
   handoff.max = '60';
   handoff.value = '3';
-  controls.append(policy, element('span', 'muted', tr('Handover (s)')), handoff);
+  controls.append(policy, element('span', 'muted', tr('multi-control-ws.fleet.handover_s')), handoff);
   root.append(controls);
   const actions = buttonRow(root);
   const message = element('div', 'muted');
@@ -51,29 +51,29 @@ export function init(host) {
   const planTitle = element('div', 'muted');
   const planTable = element('table');
   const runLine = element('div');
-  root.append(message, element('div', 'muted', tr('Robots')), robotsTable, planTitle, planTable, runLine);
+  root.append(message, element('div', 'muted', tr('multi-control-ws.fleet.robots')), robotsTable, planTitle, planTable, runLine);
 
   const params = () => ({ policy: policy.value, handoff: Number(handoff.value) || 0 });
   const say = (text, bad = false) => {
     message.textContent = text;
     message.className = bad ? 'bad' : 'muted';
   };
-  button(actions, tr('Show the plan'), async () => {
+  button(actions, tr('multi-control-ws.fleet.show_the_plan'), async () => {
     const plan = await host.rpc('fleet/plan', params());
     if (plan?.error) say(told(plan.error), true);
-    else showPlan(plan, null), say(tr('Plan: %s · handover %s s · J17: %s', plan.policy, plan.handoff, plan.owner));
+    else showPlan(plan, null), say(tr('multi-control-ws.fleet.plan_handover_s_j17', plan.policy, plan.handoff, plan.owner));
   });
-  button(actions, tr('Start the mission'), async () => {
+  button(actions, tr('multi-control-ws.fleet.start_the_mission'), async () => {
     const reply = await host.rpc('fleet/run', params());
-    say(reply?.ok ? tr('Mission started') : reply?.error ? told(reply.error) : tr('Not started'), !reply?.ok);
+    say(reply?.ok ? tr('multi-control-ws.fleet.mission_started') : reply?.error ? told(reply.error) : tr('multi-control-ws.fleet.not_started'), !reply?.ok);
   });
-  button(actions, tr('Go home'), async () => {  // 붙은 로봇마다 자기 출발점으로 (미션 중에는 먼저 정지)
+  button(actions, tr('multi-control-ws.fleet.go_home'), async () => {  // 붙은 로봇마다 자기 출발점으로 (미션 중에는 먼저 정지)
     const reply = await host.rpc('fleet/home', {});
-    say(reply?.ok ? tr('All robots are on the way home') : reply?.error ? told(reply.error) : tr('Not sent home'), !reply?.ok);
+    say(reply?.ok ? tr('multi-control-ws.fleet.all_robots_are_on_the') : reply?.error ? told(reply.error) : tr('multi-control-ws.common.not_sent_home'), !reply?.ok);
   });
-  button(actions, tr('Stop'), async () => {
+  button(actions, tr('multi-control-ws.fleet.stop'), async () => {
     await host.rpc('fleet/stop', {});
-    say(tr('Stopped. The orders left are dropped'));
+    say(tr('multi-control-ws.fleet.stopped_the_orders_left_are'));
   });
 
   function cell(row, text, className = '') {
@@ -89,7 +89,7 @@ export function init(host) {
   }
 
   function showRobots(robots) {
-    header(robotsTable, [tr('Robot'), tr('State'), tr('Vertex → next'), tr('Order'), tr('Traffic')]);
+    header(robotsTable, [tr('multi-control-ws.fleet.robot'), tr('multi-control-ws.fleet.state'), tr('multi-control-ws.fleet.vertex_next'), tr('multi-control-ws.fleet.order'), tr('multi-control-ws.fleet.traffic')]);
     for (const robot of robots || []) {
       const t = robot.traffic || {};
       const tr = element('tr');
@@ -97,7 +97,7 @@ export function init(host) {
       cell(tr, STATE[robot.state] || robot.state, robot.state === 'ready' ? 'ok' : robot.state === 'error' ? 'bad' : 'wait').title = told(robot.detail || '');
       cell(tr, t.at ? `${t.at}${t.heading ? ` → ${t.heading}` : ''}` : '-');
       cell(tr, t.order ? `${t.order} → ${t.goal}` : '-');
-      cell(tr, t.waiting ? told(t.waiting) : t.mutexes?.length ? tr('shared: %s', t.mutexes.join(' ')) : '', t.waiting ? 'wait' : 'muted');
+      cell(tr, t.waiting ? told(t.waiting) : t.mutexes?.length ? tr('multi-control-ws.fleet.shared', t.mutexes.join(' ')) : '', t.waiting ? 'wait' : 'muted');
       robotsTable.append(tr);
     }
   }
@@ -108,8 +108,8 @@ export function init(host) {
       planTable.replaceChildren();
       return;
     }
-    planTitle.textContent = tr('Plan: %s · handover %s s · J17: %s · last arrival expected +%s s', plan.policy, plan.handoff, plan.owner, Number(plan.predicted_last).toFixed(1));
-    header(planTable, [tr('Order'), tr('Robot'), tr('Destination'), tr('Sent (plan · real)'), tr('Arrived (expected · real)')]);
+    planTitle.textContent = tr('multi-control-ws.fleet.plan_handover_s_j17_last', plan.policy, plan.handoff, plan.owner, Number(plan.predicted_last).toFixed(1));
+    header(planTable, [tr('multi-control-ws.fleet.order'), tr('multi-control-ws.fleet.robot'), tr('multi-control-ws.fleet.destination'), tr('multi-control-ws.fleet.sent_plan_real'), tr('multi-control-ws.fleet.arrived_expected_real')]);
     for (const job of plan.jobs || []) {
       const tr = element('tr');
       cell(tr, job.order);
@@ -137,9 +137,9 @@ export function init(host) {
         const times = Object.values(run.arrived || {});
         runLine.textContent = run.finished
           ? (times.length === (run.plan.jobs || []).length
-            ? tr('Done: last arrival +%s s · spread %s s · record %s', Math.max(...times).toFixed(1), (Math.max(...times) - Math.min(...times)).toFixed(1), run.folder)
-            : tr('Stopped'))
-          : tr('Running +%s s · arrived %s/%s', Number(run.elapsed).toFixed(1), times.length, (run.plan.jobs || []).length);
+            ? tr('multi-control-ws.fleet.done_last_arrival_s_spread', Math.max(...times).toFixed(1), (Math.max(...times) - Math.min(...times)).toFixed(1), run.folder)
+            : tr('multi-control-ws.fleet.stopped'))
+          : tr('multi-control-ws.fleet.running_s_arrived', Number(run.elapsed).toFixed(1), times.length, (run.plan.jobs || []).length);
       }
     } catch {
       // viz 가 다시 붙는 중

@@ -1,0 +1,11 @@
+extends: default.yaml
+translation:
+  "iphone-slam.phone_points.as_the_camera_sees_it": "카메라가 보는 그대로 (두 번 눌러도 된다)"
+  "iphone-slam.phone_points.iphone_camera": "iPhone 카메라"
+  "iphone-slam.phone_points.iphone_point_cloud_what_it": "iPhone 점 구름 (지금 보는 것)"
+  "iphone-slam.phone_points.point_cloud_drag_to_turn": "점 구름 · 끌면 돌리기 · 휠 확대"
+  "iphone-slam.phone_points.points": "%s 점"
+  "iphone-slam.phone_points.reset_view": "위치 리셋"
+  "iphone-slam.phone_points.the_jpeg_cannot_be_decoded": "JPEG를 풀지 못했다"
+  "iphone-slam.phone_points.unknown_point_format": "모르는 점 형식"
+  "iphone-slam.phone_points.waiting": "기다리는 중"

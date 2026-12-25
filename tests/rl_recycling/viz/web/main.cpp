@@ -59,7 +59,7 @@ void register_recycle_rpc(srf_viz::web::WebRpc& rpc, srf_engine::Context& contex
       const auto handle = client->send_goal(srf_engine::msgs::String{params["skill"].is_string() ? params.dump() : params["text"].as_string()});
       result["accepted"] = handle->status() != srf_engine::GoalStatus::Rejected;
       result["goal_id"] = handle->goal_id();
-      if (!result["accepted"].as_bool()) result["error"] = srf_engine::i18n::tr_later("Refused: another skill uses the same resource (rejected in skills/status)");
+      if (!result["accepted"].as_bool()) result["error"] = srf_engine::i18n::english("rl_recycling.main.refused_another_skill_uses_the");
     } catch (const std::exception& error) {
       result["accepted"] = false;
       result["error"] = std::string("no mission: ") + error.what();
@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
                                               {.command_topic = "arm_joint_command_teleop",
                                                .joint_torque = true,
                                                .arm_servo = true,
-                                               .pose_titles = {{"stow", srf_engine::i18n::tr_later("Stow")}, {"cruise", srf_engine::i18n::tr_later("Drive pose")}}});
+                                               .pose_titles = {{"stow", srf_engine::i18n::tr_later("rl_recycling.main.stow")}, {"cruise", srf_engine::i18n::tr_later("rl_recycling.main.drive_pose")}}});
   registry.add("recycle", "Recycling", "/plugins/recycle.js");
   registry.add("mission", "Mission", "/plugins/mission.js");
   registry.add("rl", "Learned policy (RL)", "/plugins/rl.js");  // 검출 서버 패널도
