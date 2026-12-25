@@ -1,6 +1,6 @@
 // 1) 'iPhone 카메라' 탭: 색 영상과 점 구름을 나란히 (전면 카메라가 옆으로 누워 있어 둘 다 세워 그린다)
 // 2) 3D 탭: 폰이 지금 보는 점 구름 (pointcloud). 받은 장마다 한 번 풀고, 폰의 프레임을 map 으로 옮겨 그린다 (realsense-srf realsense.js 의 drawLivePoints 와 같은 방식)
-import { tr } from '../i18n.js';
+import { say, t } from '../i18n.js';
 
 const TOPIC = 'pointcloud';
 
@@ -56,7 +56,7 @@ const STYLE = `
 function pane(parent, name) {
   const box = document.createElement('div'), head = document.createElement('div'), title = document.createElement('span'), info = document.createElement('span');
   const canvas = document.createElement('canvas');
-  head.className = 'head', title.textContent = name, info.textContent = tr('iphone-slam.phone_points.waiting');
+  head.className = 'head', say(title, name), say(info, t('iphone-slam.phone_points.waiting'));
   head.append(title, info), box.append(head, canvas), parent.append(box);
   return { canvas, info, context: canvas.getContext('2d') };
 }
@@ -65,7 +65,7 @@ function initCamera(host) {
   const style = document.createElement('style');
   style.textContent = STYLE;
   document.head.append(style);
-  const view = host.addView({ id: 'phone_camera', title: tr('iphone-slam.phone_points.iphone_camera'), robots: 'none' });
+  const view = host.addView({ id: 'phone_camera', title: t('iphone-slam.phone_points.iphone_camera'), robots: 'none' });
   const root = document.createElement('div');
   root.className = 'phone-camera';
   view.panel.append(root);
@@ -81,7 +81,7 @@ function initCamera(host) {
   };
   new MutationObserver(listen).observe(view.panel, { attributes: true, attributeFilter: ['class'] });
   listen();
-  const color = pane(root, 'RGB'), points = pane(root, tr('iphone-slam.phone_points.point_cloud_drag_to_turn'));
+  const color = pane(root, 'RGB'), points = pane(root, t('iphone-slam.phone_points.point_cloud_drag_to_turn'));
 
   let decoding = false;
   host.registerTopic?.({ name: COLOR, kind: 17, qos: 'sensor', source: 'iPhone' }).catch(() => {});
@@ -97,7 +97,7 @@ function initCamera(host) {
       c.setTransform(1, 0, 0, 1, 0, 0);
       color.info.textContent = `${bitmap.width}×${bitmap.height} · ${(image.data.length / 1024).toFixed(0)} KB`;
       bitmap.close();
-    } catch { color.info.textContent = tr('iphone-slam.phone_points.the_jpeg_cannot_be_decoded'); } finally { decoding = false; }
+    } catch { say(color.info, t('iphone-slam.phone_points.the_jpeg_cannot_be_decoded')); } finally { decoding = false; }
   });
 
   // 점 구름: 카메라 축 (x 영상 오른쪽 · y 아래 · z 앞) → 세운 화면 (오른쪽 = −y, 아래 = x), 1.2 m 앞을 중심으로 돌려 본다
@@ -109,7 +109,7 @@ function initCamera(host) {
     if (!last || !active()) return;
     if (last._live === undefined) last._live = unpack(last);
     const live = last._live;
-    if (!live) return void (points.info.textContent = tr('iphone-slam.phone_points.unknown_point_format'));
+    if (!live) return void (say(points.info, t('iphone-slam.phone_points.unknown_point_format')));
     const W = points.canvas.width, H = points.canvas.height, image = points.context.createImageData(W, H);
     const px = new Uint32Array(image.data.buffer).fill(0xff000000), depth = new Float32Array(W * H).fill(Infinity);
     const cy = Math.cos(orbit.yaw), sy = Math.sin(orbit.yaw), cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch), focal = H * 0.9;
@@ -124,7 +124,7 @@ function initCamera(host) {
       for (const at of [v * W + u, v * W + u + 1, v * W + W + u, v * W + W + u + 1]) if (z < depth[at]) depth[at] = z, px[at] = c;
     }
     points.context.putImageData(image, 0, 0);
-    points.info.textContent = tr('iphone-slam.phone_points.points', live.count.toLocaleString());
+    say(points.info, t('iphone-slam.phone_points.points', live.count.toLocaleString()));
   }
   const redraw = () => { if (!waiting) waiting = true, requestAnimationFrame(render); };
   host.onTopic(TOPIC, (cloud) => { last = cloud; redraw(); }, { kind: 21, qos: 'sensor' });
@@ -139,12 +139,12 @@ function initCamera(host) {
   const reset = () => { orbit.yaw = orbit.pitch = 0, orbit.distance = HOME, redraw(); };
   points.canvas.addEventListener('dblclick', reset);
   const button = document.createElement('button');
-  button.textContent = tr('iphone-slam.phone_points.reset_view'), button.title = tr('iphone-slam.phone_points.as_the_camera_sees_it');
+  say(button, t('iphone-slam.phone_points.reset_view')), say(button, t('iphone-slam.phone_points.as_the_camera_sees_it'), 'title');
   button.addEventListener('click', reset);
   points.info.before(button);
 }
 
 export function init(host) {
   initCamera(host);
-  host.addOverlay({ key: 'phone_points', topics: [TOPIC], label: tr('iphone-slam.phone_points.iphone_point_cloud_what_it'), tool: 'Points', color: '#4fc3f7', order: 21, draw2d() {}, draw3d: (ctx, info) => draw(host, info) });
+  host.addOverlay({ key: 'phone_points', topics: [TOPIC], label: t('iphone-slam.phone_points.iphone_point_cloud_what_it'), tool: 'Points', color: '#4fc3f7', order: 21, draw2d() {}, draw3d: (ctx, info) => draw(host, info) });
 }
