@@ -167,6 +167,10 @@ int main(int argc, char** argv) try {
   options.detect_ignore_realsense = "detector/sim_realsense_ignore.json";
   options.map_state_file = (maps_dir / "map.json").string();
   options.map_restore = "map";
+  options.srdf_path = RL_RECYCLING_SRDF_PATH;
+  options.esdf = srf_engine::to_parameters(params["esdf"]);
+  options.moveit_planner = srf_engine::to_parameters(params["moveit_planner"]);
+  options.move_group = srf_engine::to_parameters(params["move_group"]);
   options.default_map = "recycling_facility";
   options.enable_moveit = options.enable_map = options.enable_arm = options.enable_status = options.enable_robot_state_publisher = options.enable_camera = true;
   options.wheel_radius = robot->robot().drive->wheel_radius;

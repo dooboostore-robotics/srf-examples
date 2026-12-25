@@ -39,6 +39,11 @@ flowchart LR
 | `rl_controller_server` `sensor_timeout` · `hold_current` | 0.35 s · 0.30 A |
 | `rl_pick` `enable` · `rate` | false · 20 Hz |
 | `rl_pick` `descend_speed` · `max_time` · `release_time` | 0.08 m/s · 6 s · 1.1 s |
+| `moveit_planner` `read_esdf_world` | false |
+
+**3D map around the arm** (`moveit_planner` `read_esdf_world`, can be switched while running): every arm path is checked against what the wrist camera has seen, and refused when it would touch something, or when the map is missing or older than 2 s. Space nobody has looked at is passed (`unseen_space: free`). This one switch also starts and stops the `esdf` node; its settings are in the same file. Two things to know:
+- The mission does not say what it is about to grasp, so the object itself blocks the hand.
+- The descend of `rl_pick` does not go through the planner and is not checked.
 
 ## Starting
 

@@ -12,3 +12,32 @@ rl_controller_server:    # RPP 파라미터는 엔진의 controller_server 것�
   FollowPath.policy_folder: ""  # policy.yaml · policy.onnx 가 있는 폴더
   FollowPath.sensor_timeout: 0.35  # s, scan · imu · joint_states 가 이보다 낡으면 RPP
   FollowPath.hold_current: 0.30    # A, 집게 전류가 이보다 크면 물건을 들었다 (미션 정책의 pick.hold_current_a)
+
+# 팔 둘레의 3D 지도: 손목 카메라가 본 물체를 피한다. 못 본 곳은 지나간다 (unseen_space 의 기본 free)
+moveit_planner:
+  read_esdf_world: false      # 켜면 팔의 모든 길을 이 지도에 대 본다 (스위치는 이것 하나, esdf 도 같이 켜진다). 지도가 없거나 오래됐으면 팔은 안 움직인다
+  world_frame: odom
+  grid_center_m: [-0.08, 0.0, 0.29]   # base_link 에서 본 상자 가운데
+  grid_size_m: [0.96, 0.96, 0.66]
+  collision_padding: 0.01
+  unseen_space: free          # 못 본 곳: free (지나간다) | swept_free (로봇 몸이 지나온 칸만) | blocked
+  self_collision_pairs: [link4/wrist_bracket]
+  self_collision_paddings:
+    link4/wrist_bracket: 0.0
+
+esdf:
+  global_frame: odom
+  cloud_topic: camera/depth/color/points   # 카메라가 바로 내는 구름: SLAM 이 쉬어도 온다
+  self_filter_padding: 0.02   # 제 몸 (URDF 충돌 모양 + 2 cm) 안의 점은 버린다
+  voxel_size: 0.01
+  min_weight: 2.0
+  clear_range_m: 8.0
+  map_clearing_radius_m: 3.0  # 카메라에서 이보다 먼 칸은 잊는다
+  smallest_piece: 10          # 떠 있는 이보다 작은 조각 (칸) 은 깊이 카메라의 헛것 (시뮬에서만)
+
+move_group:
+  look_around:                # move_group/look_around 를 사람이 부를 때만 돈다
+    joint1: [-1.571, -1.309, -1.047, -0.785, -0.524, -0.262, 0.0, 0.262, 0.524, 0.785, 1.047, 1.309, 1.571]
+    joint2_joint3: [-0.7636, -0.0893]
+    joint4: [1.359, 0.853, 0.329, -0.194, -0.718]   # 카메라 숙임 59 · 30 · 0 · -30 · -60 도
+    settle_time: 0.5
