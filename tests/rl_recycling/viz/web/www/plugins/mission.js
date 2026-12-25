@@ -249,8 +249,9 @@ export function init(host) {
   const status = css(element('div', 'muted', tr('rl_recycling.mission.choose_an_item_click_the')), 'margin-top:10px;line-height:1.4;');
   tools.append(status);
   // 범례: 지도 위 색이 무엇인지 — 누르면 그 층을 켜고 끈다 (주소의 mission_layers=-cell,… = 끈 층)
-  const on = (layer) => host.urlState.flag('mission_layers', layer, true);
-  const turn = (layer, value) => host.urlState.setFlag('mission_layers', layer, value, true);
+  const off = () => host.router.getSearchParams().getAll('mission_layers');
+  const on = (layer) => !off().includes('-' + layer);
+  const turn = (layer, value) => host.router.replaceUpsertSearchParam({ mission_layers: [...off().filter((item) => item !== '-' + layer), ...(value ? [] : ['-' + layer])] });
   const legendPaint = new Map();
   const showLayers = (...layers) => {  // 예상 경로를 직접 요청하면 그 층은 켠다 (꺼 둔 걸 잊으면 안 보인다)
     for (const layer of layers) { turn(layer, true); legendPaint.get(layer)?.(); }

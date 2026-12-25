@@ -56,8 +56,8 @@ export function init(host) {
 
   // 붙은 앱이 둘이라 (로봇 · object-detector) 먼저 온 쪽이 대상이 된다. 아무도 고르지 않았으면 미션을 가진 앱을 고른다
   host.onTopic('recycle/status', (message, origin) => {
-    if (!origin || host.urlState.list('targets').length) return;
-    host.setFocusRobot(origin);
+    if (!origin || host.router.getSearchParams().getAll('targets').length) return;
+    host.setReference(origin);
     for (const other of host.targets()) if (other !== origin) host.setTarget(other, false);
   }, { allOrigins: true });
   // 상태는 바뀔 때만 온다 → 살아 있는지는 그 로봇이 1 초마다 내는 diagnostics 로 안다
@@ -86,7 +86,7 @@ export function init(host) {
     show();
   });
   host.onTopic('diagnostics', () => { heard = performance.now(); });
-  window.addEventListener('robot-focus', () => {
+  window.addEventListener('app-reference', () => {
     last = null;
     for (const node of [stateRow, waitRow, detailRow]) setLevel(node, '-');
   });

@@ -101,7 +101,7 @@ export function init(host) {
     }
   });
   const reset = () => { navLast = pickLast = folder = null; showNav(); showPick(); };
-  window.addEventListener('robot-focus', reset);
+  window.addEventListener('app-reference', reset);
   setInterval(() => { if (!fresh(navLast)) showNav(); if (!fresh(pickLast)) showPick(); }, 1000);
   setInterval(() => { if (fresh(navLast)) void readFolder(); }, 5000);  // 실행 중에 폴더를 바꿀 수 있다
   reset();
