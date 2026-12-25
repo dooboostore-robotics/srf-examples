@@ -16,6 +16,6 @@ peer_port="${SRF_RECYCLING_WS_VIZ_PEER_PORT:-9100}"
 
 "$here/build.sh" viz-web
 
-echo "[run-viz-web] http://localhost:$port/  (robot $host:$robot_port)"
-exec "$SRF_BUILD_DIR/viz/web/srf_recycling_ws_viz_web" --robot "$host:$robot_port" --config "$here/configs/app.yaml" \
+echo "[run-viz-web] http://localhost:$port/  (server $host:$robot_port)"
+exec "$SRF_BUILD_DIR/viz/web/srf_recycling_ws_viz_web" --server "$host:$robot_port" --config "$here/configs/app.yaml" \
      --port "$port" --bind "$bind" --peer-port "$peer_port" "$@"

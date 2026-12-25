@@ -21,7 +21,7 @@
 |---|---|---|---|
 | TCP **9000** | 로봇 엔진 · 시뮬레이터 (SRF 서버) | 웹 viz 관문 · data-maker | `engine/run.cpp` (`--port`, `SRF_RECYCLING_WS_SERVER_PORT`) · `simulator/main.cpp` |
 | TCP **9100** | 웹 viz 관문 | PC 의 `object-detector` · `run-cartographer.sh`, 그리고 `SRF_VIZ_SERVER` 로 켠 로봇 — 그러면 로봇은 PC 로 한 번만 보낸다 | `run-viz-web.sh` (`SRF_RECYCLING_WS_VIZ_PEER_PORT`, 0 = 끔) |
-| UDP **9099** | 로봇 엔진이 1 s 마다 알린다 (이름 · 포트) | `srf discover` · `--robot auto` | `../../libs/srf-engine/include/srf_engine/net/net_peer.hpp` (`discovery_port`) · `--no-announce` 로 끈다 |
+| UDP **9099** | 로봇 엔진이 1 s 마다 알린다 (이름 · 포트) | `srf discover` · `--server auto` | `../../libs/srf-engine/include/srf_engine/net/net_peer.hpp` (`discovery_port`) · `--no-announce` 로 끈다 |
 | TCP **8080** | 웹 viz 관문 (`0.0.0.0`) — HTTP 와 WebSocket `/ws` 가 같은 포트 | 브라우저 | `run-viz-web.sh` · `../../libs/srf-viz/include/srf_viz/web/viz_web.hpp` |
 | TCP **8768** | 검출 서버 `tools/detect_server.py` (`0.0.0.0`) | `object-detector` (PC 프로그램) | `tools/run-detect.sh` · `object-detector/main.cpp` (`--detect-url`) |
 | TCP **8766** | VLA 서버 `tools/vla_server.py` (`0.0.0.0`) | 로봇 엔진의 `vla_pilot` 노드 | `tools/run-vla.sh` · 정책 `pick.vla.url` |
@@ -37,7 +37,7 @@ AI 서버가 듣는 주소는 `SRF_RECYCLING_WS_AI_BIND` 로 바꾼다 (기본 `
 |---|---|---|
 | 웹 viz → 로봇 | `pak.local:9000` | `SRF_RECYCLING_WS_VIZ_HOST` · `SRF_RECYCLING_WS_VIZ_PORT` (`run-viz-web.sh`) |
 | data-maker → 로봇 | `pak.local:9000` | `ROBOT` (`data-maker/maker/run-maker.sh`) |
-| `object-detector` → 로봇 | `127.0.0.1:9000` | `--robot` 또는 `SRF_ROBOT` (viz-web 을 거치려면 `127.0.0.1:9100`) |
+| `object-detector` → 로봇 | `127.0.0.1:9000` | `--server` 또는 `SRF_SERVER` (viz-web 을 거치려면 `127.0.0.1:9100`) |
 | `object-detector` → 검출 서버 | `http://127.0.0.1:8768/detect` | `--detect-url` 또는 `SRF_RECYCLING_WS_DETECT_URL` |
 | 로봇 → VLA | `http://pa200.local:8766/act` | 정책 `pick.vla.url` (`artifacts/srf_recycling_ws/configs/policy/mission/default.yaml`; `vla-local.yaml` 은 `127.0.0.1:8766`) |
 | 로봇 → AI API 관문 | `http://192.0.2.31:8769/opencode-go/vla` | 정책 `pick.planner.url` (`default.yaml` · `engine/nodes/mission/mission_policy.hpp`) |

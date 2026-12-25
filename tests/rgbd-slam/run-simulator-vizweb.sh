@@ -25,7 +25,7 @@ sim_pid=$!
 for _ in $(seq 1 150); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.2; done  # 로봇 포트가 열릴 때까지
 
 echo "[run-simulator-vizweb] http://localhost:$web_port/  (simulator 127.0.0.1:$port)"
-"$build/rgbd-slam/rgbd_slam_viz_web" --robot "127.0.0.1:$port" --port "$web_port" --bind "${BIND:-127.0.0.1}" > /tmp/rgbd_slam_viz_web.log 2>&1 &
+"$build/rgbd-slam/rgbd_slam_viz_web" --server "127.0.0.1:$port" --port "$web_port" --bind "${BIND:-127.0.0.1}" > /tmp/rgbd_slam_viz_web.log 2>&1 &
 viz_pid=$!
 
 status=0

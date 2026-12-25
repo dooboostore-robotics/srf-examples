@@ -38,7 +38,7 @@ The robots are not connected to each other, and the central server does not pass
 ```
 ./run-simulators.sh        # one simulator with robot1 :9000 · robot2 :9001 (one world, a window) — change with ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200, no window with --headless
 ./run-viz-web.sh           # http://localhost:8080/  (robots connect to :9100). To see it from a phone too: BIND=0.0.0.0 ./run-viz-web.sh → the address and a 6-digit PIN appear in the terminal
-ROBOTS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # desktop (Qt), terminal: ./run-viz-tui.sh. These connect to the robots directly
+SERVERS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # desktop (Qt), terminal: ./run-viz-tui.sh. These connect to the robots directly
 ./stop-simulator.sh
 ```
 

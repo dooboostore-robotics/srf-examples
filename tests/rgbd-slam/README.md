@@ -64,7 +64,7 @@ PIN=1222 ./run-real.sh           # picks a pinned build (without it: the newest)
 From the rotation of the camera (ICP) and of the phone alone, it solves the angle at which the phone is strapped (rpy of base_link → imu_link) and the time offset together. Any angle will do.
 Strap the phone tightly, stand where walls or furniture are 1 – 4 m ahead, and turn **left-right · up-down · sideways (tilting) three times each, about 2 s a turn, ±25 – 30°**. These 18 s are enough. With left-right turns only, the angle about that axis stays unknown.
 ```
-<build>/rgbd-slam/rgbd_slam_phone_align --robot 127.0.0.1:9000                                       # live: attach after pressing start in run-real.sh --phone. Answers every 3 s and ends once the answer can be trusted
+<build>/rgbd-slam/rgbd_slam_phone_align --server 127.0.0.1:9000                                       # live: attach after pressing start in run-real.sh --phone. Answers every 3 s and ends once the answer can be trusted
 <build>/rgbd-slam/rgbd_slam_phone_align --bag artifacts/real/F.mcap --config configs/real.yaml       # a recording. --seconds S: only the first S s
 ```
 When the answer cannot be trusted it says why and what to do (exit code 2): turned too little (angle σ > 1°) · camera and phone moved differently (rotation that does not match > 12 %) · the angle changed while turning (> 1.5°). A looseness of up to 2° goes unnoticed — and the answer is off by as much (1 – 2°).

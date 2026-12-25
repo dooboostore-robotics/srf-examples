@@ -64,7 +64,7 @@ PIN=1222 ./run-real.sh           # 고정판을 고른다 (없으면 가장 새�
 카메라 (ICP) 의 회전과 폰의 회전만으로 폰이 묶인 각도 (base_link → imu_link 의 rpy) 와 시각 차이를 한 번에 푼다. 어떤 각도로 묶어도 된다.
 폰을 단단히 묶고, 벽 · 가구가 1 – 4 m 앞에 보이는 곳에서 **좌우 · 위아래 · 옆으로 (갸우뚱) 세 번씩, 한 번에 2 초쯤, ±25 – 30°** 로 돌린다. 이 18 초면 된다. 좌우로만 돌면 그 축 둘레의 각도를 모른다.
 ```
-<빌드>/rgbd-slam/rgbd_slam_phone_align --robot 127.0.0.1:9000                                       # 실시간: run-real.sh --phone 에서 시작을 누른 뒤 붙는다. 3 초마다 답을 내고 믿을 만하면 끝난다
+<빌드>/rgbd-slam/rgbd_slam_phone_align --server 127.0.0.1:9000                                       # 실시간: run-real.sh --phone 에서 시작을 누른 뒤 붙는다. 3 초마다 답을 내고 믿을 만하면 끝난다
 <빌드>/rgbd-slam/rgbd_slam_phone_align --bag artifacts/real/F.mcap --config configs/real.yaml       # 녹화. --seconds S: 앞 S 초만
 ```
 못 믿을 때는 까닭과 할 일을 말한다 (끝 값 2): 덜 돌렸다 (각도 σ > 1°) · 카메라와 폰이 다르게 움직였다 (안 맞는 회전 > 12 %) · 돌리는 동안 각도가 달라졌다 (> 1.5°). 2° 까지의 헐거움은 못 알아챈다 — 답도 그만큼 (1 – 2°) 빗나간다.

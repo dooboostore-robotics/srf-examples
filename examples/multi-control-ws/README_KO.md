@@ -38,7 +38,7 @@ flowchart LR
 ```
 ./run-simulators.sh        # 시뮬레이터 하나에 robot1 :9000 · robot2 :9001 (월드 하나, 창) — ROBOTS="t1:turtlebot,d1:drone@0;1.5" PORT0=9200 로 바꾼다, --headless 면 창 없이
 ./run-viz-web.sh           # http://localhost:8080/  (로봇 접속 :9100). 휴대폰에서도 보려면 BIND=0.0.0.0 ./run-viz-web.sh → 터미널에 나온 주소와 PIN 6 자리
-ROBOTS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # 데스크톱 (Qt), 터미널은 ./run-viz-tui.sh: 로봇에 바로 붙는다
+SERVERS="127.0.0.1:9000 127.0.0.1:9001" ./run-viz-qt.sh    # 데스크톱 (Qt), 터미널은 ./run-viz-tui.sh: 로봇에 바로 붙는다
 ./stop-simulator.sh
 ```
 

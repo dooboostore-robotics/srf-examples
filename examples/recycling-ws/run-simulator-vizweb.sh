@@ -35,7 +35,7 @@ sim_pid=$!
 wait_tcp "$robot_port" 30 || true
 
 echo "[run-simulator-vizweb] http://localhost:$web_port/  (simulator 127.0.0.1:$robot_port)"
-"$SRF_BUILD_DIR/viz/web/srf_recycling_ws_viz_web" --robot "127.0.0.1:$robot_port" --config "$here/configs/app.yaml" \
+"$SRF_BUILD_DIR/viz/web/srf_recycling_ws_viz_web" --server "127.0.0.1:$robot_port" --config "$here/configs/app.yaml" \
   --port "$web_port" --bind "${SRF_RECYCLING_WS_VIZ_WEB_BIND:-0.0.0.0}" > /tmp/srf_recycling_ws_simulator_vizweb.log 2>&1 &
 gateway_pid=$!
 

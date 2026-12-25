@@ -54,10 +54,10 @@ flowchart LR
 
 ```bash
 set=./build/physical_ai_set                                          # ./build.sh tools
-$set --robot 127.0.0.1:9000 arm/set_torque false                     # 리더: 팔을 놓아준다
-$set --robot 127.0.0.1:9000 wheel/set_torque false                   # 리더: 바퀴를 놓아준다 (밀 때만)
-$set --robot 127.0.0.1:9001 leader_follower/enable_arm true          # 팔로워: 팔 따라가기
-$set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워: 바퀴 따라가기
+$set --server 127.0.0.1:9000 arm/set_torque false                     # 리더: 팔을 놓아준다
+$set --server 127.0.0.1:9000 wheel/set_torque false                   # 리더: 바퀴를 놓아준다 (밀 때만)
+$set --server 127.0.0.1:9001 leader_follower/enable_arm true          # 팔로워: 팔 따라가기
+$set --server 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워: 바퀴 따라가기
 ```
 
 | | 팔 | 바퀴 |
@@ -124,14 +124,14 @@ flowchart LR
 |---|---|
 | `physical_ai_truth --seed N --answers DIR` | 진짜 역할. `--live` 는 창 · 실시간, `--motion arm --record FILE` 은 창 없이 동작 하나를 빨리 |
 | `physical_ai_twin_calibrate --robot NAME --arm FILE --base FILE --out DIR` | 정해진 두 동작의 녹화로 물리값 30 개를 찾는다. `found.yaml` · `sigma.yaml` · `fit.json` (값과 불확실도를 하나로, 학습의 흔들기가 읽는다. 어느 로봇에서 쟀는지 `--robot` 의 이름이 적힌다) · `report.txt` (녹화로 못 가리는 값은 "가릴 수 없음"). 잔차가 크면 실패로 끝난다 |
-| `physical_ai_twin --found FILE --robot HOST:PORT` | 복제. 진짜의 App 에서 받기만 한다 |
+| `physical_ai_twin --found FILE --server HOST:PORT` | 복제. 진짜의 App 에서 받기만 한다 |
 | `physical_ai_twin_score` | 채점. 숨긴 값을 읽는 것은 이것뿐이다 (맞추기가 그 폴더를 열면 시험이 실패한다) |
 
 truth · twin · 시뮬레이터의 App 은 이 PC 에서만 붙을 수 있다 (127.0.0.1). 다른 기기에서 붙으려면 `--bind 0.0.0.0` 을 준다. 누가 붙어도 되나는 app.yaml 의 `network.security` 가 정한다: 지금은 `false` (개발 중, 누구나), `true` 면 `network.clients` 에 적은 App 만. 답 폴더 (`--answers`) 하나는 진짜 하나의 것이라, 다른 씨가 쓰려 하면 멈춘다.
 
 웹에서 겹쳐 보기: `./run-viz-web.sh` → Apps 탭에서 truth · twin 을 둘 다 "대상으로" → "3D 맵 열기". 텔레옵은 진짜만 듣는다. 웹의 자리는 바퀴로 센 것이라 몸이 미끄러진 차이는 안 보인다.
 
-진짜 로봇이 생기면 `--record` 로 같은 두 동작을 녹화해 맞추고 `./run-twin.sh --robot HOST:PORT --found FILE` 로 붙인다. 그 동작을 진짜 로봇에 보내는 프로그램은 아직 없다.
+진짜 로봇이 생기면 `--record` 로 같은 두 동작을 녹화해 맞추고 `./run-twin.sh --server HOST:PORT --found FILE` 로 붙인다. 그 동작을 진짜 로봇에 보내는 프로그램은 아직 없다.
 
 아직 안 되는 것: 로봇이 스캔한 방을 시뮬의 세상으로 만드는 일 (`physical_ai_map_world`) 은 시험 중이고 합격선을 못 넘었다 (진짜와 견준 깊이가 중앙 7 cm, 목표 3 cm). `./build.sh all` 은 이 프로그램을 만들지 않는다.
 

@@ -21,7 +21,7 @@ Goal: the robot (pak), GPU server (pa200) and development PC find each other by 
 |---|---|---|---|
 | TCP **9000** | Robot engine · simulator (SRF server) | Web viz gateway · data-maker | `engine/run.cpp` (`--port`, `SRF_RECYCLING_WS_SERVER_PORT`) · `simulator/main.cpp` |
 | TCP **9100** | Web viz gateway | `object-detector` · `run-cartographer.sh` on the PC, and robots started with `SRF_VIZ_SERVER` — the robot then sends to the PC only once | `run-viz-web.sh` (`SRF_RECYCLING_WS_VIZ_PEER_PORT`, 0 = off) |
-| UDP **9099** | Robot engine broadcasts every 1 s (name · port) | `srf discover` · `--robot auto` | `../../libs/srf-engine/include/srf_engine/net/net_peer.hpp` (`discovery_port`) · disable with `--no-announce` |
+| UDP **9099** | Robot engine broadcasts every 1 s (name · port) | `srf discover` · `--server auto` | `../../libs/srf-engine/include/srf_engine/net/net_peer.hpp` (`discovery_port`) · disable with `--no-announce` |
 | TCP **8080** | Web viz gateway (`0.0.0.0`) — HTTP and WebSocket `/ws` on the same port | Browser | `run-viz-web.sh` · `../../libs/srf-viz/include/srf_viz/web/viz_web.hpp` |
 | TCP **8768** | Detector server `tools/detect_server.py` (`0.0.0.0`) | `object-detector` (PC program) | `tools/run-detect.sh` · `object-detector/main.cpp` (`--detect-url`) |
 | TCP **8766** | VLA server `tools/vla_server.py` (`0.0.0.0`) | Robot engine `vla_pilot` node | `tools/run-vla.sh` · policy `pick.vla.url` |
@@ -37,7 +37,7 @@ Who may connect to the engine and the gateway is set in the `network` section of
 |---|---|---|
 | Web viz → robot | `pak.local:9000` | `SRF_RECYCLING_WS_VIZ_HOST` · `SRF_RECYCLING_WS_VIZ_PORT` (`run-viz-web.sh`) |
 | data-maker → robot | `pak.local:9000` | `ROBOT` (`data-maker/maker/run-maker.sh`) |
-| `object-detector` → robot | `127.0.0.1:9000` | `--robot` or `SRF_ROBOT` (`127.0.0.1:9100` to go through viz-web) |
+| `object-detector` → robot | `127.0.0.1:9000` | `--server` or `SRF_SERVER` (`127.0.0.1:9100` to go through viz-web) |
 | `object-detector` → detector | `http://127.0.0.1:8768/detect` | `--detect-url` or `SRF_RECYCLING_WS_DETECT_URL` |
 | Robot → VLA | `http://pa200.local:8766/act` | Policy `pick.vla.url` (`artifacts/srf_recycling_ws/configs/policy/mission/default.yaml`; `vla-local.yaml` uses `127.0.0.1:8766`) |
 | Robot → AI API gateway | `http://192.0.2.31:8769/opencode-go/vla` | Policy `pick.planner.url` (`default.yaml` · `engine/nodes/mission/mission_policy.hpp`) |

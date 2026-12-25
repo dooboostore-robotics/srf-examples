@@ -3,7 +3,7 @@
 카메라는 link5 에 붙어 있어 그리퍼는 화면에서 팔 자세와 상관없이 같은 화소에, 같은 깊이로 있다. 바닥은 카메라 기울기를 바꾸면 화소마다 깊이가 바뀐다.
   → 같은 벌림에서 팔 자세 둘 (카메라 기울기가 다른) 의 깊이를 비교해, 두 자세에서 값이 같은 (차 < SAME_M) 가까운 (< NEAR_M 이거나 값 없음) 화소 = 그리퍼.
   1) 자세마다 녹화 + 스윕 (make_mask.py 맨 위 1)과 같은 sweep.mjs, 팔 자세만 둘):
-       srf bag record camera/depth/image_rect_raw -o A.mcap --robot <로봇> --duration 28 &
+       srf bag record camera/depth/image_rect_raw -o A.mcap --server <로봇> --duration 28 &
        VIZ_PORT=8080 ARM='[-0.0015,-1.0,0.299,0.726]' node tools/gripper-mask/sweep.mjs '[0,0.002,0.005,0.008,0.011,0.014,0.017,0.019]' > A.jsonl
        (B: joint4 만 1.05 로 — 카메라를 더 숙인다)
   2) ml/vla/.venv/bin/python tools/gripper-mask/make_depth_mask.py A.mcap A.jsonl B.mcap B.jsonl MASK.json [미리보기 폴더]

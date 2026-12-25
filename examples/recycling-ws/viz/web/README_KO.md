@@ -29,7 +29,7 @@ SRF_RECYCLING_WS_VIZ_HOST=192.0.2.203 ./run-viz-web.sh
 | `SRF_RECYCLING_WS_VIZ_PEER_PORT` | `9100` | PC 프로그램 (`object-detector`, `run-cartographer.sh`) 과 로봇이 이 관문에 붙는 포트 (0 = 끔) |
 | `SRF_RECYCLING_WS_VIZ_WEB_BIND` | `0.0.0.0` | 듣는 주소 (같은 망의 다른 기기에서도 열린다) |
 
-나머지 인자는 실행 파일로 넘어간다. 실행 파일의 인자: `--robot HOST:PORT` · `--port` · `--bind` · `--peer-port` · `--config APP_YAML` · `--security on|off` · `--key-file FILE` · `--server-key KEY` (목록에 있는 App 만 받는 로봇의 공개 키) · `--www DIR`.
+나머지 인자는 실행 파일로 넘어간다. 실행 파일의 인자: `--server HOST:PORT` · `--port` · `--bind` · `--peer-port` · `--config APP_YAML` · `--security on|off` · `--key-file FILE` · `--server-key KEY` (목록에 있는 App 만 받는 로봇의 공개 키) · `--www DIR`.
 실행 파일 자리: `$SRF_BUILD_DIR/viz/web/srf_recycling_ws_viz_web` (Linux `../../libs/srf/build/…`, macOS `../../libs/srf/build-mac/…` — `paths.sh`).
 
 시뮬레이터와 함께: `./run-simulator-vizweb.sh` (시뮬레이터 :9000 + 웹 :8080, 로그 `/tmp/srf_recycling_ws_simulator_vizweb.log`);

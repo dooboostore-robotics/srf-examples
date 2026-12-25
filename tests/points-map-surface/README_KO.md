@@ -27,7 +27,7 @@ flowchart LR
 ./run-simulator-vizweb.sh --robot drone-lidar     # 드론이면 웹 조종도 드론용
 ./run-simulator.sh --world arena                  # 시뮬레이터만 (포트 9000)
 ./run-simulator.sh --robots "t1:turtlebot,t2:turtlebot@1.5;0;3.14,d1:drone@0;1.5"   # 이름:종류@x;y;yaw. 포트 9000, 9001, …
-./run-viz-web.sh                                  # 웹만. ROBOT=호스트:포트 WEB_PORT=8080, 드론은 --drone
+./run-viz-web.sh                                  # 웹만. SERVER=호스트:포트 WEB_PORT=8080, 드론은 --drone
 ./sim.sh                                          # 창 없이 자동 확인 (아래)
 ./stop-simulator.sh ; ./stop-viz-web.sh
 ../run.sh points_map_surface                      # ctest

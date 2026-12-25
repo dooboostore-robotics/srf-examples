@@ -91,7 +91,7 @@ target_compile_definitions(multi_control_viz_web PRIVATE MULTI_CONTROL_VIZ_WEB_R
   MULTI_CONTROL_VIZ_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(multi_control_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 
-# Qt viz (./run-viz-qt.sh): srf-viz Qt 뷰어 + 라이브러리 패널. 로봇에 바로 붙는다 (--robot 여러 번)
+# Qt viz (./run-viz-qt.sh): srf-viz Qt 뷰어 + 라이브러리 패널. App 에 바로 붙는다 (--server 여러 번)
 if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
   add_executable(multi_control_viz_qt viz/qt/main.cpp)
   target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_teleop::viz_qt srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt

@@ -29,7 +29,7 @@ SRF_RECYCLING_WS_VIZ_HOST=192.0.2.203 ./run-viz-web.sh
 | `SRF_RECYCLING_WS_VIZ_PEER_PORT` | `9100` | Port where PC programs (`object-detector`, `run-cartographer.sh`) and robots connect to this gateway (0 = off) |
 | `SRF_RECYCLING_WS_VIZ_WEB_BIND` | `0.0.0.0` | Bind address (reachable from other devices on the same network) |
 
-Remaining arguments are passed to the binary. Binary arguments: `--robot HOST:PORT` · `--port` · `--bind` · `--peer-port` · `--config APP_YAML` · `--security on|off` · `--key-file FILE` · `--server-key KEY` (the public key of a robot that accepts only listed Apps) · `--www DIR`.
+Remaining arguments are passed to the binary. Binary arguments: `--server HOST:PORT` · `--port` · `--bind` · `--peer-port` · `--config APP_YAML` · `--security on|off` · `--key-file FILE` · `--server-key KEY` (the public key of a robot that accepts only listed Apps) · `--www DIR`.
 Binary location: `$SRF_BUILD_DIR/viz/web/srf_recycling_ws_viz_web` (Linux `../../libs/srf/build/…`, macOS `../../libs/srf/build-mac/…` — `paths.sh`).
 
 With the simulator: `./run-simulator-vizweb.sh` (simulator :9000 + web :8080, log `/tmp/srf_recycling_ws_simulator_vizweb.log`);

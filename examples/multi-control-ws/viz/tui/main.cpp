@@ -1,5 +1,5 @@
 // multi-control ws 의 터미널 Viz (새 OOP 판): srf-viz 기본 기능 + 라이브러리 기능 (주행 · SLAM · TF · odom · 마커 · 자원 · 장치).
-//   ./run-viz-tui.sh --robot 127.0.0.1:9000 --robot 127.0.0.1:9001   (--robot 여러 번 = 로봇 여러 대)
+//   ./run-viz-tui.sh --server 127.0.0.1:9000 --server 127.0.0.1:9001   (--server 여러 번 = App 여럿)
 #include <cstdio>
 #include <memory>
 

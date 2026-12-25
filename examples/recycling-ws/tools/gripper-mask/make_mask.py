@@ -1,7 +1,7 @@
 """손목 RealSense 에 비친 그리퍼의 자리 (그리퍼 벌림마다) → 엔진 검출 무시 영역 JSON. 실기 · 시뮬레이터 같은 방법.
 
 손목 카메라는 link5 에 붙어 있어 화면 속 그리퍼는 그리퍼 벌림 하나로만 바뀐다 — 한 번 재 둔다.
-  1) 녹화를 켜고 (srf bag record camera/color/image_raw -o sweep.mcap --robot <로봇> --duration 32)
+  1) 녹화를 켜고 (srf bag record camera/color/image_raw -o sweep.mcap --server <로봇> --duration 32)
      팔을 앞으로 (바닥이 보이게) 두고 그리퍼를 단계마다 2.5 s 씩 세우며 제자리에서 돌린다 (viz 경유):
        VIZ_PORT=8080 SPIN=0.6 ARM='[-0.0015,-1.0,0.299,0.726]' node tools/gripper-mask/sweep.mjs '[0,0.002,0.005,0.008,0.011,0.014,0.017,0.019]' > steps.jsonl
   2) ml/vla/.venv/bin/python tools/gripper-mask/make_mask.py sweep.mcap steps.jsonl OUT.json [미리보기 폴더] --still

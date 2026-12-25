@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """스킬 시험 (트래킹 · 다가가기) — 시뮬레이터 + 웹 viz 가 떠 있어야 한다. 진실값 (recycling/truth) 으로 잰다.
 
-  SRF_ROBOT=127.0.0.1:9700 python3 simulator/tools/skill_trial.py track --viz 8097 [--cases still,move,turn25,turn50,far80,far100]
-  SRF_ROBOT=127.0.0.1:9700 python3 simulator/tools/skill_trial.py approach --viz 8097
+  SRF_SERVER=127.0.0.1:9700 python3 simulator/tools/skill_trial.py track --viz 8097 [--cases still,move,turn25,turn50,far80,far100]
+  SRF_SERVER=127.0.0.1:9700 python3 simulator/tools/skill_trial.py approach --viz 8097
 
 track: 로봇 앞에 캔 하나 → {"skill":"track"} → 경우마다 (정지 0.3 · 0.5 m · 물체 옮김 · 몸 회전 0.25/0.5 rad/s · 먼 물체 0.8/1.0 m) 돌리고 중지 →
        스킬 결과의 시험 숫자 (+ 250 px 안 비율 · 놓침 · 관절 튐 · 최대 관절 속도). 검출 버림은 시뮬을 SRF_SIM_DETECT_DROP=0.65 로 띄워 다시.

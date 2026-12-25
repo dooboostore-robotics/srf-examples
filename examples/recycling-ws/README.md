@@ -154,7 +154,7 @@ The robot (Pi) does not run models; it calls servers on the PC over HTTP. Detail
 ~/srf-robot/examples/recycling-ws/run.sh     # srf_recycling_ws_real, starts from the last map and pose
 ./stop.sh
 ./run-viz-web.sh                 # on the PC, attach the web Viz to pak.local:9000
-./run-object-detector.sh --robot 127.0.0.1:9100     # on the PC, through the web Viz
+./run-object-detector.sh --server 127.0.0.1:9100     # on the PC, through the web Viz
 ```
 
 Options, nodes, topics: [documents/engine.md](documents/engine.md). Data collection: [data-maker/README.md](data-maker/README.md) (real-robot photos · labeler at http://127.0.0.1:7860/).

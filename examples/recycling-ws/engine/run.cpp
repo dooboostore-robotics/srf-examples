@@ -125,7 +125,7 @@ void usage() {
                "  --ros2-namespace: ROS 2 쪽 토픽 접두어 (예: /pak → /pak/scan)\n"
                "  --record PATH: 로봇 프로세스 안에서 모든 토픽을 MCAP 파일에 녹화 (srf bag info/play로 본다)\n"
                "          network 절: 열쇠 (key_file) 와 붙을 수 있는 App 의 목록 (clients). network.security: true 를 적어야 쓴다: 안 적으면 (기본 끔) 같은 네트워크의 누구나 붙어 명령할 수 있다\n"
-               "  --no-announce: UDP 9099로 위치를 알리지 않는다 (srf discover / --robot auto에 안 보임)\n"
+               "  --no-announce: UDP 9099로 위치를 알리지 않는다 (srf discover / --server auto에 안 보임)\n"
                "  --camera-rate: 새 프레임 확인 주기 (기본 60Hz, color 는 새 프레임마다 발행 — fps 는 --camera-fps)\n"
                "  --camera-depth-rate: depth Image 발행 상한 (기본 30Hz)\n"
                "  --camera-width/height: D435 depth stream 크기 (기본 640x360 — color 와 같은 16:9), --camera-color-width/height: color stream 크기 (기본 640x360), --camera-fps: 두 stream 공통 (기본 30)\n"
@@ -437,7 +437,7 @@ int run_engine(int argc, char** argv, const std::string& default_profile) {
   engine_options.enable_camera = enable_camera;
   engine_options.camera_period = 1.0 / camera_rate;
   engine_options.camera_depth_period = 1.0 / camera_depth_rate;
-  // 물체 검출 (검출기 서버 호출 · 마커) 은 PC 의 object-detector 가 한다 (srf_recycling_ws_object_detector --robot <이 로봇>)
+  // 물체 검출 (검출기 서버 호출 · 마커) 은 PC 의 object-detector 가 한다 (srf_recycling_ws_object_detector --server <이 로봇>)
   if (data_maker) {
     // data-maker/engines/engine-pi: 엔진 라이브러리의 노드 조합만 바꾼다.
     engine_options.enable_moveit = false;

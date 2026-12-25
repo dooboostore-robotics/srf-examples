@@ -20,7 +20,7 @@ all=(recycling-ws multi-control-ws physical-ai-ws rl_recycling-lidar rl_recyclin
 extra=(default-ws)  # 지금 안 쓰는 앱: 이름을 적을 때만 돈다
 export QT_QPA_PLATFORM=offscreen SRF_SIM_VIEW=cpu  # GPU 화면 (QOpenGLWidget) 은 offscreen 에서 죽는다
 ulimit -c 0  # 죽은 앱의 코어로 디스크를 채우지 않는다
-unset DISPLAY WAYLAND_DISPLAY SRF_VIZ_SERVER SRF_ROBOT SRF_DEFAULT_WS_MAPS_DIR SRF_RECYCLING_WS_MAPS_DIR SRF_RECYCLING_WS_CONFIG_DIR
+unset DISPLAY WAYLAND_DISPLAY SRF_VIZ_SERVER SRF_SERVER SRF_DEFAULT_WS_MAPS_DIR SRF_RECYCLING_WS_MAPS_DIR SRF_RECYCLING_WS_CONFIG_DIR
 
 args=(-DCMAKE_BUILD_TYPE=Release)
 command -v ccache > /dev/null && args+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
@@ -88,7 +88,7 @@ stops() {  # 포트 일…: cancel 은 "cancel X Y"
   for one in "$@"; do
     # shellcheck disable=SC2086
     set -- $one
-    ask "$1" --robot "127.0.0.1:$at" ${2:+--x "$2" --y "$3"} --seconds 60 || bad=1
+    ask "$1" --server "127.0.0.1:$at" ${2:+--x "$2" --y "$3"} --seconds 60 || bad=1
   done
   ! grep -aho -m 1 '팔 충돌로 멈춤.*' "$dir/app.log" || { echo "그래서 arm/stop 이 세운 것인지 모른다"; bad=1; }
   [ "$bad" = 0 ]
@@ -97,8 +97,8 @@ stops() {  # 포트 일…: cancel 은 "cancel X Y"
 run_default-ws() {
   local bad=0
   start app "$port" env SRF_DEFAULT_WS_ARTIFACTS_DIR="$dir/artifacts" "$build/default-ws/srf_default_ws_simulator" --config "$root/examples/default-ws/configs/app.yaml" --port "$port" --slam --pucks 0
-  ask drive --robot "127.0.0.1:$port" --x 0.6 --y 0.0 --seconds 90 || bad=1
-  ask plan --robot "127.0.0.1:$port" --seconds 30 || bad=1
+  ask drive --server "127.0.0.1:$port" --x 0.6 --y 0.0 --seconds 90 || bad=1
+  ask plan --server "127.0.0.1:$port" --seconds 30 || bad=1
   finish
   [ "$bad" = 0 ]
 }
@@ -114,7 +114,7 @@ run_multi-control-ws() {  # 실기처럼 로봇이 viz 서버 자리 (시험 프
 }
 run_physical-ai-ws() {  # 맞추기 (8 분) 대신 진짜의 물리값을 그대로 준다: 맞춘 쪽 (후) 이 안 맞춘 쪽 (전) 보다 진짜에 붙어야 한다
   start truth "$((port + 1))" "$build/physical-ai-ws/physical_ai_truth" --seed 101 --answers "$dir/answers" --live --scene curve --motion curve --headless --port "$((port + 1))" --config "$root/examples/physical-ai-ws/artifacts/truth/configs/app.yaml"
-  start twin "$((port + 2))" "$build/physical-ai-ws/physical_ai_twin" --found "$dir/answers/physics.yaml" --robot "127.0.0.1:$((port + 1))" --scene curve --headless --port "$((port + 2))" --config "$root/examples/physical-ai-ws/artifacts/twin/configs/app.yaml"
+  start twin "$((port + 2))" "$build/physical-ai-ws/physical_ai_twin" --found "$dir/answers/physics.yaml" --server "127.0.0.1:$((port + 1))" --scene curve --headless --port "$((port + 2))" --config "$root/examples/physical-ai-ws/artifacts/twin/configs/app.yaml"
   sleep 40  # 진짜는 5 초 뒤부터 굽은 길을 20 초쯤 간다
   finish
   local last before after
@@ -132,7 +132,7 @@ run_recycling-ws() {  # 원본 폴더에는 아무것도 쓰지 않는다: 지�
   cp -r "$ws/artifacts/srf_recycling_ws" "$dir/artifacts/"
   start app "$port" env -C "$dir" SRF_RECYCLING_WS_ARTIFACTS_DIR="$dir/artifacts" "$build/recycling-ws/srf_recycling_ws_simulator" --headless --port "$port" --map recycling_facility --items 0 --obstacles 0 --config "$ws/configs/app.yaml"
   wait_log app 'localized=yes' 60  # 그 전에는 (0, 0) 에 있는 줄 알아 길이 없다고 한다
-  ask drive --robot "127.0.0.1:$port" --x 1.25 --y 0.55 --seconds 90 || bad=1  # 출발 (0.55, 0.55) 의 앞
+  ask drive --server "127.0.0.1:$port" --x 1.25 --y 0.55 --seconds 90 || bad=1  # 출발 (0.55, 0.55) 의 앞
   stops "$port" "cancel 0.55 0.55" silence arm_stop || bad=1  # 팔은 끝에: 카메라가 팔에 달려 있어 자리를 잃는다
   finish
   [ "$bad" = 0 ]
@@ -146,7 +146,7 @@ recycle() {
   printf '#!/bin/bash\nexec %q %q "$@"\n' "$here/with-stacks.sh" "$build/tests/rl_recycling/rl_recycling" > "$dir/build/rl_recycling/rl_recycling"
   chmod +x "$dir/build/rl_recycling/rl_recycling"
   start app "$port" env BUILD="$dir/build" RL_RECYCLING_SLAM_SENSORS="$1" LC_ALL=C.UTF-8 bash "$root/tests/rl_recycling/trial.sh" rl "$port" "$dir/trial" --mission --from 3000 --count 1
-  ask moved --robot "127.0.0.1:$port" --topic recycling/truth_pose --distance 0.5 --seconds 180
+  ask moved --server "127.0.0.1:$port" --topic recycling/truth_pose --distance 0.5 --seconds 180
   finish 1  # trial.sh 는 도중에 끄면 1 로 끝난다: 그 자식이 죽었는지는 로그에서 본다
   ! grep -ahE -m 1 'terminate called|Aborted|Segmentation fault|received signal SIG(SEGV|ABRT)|안 꺼져서 스택을 남긴다' "$dir/app.log" "$dir"/trial/*.log || fail "끄다가 죽었다"
 }
@@ -165,7 +165,7 @@ run_rgbd-slam() {
   start app "$port" "$build/tests/rgbd-slam/rgbd_slam_real" --replay "$bag" --config "$root/tests/rgbd-slam/configs/real.yaml" --maps "$dir/maps" --records "$dir/records" --port "$port"
   wait_log app '다시 돌리기 끝' 240
   grep -aoE '넣은 장 [1-9][0-9]*' "$dir/app.log" || fail "녹화에서 구름이 하나도 안 나왔다"
-  ask save --robot "127.0.0.1:$port" --seconds 90
+  ask save --server "127.0.0.1:$port" --seconds 90
   [ -s "$dir/maps/smoke/map.yaml" ] && [ -s "$dir/maps/smoke/map.pgm" ] && [ -s "$dir/maps/smoke/surface.ply" ] || fail "지도 파일이 없다"
   finish
 }

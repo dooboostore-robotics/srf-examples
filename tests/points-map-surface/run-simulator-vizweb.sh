@@ -27,7 +27,7 @@ for _ in $(seq 1 150); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && br
 echo "[run-simulator-vizweb] http://localhost:$web_port/  (simulator 127.0.0.1:$port)"
 viz_args=()
 [[ " $* " == *" drone"* ]] && viz_args+=(--drone)  # --robot drone · drone-lidar 면 드론용 teleop
-"$build/points-map-surface/points_map_surface_viz_web" --config "$here/configs/app.yaml" --robot "127.0.0.1:$port" --port "$web_port" ${viz_args[@]+"${viz_args[@]}"} > /tmp/points_map_surface_viz_web.log 2>&1 &
+"$build/points-map-surface/points_map_surface_viz_web" --config "$here/configs/app.yaml" --server "127.0.0.1:$port" --port "$web_port" ${viz_args[@]+"${viz_args[@]}"} > /tmp/points_map_surface_viz_web.log 2>&1 &
 viz_pid=$!
 
 status=0

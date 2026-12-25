@@ -118,7 +118,7 @@ double wrap(double a) { return std::atan2(std::sin(a), std::cos(a)); }
 
 int main(int argc, char** argv) {
   Args args(argc, argv);
-  const std::string robot = args.get("--robot", std::string("127.0.0.1:9000"));
+  const std::string robot = args.get("--server", std::string("127.0.0.1:9000"));
   const std::filesystem::path maps = args.get("--maps", std::string("."));
   const std::string name = "points_map_surface";
   srf_map::register_codecs();

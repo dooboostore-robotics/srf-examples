@@ -24,5 +24,5 @@ trap cleanup EXIT
 
 status=0
 # shellcheck disable=SC2086
-"$build/rgbd-slam/rgbd_slam_walk_check" --robot "127.0.0.1:$port" --seconds "${SECONDS_TO_WALK:-120}" ${CHECK_ARGS:-} || status=$?
+"$build/rgbd-slam/rgbd_slam_walk_check" --server "127.0.0.1:$port" --seconds "${SECONDS_TO_WALK:-120}" ${CHECK_ARGS:-} || status=$?
 exit $status

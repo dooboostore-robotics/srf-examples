@@ -141,7 +141,7 @@ SRF_MISSION_POLICY=vla-local ./run-simulator-vizweb.sh     # with a different po
 - `PI_HOST` (default `pak`, ssh name) · `PI_ROOT` (default `/home/pak/srf-robot`). Passwordless ssh into `pak` is required.
 - Deployed: `build/srf_recycling_ws_real` (stripped) · `bin/srf` · `engine/description/` · `artifacts/srf_recycling_ws/maps/` (existing files not overwritten) · `artifacts/srf_recycling_ws/configs/` (newer files edited on pak not overwritten) · `run.sh`.
 - Start the engine on pak: `cd ~/srf-robot/examples/recycling-ws && ./run.sh` (`ship-pak.sh` starts it with logs in `artifacts/logs/engine.log`).
-- Web viz runs on the PC with `./run-viz-web.sh` (connects to pak.local:9000), and the object detector with `./run-object-detector.sh --robot 127.0.0.1:9100 --detect-url http://pa200.local:8768/detect` (through viz, so the robot sends its images only once).
+- Web viz runs on the PC with `./run-viz-web.sh` (connects to pak.local:9000), and the object detector with `./run-object-detector.sh --server 127.0.0.1:9100 --detect-url http://pa200.local:8768/detect` (through viz, so the robot sends its images only once).
 - `ship-pak.sh` looks for a line of the object detector in the engine log. That program now runs on the PC, so the script ends with an error even when the engine is up: check `artifacts/logs/engine.log` on pak.
 - `ship-pak.sh` tells you at the end if viz changed.
 

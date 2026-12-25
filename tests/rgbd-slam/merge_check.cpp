@@ -297,7 +297,7 @@ void save_png(const std::string& path, const std::vector<XY>& layers, double cx,
 
 int main(int argc, char** argv) {
   Args args(argc, argv);
-  const std::string robot = args.get("--robot", std::string("127.0.0.1:9000"));
+  const std::string robot = args.get("--server", std::string("127.0.0.1:9000"));
   const std::string mode = args.get("--mode", std::string("spin"));
   const std::string png = args.get("--png", std::string());
   const double rate = args.get("--rate", 1.5), seconds = args.get("--seconds", 8.0);

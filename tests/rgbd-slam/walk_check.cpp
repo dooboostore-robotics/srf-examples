@@ -74,7 +74,7 @@ class Checker final : public Node {
 
 int main(int argc, char** argv) {
   Args args(argc, argv);
-  const std::string robot = args.get("--robot", std::string("127.0.0.1:9000"));
+  const std::string robot = args.get("--server", std::string("127.0.0.1:9000"));
   const double seconds = args.get("--seconds", 120.0), max_err = args.get("--max-err", 1.0);
   const std::string cloud_topic = args.get("--cloud", std::string());
   double sx = 0.02, sy = 0.02;

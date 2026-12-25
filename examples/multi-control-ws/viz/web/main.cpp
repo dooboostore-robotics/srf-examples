@@ -99,8 +99,8 @@ int main(int argc, char** argv) {
   }
   argc = static_cast<int>(rest.size());
   argv = rest.data();
-  bool robot_given = false;  // 서버 모드: --robot 이 없으면 아무 로봇에도 먼저 붙지 않는다 (로봇이 이 PC 의 --peer-port 로 붙어 온다)
-  for (int i = 1; i < argc; ++i) robot_given = robot_given || std::string(argv[i]) == "--robot";
+  bool server_given = false;  // 서버 모드: --server 가 없으면 아무 App 에도 먼저 붙지 않는다 (로봇이 이 PC 의 --peer-port 로 붙어 온다)
+  for (int i = 1; i < argc; ++i) server_given = server_given || std::string(argv[i]) == "--server";
   srf_viz::web::VizWebOptions options;
   options.overlay_root = MULTI_CONTROL_VIZ_WEB_ROOT;
   bool help = false;
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   if (help) return 0;
-  if (!robot_given) options.robot_host.clear();
+  if (!server_given) options.robot_host.clear();
   options.builtin_views.clear();  // 코어의 2D · 3D 는 로봇 한 대용 — 코어 Apps 플러그인이 "2D 맵" · "3D 맵" · 로봇별 뷰를 등록한다
 
   // 멀티 로봇: Apps 탭 (srf-viz) 에서 로봇 App 을 "대상" 으로 고르면 (2D/3D 의 App 표도) — 아래 지도 · TF · odom · SLAM · Navigation

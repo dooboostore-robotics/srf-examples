@@ -198,7 +198,7 @@ SRF_TEST(simulated_robot_opens_outside_only_when_told_and_security_decides_who_a
 SRF_TEST(live_programs_run_without_a_camera) {
   const std::string root = (std::filesystem::temp_directory_path() / ("twin_no_camera_" + std::to_string(getpid()))).string();
   CHECK_EQ(0, run({TRUTH_PROGRAM, "--seed", "7", "--answers", root, "--live", "--headless", "--no-camera", "--duration", "1", "--port", "9393"}));
-  CHECK_EQ(0, run({TWIN_PROGRAM, "--found", root + "/physics.yaml", "--robot", "127.0.0.1:9393", "--headless", "--no-camera", "--duration", "1", "--port", "9394"}));
+  CHECK_EQ(0, run({TWIN_PROGRAM, "--found", root + "/physics.yaml", "--server", "127.0.0.1:9393", "--headless", "--no-camera", "--duration", "1", "--port", "9394"}));
   std::filesystem::remove_all(root);
 }
 

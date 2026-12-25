@@ -1,5 +1,5 @@
 // SLAM 시험: 떠 있는 시뮬레이터 (--slam) 에 붙어 진실값을 보며 텔레옵 (cmd_vel_teleop) 으로 방을 돌고, map 자세가 진실에서 얼마나 벗어나나 · 지도가 어떻게 나왔나 적는다.
-//   srf_recycling_ws_slam_trial --robot 127.0.0.1:9000 --out DIR [--laps 2] [--turns N (고리 대신: 세 자리에서 제자리로 N 바퀴씩, 방향을 바꿔 가며 — 설 때마다 오차)] [--params 이름=값,이름=값 (cartographer 의 double 파라미터를 먼저 바꾼다)]
+//   srf_recycling_ws_slam_trial --server 127.0.0.1:9000 --out DIR [--laps 2] [--turns N (고리 대신: 세 자리에서 제자리로 N 바퀴씩, 방향을 바꿔 가며 — 설 때마다 오차)] [--params 이름=값,이름=값 (cartographer 의 double 파라미터를 먼저 바꾼다)]
 //   DIR/pose.csv (t, 진실 x y yaw, map 에서 본 x y yaw — 둘 다 출발 자리 기준) · DIR/map.txt (머리줄 + 칸 값) — 세는 것은 slam_trial_report.py
 // 센서 조합은 시뮬레이터를 띄울 때 정한다 (SRF_RECYCLING_WS_SLAM_SENSORS=lidar|camera|lidar+camera)
 #include <chrono>
@@ -123,7 +123,7 @@ int main(int argc, char** argv) {
   Args args(argc, argv);
   srf_map::register_codecs();
   srf_nav::register_codecs();  // save_map 서비스 · navigate_to_pose 액션을 로봇으로 보낸다
-  const std::string robot = args.get("--robot", std::string("127.0.0.1:9000"));
+  const std::string robot = args.get("--server", std::string("127.0.0.1:9000"));
   const std::filesystem::path out = args.get("--out", std::string("."));
   const int laps = args.get("--laps", 2);
   std::filesystem::create_directories(out);

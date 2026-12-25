@@ -1,5 +1,5 @@
 // 복제 (twin): 진짜 로봇 · 진짜 역할의 App 에 붙어 받기만 하면서 같은 명령으로 움직인다. 차이를 창에 숫자로 적는다 (맞추기 전 · 후)
-//   physical_ai_twin --found FILE.yaml [--robot HOST:PORT]
+//   physical_ai_twin --found FILE.yaml [--server HOST:PORT]
 #include <QApplication>
 #include <QComboBox>
 #include <QDockWidget>
@@ -54,21 +54,21 @@ void print(const srf_twin::LiveState& s) {
 
 int run(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-camera"});
-  const std::string found = args.get("--found", ""), robot = args.get("--robot", "127.0.0.1:9310"), scene_name = args.get("--scene", "approach"), config = args.get("--config", ""),
+  const std::string found = args.get("--found", ""), robot = args.get("--server", "127.0.0.1:9310"), scene_name = args.get("--scene", "approach"), config = args.get("--config", ""),
                     place = args.get("--place", ""), screenshot = args.get("--screenshot", ""), shown = args.get("--show", "after"), bind = args.get("--bind", "127.0.0.1");
-  const std::string robot_key = args.get("--server-key", "");
+  const std::string server_key = args.get("--server-key", "");
   const bool headless = args.flag("--headless"), camera = !args.flag("--no-camera");
   const double duration = args.get("--duration", 0.0);
   const int port = args.get("--port", 9311);
   if (args.help() || found.empty() || (shown != "after" && shown != "before" && shown != "mirror") || !args.unknown().empty()) {
-    std::fprintf(stderr, "usage: physical_ai_twin --found FILE.yaml [--robot 127.0.0.1:9310] [--server-key KEY] [--config app.yaml] [--port 9311] [--bind ADDRESS]\n"
+    std::fprintf(stderr, "usage: physical_ai_twin --found FILE.yaml [--server 127.0.0.1:9310] [--server-key KEY] [--config app.yaml] [--port 9311] [--bind ADDRESS]\n"
                          "         [--scene approach|curve] [--show after|before|mirror] [--place left|right] [--no-camera] [--headless] [--duration SEC] [--screenshot PATH]\n"
                          "  진짜가 서 있을 때 켠다 (첫 1 초의 스캔이 몸 자리의 기준). --scene 은 진짜가 선 판과 같게\n"
                          "  --server-key: 진짜 로봇의 공개키 (srf-key:…), 그 로봇에 목록 (network.clients) 이 있을 때. 내 비밀키는 --config 의 network.key_file\n"
                          "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. app.yaml 에 network.security: true 가 없으면 누구나 붙는다 (있으면 network.clients 의 App 만)\n");
     return args.help() ? 0 : 2;
   }
-  twin::TwinOptions options{.robot = srf_engine::net::PeerServer(robot, robot_key), .found = sim::RobotPhysics::load(found), .scene = twin::scene(scene_name), .config = {}, .camera = camera, .port = port};
+  twin::TwinOptions options{.robot = srf_engine::net::PeerServer(robot, server_key), .found = sim::RobotPhysics::load(found), .scene = twin::scene(scene_name), .config = {}, .camera = camera, .port = port};
   if (!config.empty()) options.config = RobotConfig::load(config);
   options.config.open_to(bind);
 

@@ -165,9 +165,9 @@ The minimal set for collecting training data. `--profile data-maker` turns off l
 
 ### Object detector — `srf_recycling_ws_object_detector` (PC)
 
-`./run-object-detector.sh [--robot HOST:PORT]`. It connects to the robot like a viewer (default `127.0.0.1:9000`, the simulator), rebuilds the scene in 3D from the depth images, asks the detection server for types, and puts the object markers on the map. **The recycling mission finds nothing without it.** It has its own window (`--headless` turns it off).
+`./run-object-detector.sh [--server HOST:PORT]`. It connects to the robot like a viewer (default `127.0.0.1:9000`, the simulator), rebuilds the scene in 3D from the depth images, asks the detection server for types, and puts the object markers on the map. **The recycling mission finds nothing without it.** It has its own window (`--headless` turns it off).
 
-- For the real robot go through viz-web: `--robot 127.0.0.1:9100`. Then the robot sends its images to the PC only once.
+- For the real robot go through viz-web: `--server 127.0.0.1:9100`. Then the robot sends its images to the PC only once.
 - The detection server is `--detect-url` or `SRF_RECYCLING_WS_DETECT_URL` (default `http://127.0.0.1:8768/detect`).
 - With `--sim` the answers are made like the real robot's: 0.55 s late, 30 % of items dropped, 8 % swapped for another type.
 

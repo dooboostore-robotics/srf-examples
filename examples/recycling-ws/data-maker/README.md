@@ -35,7 +35,7 @@ moves the robot a little at a time and saves one image **after it stops**. It ex
 # PC: build + run (connects to the engine on the Pi at pak.local:9000)
 ./build.sh data-maker
 ./data-maker/run-maker.sh                            # = data-maker/maker/run-maker.sh
-ROBOT=192.0.2.203:9000 ./data-maker/run-maker.sh     # to change the address
+SERVER=192.0.2.203:9000 ./data-maker/run-maker.sh     # to change the address
 PI_CAMERA=0 ./data-maker/run-maker.sh                # without the Pi camera (--no-pi)
 ./data-maker/stop-maker.sh
 ```
@@ -44,19 +44,19 @@ PI_CAMERA=0 ./data-maker/run-maker.sh                # without the Pi camera (--
 
 > Caveat (as the code stands): `run-maker.sh` · `stop-maker.sh` look for the binary at `build/srf_recycling_ws_data_maker`.
 > On macOS, `build.sh` builds into `build-mac/`, so these scripts won't start it → on macOS, run the binary directly:
-> `./build-mac/srf_recycling_ws_data_maker --robot pak.local:9000 --out artifacts/data-maker`
+> `./build-mac/srf_recycling_ws_data_maker --server pak.local:9000 --out artifacts/data-maker`
 
 Testing with the simulator:
 
 ```bash
 ./run-simulator.sh                                   # robot server :9000
-./build-mac/srf_recycling_ws_data_maker --robot 127.0.0.1:9000 --out /tmp/dm --no-pi   # build/ on Linux
+./build-mac/srf_recycling_ws_data_maker --server 127.0.0.1:9000 --out /tmp/dm --no-pi   # build/ on Linux
 ```
 
 Short automated test (the app closes when done, CI-style):
 
 ```bash
-./build-mac/srf_recycling_ws_data_maker --robot 127.0.0.1:9000 --out /tmp/dm-smoke --session smoke \
+./build-mac/srf_recycling_ws_data_maker --server 127.0.0.1:9000 --out /tmp/dm-smoke --session smoke \
   --forward-distance 0.2 --forward-count 2 --yaw-count 2 --yaw-deg 10 --no-pi --auto-start --exit-when-done
 ```
 
@@ -139,7 +139,7 @@ Fields of one `frames.jsonl` line: `index` · `phase` · `phase_title` · `phase
 
 | Argument | Default (code `Options`) | Meaning |
 |---|---|---|
-| `--robot HOST[:PORT]` | `127.0.0.1:9000` | Robot SRF server |
+| `--server HOST[:PORT]` | `127.0.0.1:9000` | App to attach to |
 | `--out DIR` | `artifacts/data-maker` | Output folder |
 | `--session NAME` | `session_<date>_<time>` | Session folder name (`_2` appended if it exists) |
 | `--forward-distance M` | 1.5 | Forward distance for step 1 |

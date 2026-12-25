@@ -66,4 +66,4 @@ smoke_client save --name N                     # checks that the map has walls, 
 smoke_client moved --topic T --distance M      # did the robot of that topic get M away
 ```
 
-It connects with `--robot HOST:PORT`, or waits for a robot to connect with `--listen PORT`. `--seconds N` is the limit for waiting.
+It connects with `--server HOST:PORT`, or waits for a robot to connect with `--listen PORT`. `--seconds N` is the limit for waiting.

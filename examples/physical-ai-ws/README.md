@@ -54,10 +54,10 @@ Arm and wheels are switched on separately. Both start off. **When the arm torque
 
 ```bash
 set=./build/physical_ai_set                                          # ./build.sh tools
-$set --robot 127.0.0.1:9000 arm/set_torque false                     # leader: let the arm go
-$set --robot 127.0.0.1:9000 wheel/set_torque false                   # leader: let the wheels go (only when pushing)
-$set --robot 127.0.0.1:9001 leader_follower/enable_arm true          # follower: follow with the arm
-$set --robot 127.0.0.1:9001 leader_follower/enable_base true         # follower: follow with the wheels
+$set --server 127.0.0.1:9000 arm/set_torque false                     # leader: let the arm go
+$set --server 127.0.0.1:9000 wheel/set_torque false                   # leader: let the wheels go (only when pushing)
+$set --server 127.0.0.1:9001 leader_follower/enable_arm true          # follower: follow with the arm
+$set --server 127.0.0.1:9001 leader_follower/enable_base true         # follower: follow with the wheels
 ```
 
 | | Arm | Wheels |
@@ -124,14 +124,14 @@ The copy's window shows the difference to the real one before and after matching
 |---|---|
 | `physical_ai_truth --seed N --answers DIR` | Plays the real robot. `--live` = window · real time, `--motion arm --record FILE` = one motion, fast, without a window |
 | `physical_ai_twin_calibrate --robot NAME --arm FILE --base FILE --out DIR` | Finds 30 physical values from recordings of two fixed motions. `found.yaml` · `sigma.yaml` · `fit.json` (values and uncertainty in one, read by the randomization in training. It records the name given with `--robot`, so you know which robot was measured) · `report.txt` (values the recording cannot tell are marked "가릴 수 없음", cannot be told). Ends as a failure when the residual is large |
-| `physical_ai_twin --found FILE --robot HOST:PORT` | The copy. Only receives from the real one's App |
+| `physical_ai_twin --found FILE --server HOST:PORT` | The copy. Only receives from the real one's App |
 | `physical_ai_twin_score` | Scoring. The only one that reads the hidden values (a test fails if the matching opens that folder) |
 
 The Apps of truth · twin · simulator can be reached only from this PC (127.0.0.1). To connect from another device, give `--bind 0.0.0.0`. `network.security` in app.yaml decides who may connect: now `false` (during development, anyone), with `true` only the Apps written in `network.clients`. One answers folder (`--answers`) belongs to one real robot; it stops when another seed tries to use it.
 
 Overlaying them in the web: `./run-viz-web.sh` → "대상으로" (make it a target) for both truth and twin in the Apps tab → "3D 맵 열기" (open 3D map). Only the real one listens to teleop. The web's positions are counted from the wheels, so differences from the body slipping do not show.
 
-Once there is a real robot, record the same two motions with `--record`, match, and connect with `./run-twin.sh --robot HOST:PORT --found FILE`. There is no program yet that sends those motions to a real robot.
+Once there is a real robot, record the same two motions with `--record`, match, and connect with `./run-twin.sh --server HOST:PORT --found FILE`. There is no program yet that sends those motions to a real robot.
 
 Not working yet: turning a room scanned by the robot into the simulated world (`physical_ai_map_world`) is an experiment and did not reach its pass line (depth compared with the real one: median 7 cm, goal 3 cm). `./build.sh all` does not build this program.
 

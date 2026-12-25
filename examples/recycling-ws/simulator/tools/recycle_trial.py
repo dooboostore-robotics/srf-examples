@@ -87,7 +87,7 @@ class Viz:
     """웹 viz RPC. 오래 쉰 연결은 viz 가 끊으므로 부를 때마다 새로 연결한다."""
 
     def rpc(self, method, params):
-        ws = websocket.create_connection(f"ws://127.0.0.1:{os.environ.get('SRF_RECYCLING_WS_VIZ_WEB_PORT', '8080')}/ws", timeout=30)  # 시뮬레이터 · viz 를 따로 띄워 돌릴 때 (SRF_ROBOT 과 함께)
+        ws = websocket.create_connection(f"ws://127.0.0.1:{os.environ.get('SRF_RECYCLING_WS_VIZ_WEB_PORT', '8080')}/ws", timeout=30)  # 시뮬레이터 · viz 를 따로 띄워 돌릴 때 (SRF_SERVER 와 함께)
         try:
             ws.send(json.dumps({"id": 1, "method": method, "params": params}))
             while True:

@@ -1,11 +1,11 @@
 // data-maker: 재활용 로봇(실기/시뮬레이터)을 정해진 스텝으로 움직이며
 // D435 color·depth 와 Pi camera color 를 파일로 저장한다.
 //
-//   srf_recycling_ws_data_maker --robot 127.0.0.1:9000 --out artifacts/data-maker
+//   srf_recycling_ws_data_maker --server 127.0.0.1:9000 --out artifacts/data-maker
 //
 // 시뮬레이터에서:
 //   ./build-mac/srf_recycling_ws_simulator --port 9000
-//   ./build-mac/srf_recycling_ws_data_maker --robot 127.0.0.1:9000 --out /tmp/dm
+//   ./build-mac/srf_recycling_ws_data_maker --server 127.0.0.1:9000 --out /tmp/dm
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -31,7 +31,7 @@ void print_usage(const char* program) {
   std::printf(
       "usage: %s [options]\n"
       "\n"
-      "  --robot HOST[:PORT]      로봇 SRF 서버 (기본 127.0.0.1:9000, 비우면 로컬)\n"
+      "  --server HOST[:PORT]     붙을 App (기본 127.0.0.1:9000, 비우면 로컬)\n"
       "  --out DIR                저장 폴더 (기본 artifacts/data-maker)\n"
       "  --session NAME           세션 폴더 이름 (비우면 session_YYYYmmdd_HHMMSS)\n"
       "  --forward-distance M     전진 거리 (기본 1.5)\n"
@@ -69,7 +69,7 @@ std::uint16_t server_port(const std::string& text) {
     }
     return static_cast<std::uint16_t>(port);
   } catch (const std::exception&) {
-    throw std::invalid_argument("--robot 포트가 잘못됐다: " + text);
+    throw std::invalid_argument("--server 포트가 잘못됐다: " + text);
   }
 }
 
@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
       return 0;
     }
 
-    options.robot = args.get("--robot", options.robot);
+    options.robot = args.get("--server", options.robot);
     options.output_dir = args.get("--out", options.output_dir);
     options.session = args.get("--session", options.session);
     options.forward_distance = args.get("--forward-distance", options.forward_distance);

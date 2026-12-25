@@ -456,7 +456,7 @@ cmake --build build -j 4
 lists `scan` (`sensor_msgs/LaserScan`), `odom`, `tf`, `tf_static`, `cmd_vel_teleop`, `cmd_vel`, `diagnostics`, `rosout`, `parameter_events`, `srf/apps`; `./build/libs/srf/srf topic hz scan` shows about 10 Hz (Ctrl-C to stop). Then start the web viewer:
 
 ```bash
-./build/my_robot_viz --robot 127.0.0.1:9000 --port 8080
+./build/my_robot_viz --server 127.0.0.1:9000 --port 8080
 ```
 
 Open <http://localhost:8080/> (from a phone: add `--bind 0.0.0.0`, then open the address and enter the 6-digit PIN the terminal shows): the lidar ring (a round wall 1.5 m away) around the robot. Drive with W/A/S/D (or the Teleop panel's arrows) — the viewer publishes `cmd_vel_teleop`, the velocity smoother limits it to `cmd_vel`, and `BaseNode` turns and drives; with "follow robot" on the view follows it, so the ring stays around the robot while the `odom` frame falls behind.

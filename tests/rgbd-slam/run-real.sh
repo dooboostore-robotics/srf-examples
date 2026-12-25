@@ -34,7 +34,7 @@ esac
 build="$(cd "$BUILD" && pwd)"
 port="${PORT:-9000}"
 web_port="${WEB_PORT:-8090}"
-"$build/rgbd-slam/rgbd_slam_viz_web" --handheld --robot "127.0.0.1:$port" --port "$web_port" --bind 127.0.0.1 --config "$here/configs/real.yaml" > /tmp/rgbd_slam_viz_web_real.log 2>&1 &
+"$build/rgbd-slam/rgbd_slam_viz_web" --handheld --server "127.0.0.1:$port" --port "$web_port" --bind 127.0.0.1 --config "$here/configs/real.yaml" > /tmp/rgbd_slam_viz_web_real.log 2>&1 &
 viz_pid=$!
 trap 'kill "$viz_pid" 2> /dev/null || true' EXIT
 echo "[run-real] http://localhost:$web_port/"

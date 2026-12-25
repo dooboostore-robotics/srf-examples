@@ -35,7 +35,7 @@ simulator┘  frames.jsonl · 그림)
 # PC: 빌드 + 실행 (Pi 의 엔진 pak.local:9000 에 붙는다)
 ./build.sh data-maker
 ./data-maker/run-maker.sh                            # = data-maker/maker/run-maker.sh
-ROBOT=192.0.2.203:9000 ./data-maker/run-maker.sh     # 주소를 바꿀 때
+SERVER=192.0.2.203:9000 ./data-maker/run-maker.sh     # 주소를 바꿀 때
 PI_CAMERA=0 ./data-maker/run-maker.sh                # 파이카메라 없이 (--no-pi)
 ./data-maker/stop-maker.sh
 ```
@@ -44,19 +44,19 @@ PI_CAMERA=0 ./data-maker/run-maker.sh                # 파이카메라 없이 (-
 
 > 주의 (지금 코드 그대로): `run-maker.sh` · `stop-maker.sh` 는 실행 파일을 `build/srf_recycling_ws_data_maker` 에서 찾는다.
 > macOS 에서는 `build.sh` 가 `build-mac/` 에 만들어서 이 스크립트로는 안 켜진다 → macOS 에서는 실행 파일을 바로 돌린다:
-> `./build-mac/srf_recycling_ws_data_maker --robot pak.local:9000 --out artifacts/data-maker`
+> `./build-mac/srf_recycling_ws_data_maker --server pak.local:9000 --out artifacts/data-maker`
 
 시뮬레이터로 시험하기:
 
 ```bash
 ./run-simulator.sh                                   # 로봇 서버 :9000
-./build-mac/srf_recycling_ws_data_maker --robot 127.0.0.1:9000 --out /tmp/dm --no-pi   # Linux 는 build/
+./build-mac/srf_recycling_ws_data_maker --server 127.0.0.1:9000 --out /tmp/dm --no-pi   # Linux 는 build/
 ```
 
 짧은 자동 시험 (끝나면 앱이 닫힌다, CI 처럼):
 
 ```bash
-./build-mac/srf_recycling_ws_data_maker --robot 127.0.0.1:9000 --out /tmp/dm-smoke --session smoke \
+./build-mac/srf_recycling_ws_data_maker --server 127.0.0.1:9000 --out /tmp/dm-smoke --session smoke \
   --forward-distance 0.2 --forward-count 2 --yaw-count 2 --yaw-deg 10 --no-pi --auto-start --exit-when-done
 ```
 
@@ -139,7 +139,7 @@ artifacts/data-maker/session_YYYYmmdd_HHMMSS/
 
 | 인자 | 기본 (코드의 `Options`) | 뜻 |
 |---|---|---|
-| `--robot HOST[:PORT]` | `127.0.0.1:9000` | 로봇의 SRF 서버 |
+| `--server HOST[:PORT]` | `127.0.0.1:9000` | 붙을 App |
 | `--out DIR` | `artifacts/data-maker` | 출력 폴더 |
 | `--session NAME` | `session_<날짜>_<시각>` | 세션 폴더 이름 (있으면 `_2` 를 붙인다) |
 | `--forward-distance M` | 1.5 | 1 단계의 전진 거리 |

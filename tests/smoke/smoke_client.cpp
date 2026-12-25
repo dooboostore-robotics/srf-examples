@@ -7,7 +7,7 @@
 //   smoke_client cancel --x X --y Y  그 자리로 가는 도중에 주행 goal 을 취소한다
 //   smoke_client silence             cmd_vel 을 보내던 다른 프로세스가 0 을 안 보내고 말이 없어진다
 //   smoke_client arm_stop            MoveIt 이 팔을 움직이는 도중에 arm/stop 만 부른다
-//   --robot HOST:PORT 로 붙거나, --listen PORT 로 로봇이 붙어 오기를 기다린다 (viz 서버 자리).  --seconds N: 기다리는 끝
+//   --server HOST:PORT 로 붙거나, --listen PORT 로 로봇이 붙어 오기를 기다린다 (viz 서버 자리).  --seconds N: 기다리는 끝
 #include <signal.h>
 #ifdef __linux__
 #include <sys/prctl.h>
@@ -350,15 +350,15 @@ int moved(Client& client, double distance) {
 
 int main(int argc, char** argv) try {
   const Args args(argc, argv);
-  const std::string robot = args.get("--robot", std::string()), topic = args.get("--topic", std::string()), map_name = args.get("--name", std::string("smoke"));
+  const std::string robot = args.get("--server", std::string()), topic = args.get("--topic", std::string()), map_name = args.get("--name", std::string("smoke"));
   const int listen = args.get("--listen", 0);
   const double x = args.get("--x", 0.0), y = args.get("--y", 0.0), distance = args.get("--distance", 0.5), seconds = args.get("--seconds", 60.0);
   const auto work = args.positional();
   if (work.size() != 1 || robot.empty() == (listen == 0) || !args.unknown().empty())
-    return std::fprintf(stderr, "usage: smoke_client drive|plan|save|moved|cancel|silence|arm_stop --robot HOST:PORT|--listen PORT [--seconds N] (맨 위 주석)\n"), 2;
+    return std::fprintf(stderr, "usage: smoke_client drive|plan|save|moved|cancel|silence|arm_stop --server HOST:PORT|--listen PORT [--seconds N] (맨 위 주석)\n"), 2;
   deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(seconds));
   const bool pushes = work[0] == "silence";
-  if (pushes && robot.empty()) return std::fprintf(stderr, "silence 는 --robot 으로만\n"), 2;
+  if (pushes && robot.empty()) return std::fprintf(stderr, "silence 는 --server 로만\n"), 2;
   const pid_t sender = pushes ? ::fork() : -1;  // 스레드가 생기기 전에
   if (sender == 0) push(robot);
   if (pushes && sender < 0) return fail("cmd_vel: fork 가 안 된다");

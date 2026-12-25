@@ -52,7 +52,7 @@ else
 fi
 pids+=($!)
 sleep 8
-"$detector" --robot "127.0.0.1:$port" --sim --headless --detect-url "http://127.0.0.1:$((port + 1))/detect/$model" --config "$ws/configs/app.yaml" >"$out/detector.log" 2>&1 &
+"$detector" --server "127.0.0.1:$port" --sim --headless --detect-url "http://127.0.0.1:$((port + 1))/detect/$model" --config "$ws/configs/app.yaml" >"$out/detector.log" 2>&1 &
 pids+=($!)
 sleep 8
-"$build/rl_recycling_trial" --robot "127.0.0.1:$port" --out "$out/result.csv" "$@" | tee "$out/trial.log"
+"$build/rl_recycling_trial" --server "127.0.0.1:$port" --out "$out/result.csv" "$@" | tee "$out/trial.log"

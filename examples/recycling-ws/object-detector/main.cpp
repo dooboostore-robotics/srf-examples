@@ -2,8 +2,8 @@
 //   TSDF 3D 재구성 (ReconstructionNode — cuda → gpu → mps → cpu) 을 하고 바닥 위 물체의 3D 상자를 찾는다 (사용자 2026-12-15).
 //   다음: 엔진의 object_detector (YOLO 종류 · shape_* 마커) 를 이리로 옮겨 3D 마커를 로봇에 보낸다.
 //   창: 다시 만든 세계 (로봇 · 2D 지도 · 표면 · 지금 장 · 시야 · 물체 상자) — 진실과 견주면 시뮬 ↔ 실기 괴리다.
-//   srf_recycling_ws_object_detector [--robot HOST:PORT] [--key-file FILE] [--server-key KEY]
-//     --robot 기본: 환경 변수 SRF_ROBOT, 없으면 127.0.0.1:9000 (srf 명령과 같다)
+//   srf_recycling_ws_object_detector [--server HOST:PORT] [--key-file FILE] [--server-key KEY]
+//     --server 기본: 환경 변수 SRF_SERVER, 없으면 127.0.0.1:9000 (srf 명령과 같다)
 #include <cstdlib>
 #include <QApplication>
 #include <QAbstractItemView>
@@ -61,9 +61,9 @@ void request_stop(int signal) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
-    std::cout << "usage: srf_recycling_ws_object_detector [--robot HOST:PORT] [--key-file FILE] [--server-key KEY] [--sim] [--detect-url URL] [--port 9001] [--config APP_YAML]\n"
+    std::cout << "usage: srf_recycling_ws_object_detector [--server HOST:PORT] [--key-file FILE] [--server-key KEY] [--sim] [--detect-url URL] [--port 9001] [--config APP_YAML]\n"
                  "  물체 검출 (object_detector — YOLO 종류 · shape_* 마커) 과 3D 재구성 (srf-point-cloud-reconstruction) 을 로봇 밖 PC 에서 한다\n"
-                 "  --robot      로봇 (기본: SRF_ROBOT, 없으면 127.0.0.1:9000)\n"
+                 "  --server     붙을 App (기본: SRF_SERVER, 없으면 127.0.0.1:9000)\n"
                  "  --sim        로봇이 시뮬레이터다: 거르기 · 그리퍼 마스크를 sim_ 파일로, 검출을 실기에 맞춰 늦추고 버린다\n"
                  "               (SRF_SIM_DETECT_LATENCY 0.55 s · SRF_SIM_DETECT_DROP 0.30 · SRF_SIM_DETECT_FLIP 0.08)\n"
                  "  --detect-url 검출기 서버 (기본: SRF_RECYCLING_WS_DETECT_URL, 없으면 http://127.0.0.1:8768/detect)\n"
@@ -72,8 +72,8 @@ int main(int argc, char** argv) {
                  "  --headless   창 없이 (오래 도는 시험 · QT_QPA_PLATFORM=offscreen) — 상태 줄을 10 s 마다 표준 출력에\n";
     return 0;
   }
-  const std::string robot = args.get("--robot", srf_engine::env::get("SRF_ROBOT", "127.0.0.1:9000"));
-  const std::string secret_key = srf_engine::net::key_argument(args), robot_key = args.get("--server-key", "");  // 로봇이 목록의 App 만 받을 때
+  const std::string robot = args.get("--server", srf_engine::env::get("SRF_SERVER", "127.0.0.1:9000"));
+  const std::string secret_key = srf_engine::net::key_argument(args), server_key = args.get("--server-key", "");  // 로봇이 목록의 App 만 받을 때
   const bool sim = args.flag("--sim");
   const bool headless = args.flag("--headless");
   const std::string detect_url = args.get("--detect-url", srf_engine::env::get("SRF_RECYCLING_WS_DETECT_URL", "http://127.0.0.1:8768/detect"));
@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
   // App: 로봇 (server) 주소로 붙는다. 재구성 (라이브러리) 이 3D 마커 · 표면을 내고, 장면 노드가 그걸 받아 창에 그린다
   srf_engine::net::PeerNetworkOptions network;
   network.name = "srf_recycling_ws_object_detector";
-  network.servers.emplace_back(robot, robot_key);  // 끊기면 1초마다 다시 붙는다
+  network.servers.emplace_back(robot, server_key);  // 끊기면 1초마다 다시 붙는다
   network.secret_key = secret_key;
   if (port > 0) {
     network.host = "0.0.0.0";

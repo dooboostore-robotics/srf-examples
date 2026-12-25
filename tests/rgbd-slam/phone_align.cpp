@@ -1,6 +1,6 @@
 // rgbd_slam_phone_align: 카메라에 묶은 폰의 각도 (base_link → imu_link) 와 시각 차이를 잰다 (계산은 phone_align.hpp).
 //   녹화:   rgbd_slam_phone_align --bag F.mcap --config configs/real.yaml      기록의 카메라 구름을 ICP 에 다시 넣어 카메라의 회전을 얻는다
-//   실시간: rgbd_slam_phone_align --robot 127.0.0.1:9000 [--seconds 60]        SLAM 이 도는 앱 (rgbd_slam_real --phone 의 시작을 누른 뒤 · 시뮬레이터) 에 붙는다. 믿을 만하면 끝난다
+//   실시간: rgbd_slam_phone_align --server 127.0.0.1:9000 [--seconds 60]        SLAM 이 도는 앱 (rgbd_slam_real --phone 의 시작을 누른 뒤 · 시뮬레이터) 에 붙는다. 믿을 만하면 끝난다
 //   하는 법: 폰을 단단히 묶고, 벽 · 가구가 1 – 4 m 앞에 보이는 곳에서 좌우 · 위아래 · 옆으로 서너 번씩 (한 번에 2 초, ±30°) 돌린다.
 //   진실을 아는 곳 (시뮬레이터의 tf_static 에 imu_link 가 있다) 에서는 얼마나 빗나갔는지도 낸다. 끝 값: 0 = 믿는다, 2 = 못 믿는다
 #include <chrono>
@@ -94,10 +94,10 @@ int from_bag(const std::string& path, const std::string& config, double seconds)
 
 int main(int argc, char** argv) {
   const Args args(argc, argv);
-  const std::string bag = args.get("--bag", std::string()), robot = args.get("--robot", std::string());
+  const std::string bag = args.get("--bag", std::string()), robot = args.get("--server", std::string());
   if (args.help() || bag.empty() == robot.empty()) {
     std::printf("usage: rgbd_slam_phone_align --bag F.mcap --config configs/real.yaml [--seconds S]\n"
-                "       rgbd_slam_phone_align --robot HOST:PORT [--seconds 60] [--key-file FILE] [--server-key KEY]\n"
+                "       rgbd_slam_phone_align --server HOST:PORT [--seconds 60] [--key-file FILE] [--server-key KEY]\n"
                 "  카메라에 묶은 폰의 각도 (URDF 의 rpy) 와 시각 차이. 폰을 단단히 묶고 좌우 · 위아래 · 옆으로 서너 번씩 돌린다\n");
     return args.help() ? 0 : 1;
   }

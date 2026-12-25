@@ -141,7 +141,7 @@ SRF_MISSION_POLICY=vla-local ./run-simulator-vizweb.sh     # 다른 정책으로
 - `PI_HOST` (기본 `pak`, ssh 이름) · `PI_ROOT` (기본 `/home/pak/srf-robot`). `pak` 에 암호 없이 ssh 가 되어야 한다.
 - 보내는 것: `build/srf_recycling_ws_real` (strip 한 것) · `bin/srf` · `engine/description/` · `artifacts/srf_recycling_ws/maps/` (있는 파일은 덮어쓰지 않는다) · `artifacts/srf_recycling_ws/configs/` (pak 에서 고친 더 새 파일은 덮어쓰지 않는다) · `run.sh`.
 - pak 에서 엔진 켜기: `cd ~/srf-robot/examples/recycling-ws && ./run.sh` (`ship-pak.sh` 는 로그를 `artifacts/logs/engine.log` 에 두고 켠다).
-- 웹 viz 는 PC 에서 `./run-viz-web.sh` (pak.local:9000 에 붙는다), 물체 검출기는 `./run-object-detector.sh --robot 127.0.0.1:9100 --detect-url http://pa200.local:8768/detect` 로 돌린다 (viz 를 거치니 로봇이 그림을 한 번만 보낸다).
+- 웹 viz 는 PC 에서 `./run-viz-web.sh` (pak.local:9000 에 붙는다), 물체 검출기는 `./run-object-detector.sh --server 127.0.0.1:9100 --detect-url http://pa200.local:8768/detect` 로 돌린다 (viz 를 거치니 로봇이 그림을 한 번만 보낸다).
 - `ship-pak.sh` 는 엔진 로그에서 물체 검출기의 줄을 찾는다. 그 프로그램은 이제 PC 에서 돌기 때문에 엔진이 떠도 스크립트는 오류로 끝난다: pak 의 `artifacts/logs/engine.log` 를 본다.
 - viz 가 바뀌었으면 `ship-pak.sh` 가 끝에 알려 준다.
 

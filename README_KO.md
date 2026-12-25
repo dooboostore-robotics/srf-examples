@@ -456,7 +456,7 @@ cmake --build build -j 4
 `scan` (`sensor_msgs/LaserScan`), `odom`, `tf`, `tf_static`, `cmd_vel_teleop`, `cmd_vel`, `diagnostics`, `rosout`, `parameter_events`, `srf/apps`가 나온다. `./build/libs/srf/srf topic hz scan`은 10 Hz쯤을 보여 준다(Ctrl-C로 멈춘다). 그다음 웹 뷰어를 시작한다:
 
 ```bash
-./build/my_robot_viz --robot 127.0.0.1:9000 --port 8080
+./build/my_robot_viz --server 127.0.0.1:9000 --port 8080
 ```
 
 <http://localhost:8080/>을 연다(휴대폰에서 보려면 `--bind 0.0.0.0`을 더하고, 그 주소를 열어 터미널에 나온 6자리 PIN을 넣는다). 로봇 둘레에 라이다 고리(1.5 m 떨어진 둥근 벽)가 보인다. W/A/S/D(또는 Teleop 패널의 화살표)로 몬다 — 뷰어가 `cmd_vel_teleop`을 내고, velocity smoother가 그것을 제한해 `cmd_vel`로 만들고, `BaseNode`가 돌고 달린다. "로봇 따라가기"를 켜면 화면이 로봇을 따라가므로 고리는 로봇 둘레에 있고 `odom` 프레임이 뒤로 멀어진다.

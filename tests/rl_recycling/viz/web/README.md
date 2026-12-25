@@ -6,7 +6,7 @@ Watch and command a running rl_recycling app from one browser. It comes from `ex
 
 ```bash
 ./run-viz-web.sh          # builds and connects to the app at 127.0.0.1:9700 → http://localhost:8080/
-ROBOT=127.0.0.1:9750 WEB_PORT=8095 ./run-viz-web.sh
+SERVER=127.0.0.1:9750 WEB_PORT=8095 ./run-viz-web.sh
 ./stop-viz-web.sh
 ```
 

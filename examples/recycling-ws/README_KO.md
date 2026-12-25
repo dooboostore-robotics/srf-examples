@@ -154,7 +154,7 @@ SRF 위에 만든 프로젝트 3 의 미션 작업 폴더다. 로봇이 **막힌
 ~/srf-robot/examples/recycling-ws/run.sh     # srf_recycling_ws_real, 마지막 지도와 자리에서 시작한다
 ./stop.sh
 ./run-viz-web.sh                 # PC 에서, 웹 Viz 를 pak.local:9000 에 붙인다
-./run-object-detector.sh --robot 127.0.0.1:9100     # PC 에서, 웹 Viz 를 거쳐
+./run-object-detector.sh --server 127.0.0.1:9100     # PC 에서, 웹 Viz 를 거쳐
 ```
 
 옵션, 노드, 토픽: [documents/engine.md](documents/engine_KO.md). 데이터 모으기: [data-maker/README.md](data-maker/README_KO.md) (진짜 로봇 사진 · 라벨러 http://127.0.0.1:7860/).

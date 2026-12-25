@@ -24,7 +24,7 @@ cleanup() {
 trap cleanup EXIT
 
 status=0
-"$build/points-map-surface/points_map_surface_sim_check" --robot "127.0.0.1:$port" --maps "$maps" || status=$?
+"$build/points-map-surface/points_map_surface_sim_check" --server "127.0.0.1:$port" --maps "$maps" || status=$?
 
 # cartographer 가 points 를 실제로 받았나 (로봇 프로세스 안의 일이라 로그로 본다)
 if [ -z "$points_topic" ]; then

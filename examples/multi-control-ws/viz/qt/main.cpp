@@ -1,5 +1,5 @@
 // multi-control ws 의 Qt Viz: srf-viz Qt 뷰어 + 라이브러리 패널 (지도 · 주행 · TF · odom · 장치 · 자원).
-//   로봇 여러 대: --robot HOST:PORT 를 여러 번 주면 그 로봇들에 같이 붙는다 (또는 --peer-port 로 로봇이 붙어 온다). 나머지 인자는 srf-viz 가 읽는다
+//   App 여럿: --server HOST:PORT 를 여러 번 주면 그 App 들에 같이 붙는다 (또는 --peer-port 로 로봇이 붙어 온다). 나머지 인자는 srf-viz 가 읽는다
 #include <QApplication>
 
 #include <cstdio>
@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
   std::vector<std::string> robots;
   std::vector<char*> rest{argv[0]};
   for (int i = 1; i < argc; ++i) {
-    if (std::string(argv[i]) == "--robot" && i + 1 < argc) robots.emplace_back(argv[++i]);
+    if (std::string(argv[i]) == "--server" && i + 1 < argc) robots.emplace_back(argv[++i]);
     else rest.push_back(argv[i]);
   }
   argc = static_cast<int>(rest.size());
@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
   defaults.fixed_frame = "map";
   defaults.tab = "map";
   defaults.plugins = "slam,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,iphone,android,picam,diagnostics,apps,resources";
-  defaults.usage_extra = "[--robot HOST:PORT]...  (여러 번 = 로봇 여러 대)";
+  defaults.usage_extra = "[--server HOST:PORT]...  (여러 번 = App 여럿)";
 
   srf_viz::qt::VizOptions options;
   bool help = false;

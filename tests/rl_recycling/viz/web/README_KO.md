@@ -6,7 +6,7 @@
 
 ```bash
 ./run-viz-web.sh          # 빌드하고 127.0.0.1:9700 의 앱에 붙는다 → http://localhost:8080/
-ROBOT=127.0.0.1:9750 WEB_PORT=8095 ./run-viz-web.sh
+SERVER=127.0.0.1:9750 WEB_PORT=8095 ./run-viz-web.sh
 ./stop-viz-web.sh
 ```
 

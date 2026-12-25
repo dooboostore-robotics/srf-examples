@@ -66,4 +66,4 @@ smoke_client save --name N                     # 지도에 벽이 있나 보고 
 smoke_client moved --topic T --distance M      # 그 토픽의 로봇이 M 만큼 떠났나
 ```
 
-`--robot HOST:PORT` 로 붙거나 `--listen PORT` 로 로봇이 붙어 오기를 기다린다. `--seconds N` 은 기다리는 끝.
+`--server HOST:PORT` 로 붙거나 `--listen PORT` 로 로봇이 붙어 오기를 기다린다. `--seconds N` 은 기다리는 끝.
