@@ -369,7 +369,7 @@ MissionManagerNode::MissionManagerNode(srf_engine::Context& context, std::vector
     }
     out["policies"] = list;
     return srf_engine::msgs::String{out.dump()};
-  });
+  }, srf_engine::ServiceIntrospection::Metadata);  // 서버 주소에 열쇠가 들었을 수 있다
   const auto stop_all = [this] {  // 스킬 전부 (모두 중지)
     ++generation_;
     drive_track_stop_ = true;

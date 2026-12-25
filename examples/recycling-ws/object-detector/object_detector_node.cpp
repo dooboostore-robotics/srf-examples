@@ -180,7 +180,7 @@ ObjectDetectorNode::ObjectDetectorNode(srf_engine::Context& context, Options opt
       return srf_engine::msgs::String{out.dump()};
     }
     return srf_engine::msgs::String{select_model(req.contains("name") ? req["name"].as_string() : "").dump()};
-  });
+  }, srf_engine::ServiceIntrospection::Metadata);  // 서버 주소에 열쇠가 들었을 수 있다
   // 기억 마커 (미션 "기억" 스킬): 트랙과 같은 목록 · 같은 발행 길 (map_marker), 자동으로 지우지 않는다
   const auto memory_reply = [this](bool ok, const std::string& error) {
     srf_engine::Json out = srf_engine::Json::object(), memory = srf_engine::Json::array();
