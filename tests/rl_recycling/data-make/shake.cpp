@@ -106,7 +106,7 @@ void ShakenWorld::add_render_instances(std::vector<Instance>& out) const {
   retexture(floor_material, dice);
   retexture(wall_material, dice);
   for (std::size_t i = from; i < out.size(); ++i) {
-    if (out[i].id >= 0) continue;
+    if (out[i].id >= 0 || out[i].material.blend == Blend::Multiply) continue;  // 물품 · 접촉 그림자 판
     if (floor && out[i].mesh->radius > 2.0) out[i].material = floor_material;                                              // 카펫 (3.4 x 3.0 m)
     else if (wall && out[i].mesh->radius > 0.19 && out[i].mesh->radius < 1.0 && out[i].pose.t.z < 0.2) out[i].material = wall_material;  // 벽판 (수거함 판은 0.15 m 보다 작다)
   }
