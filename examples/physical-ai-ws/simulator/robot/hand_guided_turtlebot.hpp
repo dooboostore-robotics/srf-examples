@@ -11,8 +11,10 @@
 
 namespace physical_ai::sim {
 
+using Joints = std::array<double, 5>;
+
 struct Hand {
-  srf_simulator::robots::robotis::TurtleBot3Manipulation::Joints arm{};  // joint1 ~ 4 (rad), 그리퍼 (m)
+  Joints arm{};  // joint1 ~ 4 (rad), 그리퍼 (m)
   std::optional<srf_engine::msgs::Pose2D> base;                          // 몸을 미는 목표 (월드). 없으면 팔만 잡는다
 };
 
@@ -34,7 +36,7 @@ class HandGuidedTurtleBot final : public VariedTurtleBot {
       const int dof = m->jnt_dofadr[j];
       d->qfrc_applied[dof] = hand_ ? stiffness * (target - d->qpos[m->jnt_qposadr[j]]) - damping * d->qvel[dof] + d->qfrc_bias[dof] : 0.0;
     };
-    const Joints arm = hand_ ? hand_->arm : Joints{};
+    const auto arm = hand_.value_or(Hand{}).arm;
     pull("joint1", arm[0], 20.0, 0.6), pull("joint2", arm[1], 20.0, 0.6), pull("joint3", arm[2], 20.0, 0.6), pull("joint4", arm[3], 20.0, 0.6);
     pull("gripper_left_joint", arm[4], 40.0, 0.8), pull("gripper_right_joint", arm[4], 40.0, 0.8);
 

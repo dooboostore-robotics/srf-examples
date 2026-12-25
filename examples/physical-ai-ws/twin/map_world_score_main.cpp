@@ -18,7 +18,7 @@
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/physics.hpp"
-#include "srf_simulator/worlds/maze_world.hpp"
+#include "srf_simulator/config/world_config.hpp"
 #include "srf_twin/world/clearance.hpp"
 #include "srf_twin/world/map_world.hpp"
 
@@ -38,17 +38,14 @@ std::vector<std::array<double, N>> read_rows(const std::string& file) {
   return out;
 }
 
-// 정답: 시뮬 미로의 벽 + 12 cm 짜리 기둥 하나 (4 cm 짜리 퍽은 map_world 가 일부러 안 부딪히는 높이라 뺀다)
-class MazeTruth final : public srf_simulator::World {
- public:
-  explicit MazeTruth(std::uint32_t seed) {
-    const srf_simulator::worlds::MazeWorld maze(10, seed);
-    enable_physics();
-    for (auto wall : maze.walls()) wall.mesh.reset(), add_wall(wall);
-    for (const auto& object : maze.objects())
-      if (object->height > 0.10) add(std::make_unique<srf_simulator::Solid>(srf_simulator::SolidShape::Cylinder, object->radius, object->radius, object->height, 0.0, srf_simulator::Color{}), object->pose);
-  }
-};
+// 정답: 시뮬 미로에서 10 cm 보다 높은 것 (벽 · 12 cm 기둥) 만 (4 cm 짜리 퍽은 map_world 가 일부러 안 부딪히는 높이라 뺀다)
+srf_simulator::WorldConfig maze_truth(std::uint32_t seed) {
+  auto maze = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/maze.yaml", srf_simulator::with_simulator_package({}));
+  maze.seed = srf_simulator::Seed{seed};
+  const srf_simulator::World all(maze);
+  std::erase_if(maze.objects, [&](const auto& object) { return all.find(object.name)->height <= 0.10; });
+  return maze;
+}
 
 std::unique_ptr<std::FILE, int (*)(std::FILE*)> open(const std::string& path) {
   std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(std::fopen(path.c_str(), "wb"), &std::fclose);
@@ -99,7 +96,7 @@ int run(int argc, char** argv) {
     return args.help() ? 0 : 2;
   }
   if (maze) {
-    MazeTruth truth(static_cast<std::uint32_t>(seed));
+    srf_simulator::World truth(maze_truth(static_cast<std::uint32_t>(seed)));
     probe(truth, poses, out);
     return 0;
   }

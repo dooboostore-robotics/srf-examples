@@ -145,7 +145,7 @@ void ArmPanel::apply_sliders() {
 
 void ArmPanel::set_target(const std::array<double, 5>& target) {
   robot_.set_manual_arm(true);
-  robot_.set_arm_target(target);
+  robot_.set_arm_target({target.begin(), target.end()});
   if (!manual_->isChecked()) {
     const QSignalBlocker blocker(manual_);
     manual_->setChecked(true);

@@ -22,7 +22,7 @@
 | 닫힘 명령 | `grip=8 mm` (4 cm 퍽; 0은 과폐쇄) |
 | 열림 명령 | `grip=19 mm` |
 
-`MazeWorld`가 시작 위치 `(0.28, 0.0)`에 노란 graspable 퍽을 추가한다.
+월드 파일 `maze.yaml`이 시작 위치 `(0.28, 0.0)`에 노란 graspable 퍽을 추가한다.
 
 ```cpp
 auto graspable = std::make_unique<Puck>(

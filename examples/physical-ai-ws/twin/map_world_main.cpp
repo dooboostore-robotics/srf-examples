@@ -43,7 +43,6 @@ using Path = std::vector<std::array<double, 2>>;
 class MapSimulation {
  public:
   MapSimulation(const std::string& ply, const Pose2D& start, std::uint32_t seed, bool camera) : time_(std::make_shared<srf_engine::SimulatedTimeSource>()), world_(ply), simulator_(std::make_unique<srf_simulator::Simulator>(world_)) {
-    using Body = srf_simulator::robots::robotis::TurtleBot3Manipulation;
     srf_engine::Context::Options app;
     app.name = "map_world";
     app.time_source = time_;
@@ -73,8 +72,8 @@ class MapSimulation {
     EngineOptions engine;
     engine.robot_description = urdf;
     engine.gripper_mask = std::string(PHYSICAL_AI_GRIPPER_MASKS) + "/sim_realsense_gripper_ignore_mask.json";
-    engine.wheel_radius = Body::kWheelRadius;
-    engine.wheel_separation = Body::kWheelSeparation;
+    engine.wheel_radius = body_->robot().drive->wheel_radius;
+    engine.wheel_separation = body_->robot().drive->wheel_separation;
     engine.start = start;
     engine_ = std::make_unique<Engine>(app_->context(), *opencr_, lidar_.get(), camera_.get(), nullptr, nullptr, engine);
     if (!engine_->start()) throw std::runtime_error("엔진을 시작하지 못했다");

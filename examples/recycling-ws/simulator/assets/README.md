@@ -10,7 +10,7 @@ So every visible surface is textured with an image cropped from a photo we took 
 
 ## How they are loaded
 
-- The items, the maze wall and the carpet are srf-simulator built-in objects and textures (`CocaColaCan`,
+- The items, the maze wall and the carpet are srf-simulator built-in objects and textures (`coca_cola_can.yaml`,
   `PokemonSodaBottle`, `EmongCarton`, `AcrylicWall`, `carpet_floor` — `libs/srf-simulator/data/textures/`, see its
   `LICENSE.md`). `make_textures.py` writes those textures there, downscaled. Only the source photos stay here.
 - Every simulator texture now lives in srf-simulator; this folder keeps only the source photos.
@@ -21,7 +21,7 @@ So every visible surface is textured with an image cropped from a photo we took 
 
 | Folder | Output | Used for | Source |
 |---|---|---|---|
-| `coca-cola-250ml` | srf-simulator `coca_cola_250ml_wrap.jpg` (full wrap), `_lid.jpg`, `_bottom.jpg` | `CocaColaCan` — cans in `simulator/world/items.cpp` | `orig_front.jpg` `orig_back.jpg` `orig_top.jpg` `orig_bottom.jpg` |
+| `coca-cola-250ml` | srf-simulator `coca_cola_250ml_wrap.jpg` (full wrap), `_lid.jpg`, `_bottom.jpg` | `coca_cola_can.yaml` — cans in `simulator/world/items.cpp` | `orig_front.jpg` `orig_back.jpg` `orig_top.jpg` `orig_bottom.jpg` |
 | `pokemon-monsterball-soda-220ml` | srf-simulator `pokemon_soda_220ml_wrap.png`, `pokemon_soda_220ml_bare_wrap.png` | `PokemonSodaBottle` — PET bottles in `items.cpp` | `orig_front.jpg` `orig_back.jpg` `orig_bare.jpg` |
 | `namyang-chocoemong-190ml` | srf-simulator `choco_emong_190ml_front.jpg`, `_side.jpg`, `_top.jpg` | `EmongCarton` (choco) — cartons in `items.cpp` | `orig_front.jpg` `orig_side.jpg` `orig_top.jpg` |
 | `namyang-malchaemong-190ml` | srf-simulator `matcha_emong_190ml_front.jpg`, `_side.jpg`, `_top.jpg` | `EmongCarton` (matcha) | `orig_front.jpg` `orig_side.jpg` (the top is the choco one with its hue changed) |

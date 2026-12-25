@@ -348,8 +348,8 @@ int main(int argc, char** argv) {
   // 물체 검출은 PC 의 object-detector 가 한다 — 시뮬레이터에 붙일 때는 srf_recycling_ws_object_detector --sim (실기 검출에 맞춘 늦춤 · 버림도 거기)
   options.enable_robot_state_publisher = true;
   options.enable_camera = true;
-  options.wheel_radius = srf_recycling_ws::sim::WafflePiArm::kWheelRadius;
-  options.wheel_separation = srf_recycling_ws::sim::WafflePiArm::kWheelSeparation;
+  options.wheel_radius = robot_model->robot().drive->wheel_radius;
+  options.wheel_separation = robot_model->robot().drive->wheel_separation;
   options.scan_topic = "scan";
   options.scan_frame = "base_scan";
   options.scan_period = 0.1;
@@ -593,6 +593,7 @@ int main(int argc, char** argv) {
   camera_timer->start();
 
   std::atomic<double> target_speed{sim_speed};
+  realsense_srf::sim::RealSenseSimUiPlugin camera_tab(&camera);  // 오른쪽 탭: 손목 D435 영상 (realsense-srf/sim/qt). 창보다 먼저 만든다: 창이 사라질 때 탭을 부른다
   srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), ui_node, "cmd_vel_teleop",
                                                 camera_view,
                                                 [&simulator, &target_speed](double speed) {
@@ -601,7 +602,6 @@ int main(int argc, char** argv) {
                                                 },
                                                 sim_speed);
   window.set_simulation(&simulator.host());
-  realsense_srf::sim::RealSenseSimUiPlugin camera_tab(&camera);  // 오른쪽 탭: 손목 D435 영상 (realsense-srf/sim/qt)
   window.add_plugin(camera_tab);
   window.add_plugin(arm_tab);
   window.setWindowTitle("srf recycling sim (truth)");

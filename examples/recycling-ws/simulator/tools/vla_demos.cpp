@@ -610,8 +610,9 @@ int main(int argc, char** argv) {
       const auto status = opencr.arm_status();
       const Base base(robot->pose);
       const double wheel_l = opencr.left_velocity(), wheel_r = opencr.right_velocity();
-      const double odom_v = WafflePiArm::kWheelRadius * (wheel_l + wheel_r) / 2;
-      const double odom_w = WafflePiArm::kWheelRadius * (wheel_r - wheel_l) / WafflePiArm::kWheelSeparation;
+      const auto& drive = *robot->robot().drive;
+      const double odom_v = drive.wheel_radius * (wheel_l + wheel_r) / 2;
+      const double odom_w = drive.wheel_radius * (wheel_r - wheel_l) / drive.wheel_separation;
       const auto scan = robot->state().scan_ranges;
       double front = 0.0;
       if (!scan.empty()) {
@@ -1206,7 +1207,7 @@ int main(int argc, char** argv) {
         for (int i = -2; i <= 2; ++i)
           for (const double cx : {0.0, -0.064})
             in_body = in_body || std::hypot(tx + std::cos(al) * half * i / 2 - cx, ty + std::sin(al) * half * i / 2) <
-                                     WafflePiArm::kPhysicsBodyRadius + target->diameter / 2 + 0.01;
+                                     robot->radius + target->diameter / 2 + 0.01;
         if (in_body) continue;
         const double c = std::cos(heading), s = std::sin(heading);
         const srf_engine::msgs::Pose2D p{target->pose.x - (c * tx - s * ty), target->pose.y - (s * tx + c * ty), wrap(heading)};

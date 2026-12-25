@@ -1,6 +1,6 @@
 // rgbd-slam ws 의 시뮬레이터: 손에 든 RealSense (+ 라즈베리파이) 로 큰 사무실을 걸으며 SLAM 한다 (진실 화면 창이 뜬다, --headless 면 창 없이).
 //   월드 · 렌더 · 진실 화면 · 시뮬 카메라 는 전부 라이브러리 것이다 (tests/simulator 와 같은 짜임):
-//     srf-simulator  worlds::OfficeWorld (사무실 30 × 18 m) · robots::Drone (손에 든 몸, 벽에 막히고 자유롭게 걷는다) · SceneWindow (진실 화면)
+//     srf-simulator  data/worlds/office.yaml (사무실 30 × 18 m) · robots::FlyingRobot (손에 든 몸, 벽에 막히고 자유롭게 걷는다) · SceneWindow (진실 화면)
 //     realsense-srf/sim  SimulatedRealSense — engine 에 넣으면 실기와 같은 RealSenseNode 가 탄다
 //   robots/     handheld: 손에 든 카메라 (odom · IMU 는 쓰지 않는다)    walker.hpp  걷는 사람 (웨이포인트 + 손 흔들림)
 //   엔진 (RealSenseNode · 재구성 · cartographer · 지도 노드 …) 은 ../engine 이 띄운다 — 여기는 장치만 만들어 넣는다.
@@ -36,18 +36,13 @@
 #include "srf_engine/time/time.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/render/scene_source.hpp"
-#include "srf_simulator/robots/drone/drone.hpp"
 #include <random>
 #include "srf_tf/tf_topics.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_simulator/scene/shared_scene.hpp"
-#include "srf_simulator/objects/wall_segment/wall_waviness.hpp"
 #include "srf_simulator/simulator.hpp"
-#include "srf_simulator/worlds/classroom_world.hpp"
-#include "srf_simulator/worlds/coworking_world.hpp"
-#include "srf_simulator/worlds/maze_world.hpp"
-#include "srf_simulator/worlds/office_world.hpp"
+#include "srf_simulator/config/world_config.hpp"
 #include "routes.hpp"
 #include "walker.hpp"
 #include "engine/engine_options_json.hpp"
@@ -134,7 +129,7 @@ int main(int argc, char** argv) {
   const Args args(argc, argv);
   if (args.help()) {
     std::printf("usage: rgbd_slam_simulator [--body handheld|turtlebot|turtlebot2|handheld2|handheld4|handheld_lidar] [--no-motion-compensation] [--walk loop|once|off] [--speed-walk 0.6] [--tilt-deg 10] [--walk-delay 5] [--port 9000] [--maps DIR]\n"
-                "         [--no-visual] [--seed 42] [--wall-waviness 5] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
+                "         [--no-visual] [--seed 42] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
                 "         [--phone none|iphone|android] [--phone-rpy 0,0,0] [--wave 0]\n"
                 "  --walk: 사람이 office 를 한 바퀴 걷는다 (loop = 계속 돈다, once = 한 바퀴 뒤 멈춘다, off = 키보드 · Viz 텔레옵으로만). 기본 loop\n"
                 "  --phone: 몸에 묶은 가짜 폰의 IMU 를 진짜 드라이버 노드로 받아 imu/data 로 낸다 (--record 에도 담는다). --phone-rpy: 묶은 각도 (도, URDF 의 rpy 차례)\n"
@@ -155,9 +150,7 @@ int main(int argc, char** argv) {
                 "  --world office|coworking|maze|classroom: 월드와 그 월드의 걷는 길 (routes.hpp — 루프가 닫히고 제자리 360° · 뒤돌아보기가 든다). 기본 office\n"
                 "    classroom: 실물 녹화 (2026-12-22) 를 흉내낸 어수선한 방 — 0.8 m/s 로 한 바퀴 (60 초쯤), 카메라 수평, 맨벽 앞을 지난다\n"
                 "  --tilt-deg D: 손 몸의 카메라가 아래로 기운 각. 기본은 월드가 정한다 (classroom 0, 나머지 10)\n"
-                "  --seed N: 월드 (벽마다 굴곡 · 어긋남, 문이 달린 자리와 열린 각, 물건 모양) 와 센서 잡음이 같이 쓴다. 기본 42\n"
-                "  --wall-waviness MM: 벽 면의 굴곡 크기 (기준 평면에서 최대 ±MM). 기본 %.0f = 마감 벽의 평탄도 한계 (DIN 18202 표 3), 0 = 완전한 평면\n",
-                1000.0 * srf_simulator::WallWaviness::kFinishedWall);
+                "  --seed N: 월드 (물건마다의 모양 · 색. 자리는 그대로) 와 센서 잡음이 같이 쓴다. 기본 42\n");
     return 0;
   }
   const int port = args.get("--port", 9000);
@@ -169,11 +162,6 @@ int main(int argc, char** argv) {
   const bool turtlebot = body_name == "turtlebot" || body_name == "turtlebot2";  // 터틀봇: 카메라가 0.3 m 높이 · 바퀴 odom 이 있다 (SLAM 은 여전히 점구름만)
   const std::string maps = args.get("--maps", std::string(RGBD_SLAM_MAPS_DIR));
   const auto seed = static_cast<std::uint32_t>(args.get("--seed", 42));
-  const double wall_waviness = args.get("--wall-waviness", 1000.0 * srf_simulator::WallWaviness::kFinishedWall) / 1000.0;  // m
-  if (!(wall_waviness >= 0.0 && wall_waviness <= 0.02)) {  // 미로 벽이 5 cm 두께라 앞뒤 면이 만나기 전까지
-    std::fprintf(stderr, "--wall-waviness 는 0 ~ 20 mm 다 (받은 것: %.1f)\n", 1000.0 * wall_waviness);
-    return 1;
-  }
   const bool noisy = !args.flag("--no-noise");
   const bool headless = args.flag("--headless");
   const std::string phone_name = args.get("--phone", std::string("none"));
@@ -239,12 +227,9 @@ int main(int argc, char** argv) {
   App app(nullptr, options);
   Context& context = app.context();
 
-  std::unique_ptr<srf_simulator::World> world_owner;
-  if (world_name == "coworking") world_owner = std::make_unique<srf_simulator::worlds::CoworkingWorld>(seed, wall_waviness);
-  else if (world_name == "maze") world_owner = std::make_unique<srf_simulator::worlds::MazeWorld>(10, seed, wall_waviness);  // 퍽 자리도 seed 로 고정
-  else if (world_name == "classroom") world_owner = std::make_unique<srf_simulator::worlds::ClassroomWorld>(seed, wall_waviness);
-  else world_owner = std::make_unique<srf_simulator::worlds::OfficeWorld>(seed, wall_waviness);
-  srf_simulator::World& world = *world_owner;
+  auto world_config = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + world_name + ".yaml", srf_simulator::with_simulator_package({}));
+  world_config.seed = srf_simulator::Seed{seed};
+  srf_simulator::World world(world_config);
   // 지도 원점 = 출발 자리: 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비킨다
   const RobotArgs robot_args{context, world, route.start, noisy, args, kHoldHeight, args.get("--tilt-deg", route.tilt_deg)};
   SimRobot bot = body_name == "turtlebot"    ? make_turtlebot(robot_args)
@@ -271,7 +256,7 @@ int main(int argc, char** argv) {
   office_light.fill = 0.15F;
   office_light.sky = {0.62F, 0.62F, 0.64F};
   office_light.ground = {0.42F, 0.41F, 0.40F};
-  realsense_srf::sim::SimulatedRealSenseOptions camera_options;  // 시뮬 RealSense D435: 손 몸의 카메라 자리 (Drone 의 CameraMount) 에 붙는다
+  realsense_srf::sim::SimulatedRealSenseOptions camera_options;  // 시뮬 RealSense D435: 손 몸의 카메라 자리 (FlyingRobot 의 CameraMount) 에 붙는다
   camera_options.urdf_text = bot.engine.robot_description;
   camera_options.urdf_dir = RGBD_SLAM_DESCRIPTION_DIR;
   camera_options.color_link = camera_options.depth_link = "camera_rgb_optical_frame";
@@ -287,7 +272,7 @@ int main(int argc, char** argv) {
   bot.engine.camera_depth_hfov_deg = fov_deg(640.0, camera_options.model.depth.fx);
   bot.engine.camera_depth_vfov_deg = fov_deg(360.0, camera_options.model.depth.fy);
   // 카메라 여럿 (bot.engine.cameras): 카메라마다 자기 광학 프레임 · 일련번호, 몸의 카메라 마운트를 나눠 쓴다 (turtlebot2 는 번갈아, handheld2 는 같은 순간)
-  auto* body = static_cast<srf_simulator::robots::Drone*>(robot);
+  auto* body = static_cast<srf_simulator::robots::FlyingRobot*>(robot);
   std::unique_ptr<SharedCameraMount> shared_mount;
   if (!bot.engine.cameras.empty()) shared_mount = std::make_unique<SharedCameraMount>(*body, bot.engine.cameras.size(), body_name == "turtlebot2");
   std::vector<std::unique_ptr<realsense_srf::sim::SimulatedRealSense>> cameras;
@@ -326,7 +311,6 @@ int main(int argc, char** argv) {
     info["body"] = body_name;
     info["seed"] = static_cast<std::int64_t>(seed);
     info["world"] = world_name;
-    info["wall_waviness_mm"] = 1000.0 * wall_waviness;
     context.topics().publish(rgbd_slam::ENGINE_OPTIONS_TOPIC, msgs::String{info.dump()}, QOS_LATCHED);
   }
 
@@ -442,7 +426,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "[rgbd_slam_sim] engine 시작 실패\n");
     return 1;
   }
-  std::printf("[rgbd_slam_sim] 월드 %s (seed %u · 벽 굴곡 ±%.1f mm · 3D 지도 칸 %.0f cm) · 걷기 %s\n", world_name.c_str(), seed, 1000.0 * wall_waviness, kVoxel * 100, walking ? walk_mode.c_str() : "off");
+  std::printf("[rgbd_slam_sim] 월드 %s (seed %u · 3D 지도 칸 %.0f cm) · 걷기 %s\n", world_name.c_str(), seed, kVoxel * 100, walking ? walk_mode.c_str() : "off");
   std::printf("[rgbd_slam_sim] %s (손 높이 %.1f m) · peer 0.0.0.0:%d · 지도 폴더 %s\n", bot.camera_title.c_str(), kHoldHeight, port, maps.c_str());
   if (odometry != "icp") std::printf("[rgbd_slam_sim] odom: %s — 깊이 · 지도 없이 odom 과 특징점 지도 (map_surface) 만\n", odometry == "rgb" ? "색 영상만 (크기 모름)" : "색 영상 + 폰 IMU");
   else std::printf("[rgbd_slam_sim] cartographer: points 만 (높이 %.2f ~ %.2f m 가 2D 지도로) · 시각 오도메트리 %s · odom 은 고정 (움직임을 모른다)\n", bot.engine.points_min_height,
@@ -456,11 +440,11 @@ int main(int argc, char** argv) {
     sigdelset(&stop_signals, SIGTERM);
     if (!recorder) pthread_sigmask(SIG_UNBLOCK, &stop_signals, nullptr);  // 두 번째 Ctrl+C 는 끝나기를 기다리지 않는다
   } else {  // 진실 화면 + 오른쪽 탭 (카메라 color · depth) — 키보드 (WASD) 는 cmd_vel_teleop 로
+    std::vector<std::unique_ptr<realsense_srf::sim::RealSenseSimUiPlugin>> camera_tabs;  // 창보다 먼저 만든다: 창이 사라질 때 탭을 부른다
     srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), ui, "cmd_vel_teleop", nullptr, [&simulator](double next) { simulator.runner().set_speed(next); }, speed);
     window.setWindowTitle("rgbd-slam simulator — office");
     window.setAttribute(Qt::WA_ShowWithoutActivating);  // 켜질 때 포커스를 가져가지 않는다 (터미널에 치던 키가 창으로 가지 않게)
     window.set_simulation(&simulator.host());
-    std::vector<std::unique_ptr<realsense_srf::sim::RealSenseSimUiPlugin>> camera_tabs;
     for (auto& c : cameras) {
       camera_tabs.push_back(std::make_unique<realsense_srf::sim::RealSenseSimUiPlugin>(c.get()));
       window.add_plugin(*camera_tabs.back());

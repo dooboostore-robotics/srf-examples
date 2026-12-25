@@ -1,6 +1,6 @@
 #pragma once
 // 고른 월드의 설정 (시뮬레이터의 --world): 드론 높이 · 3D 지도 칸 · 진실 화면의 처음 시야 · 마을 여부 (마을에서는 드론이 지붕 · 빌딩 벽만 2D 지도로 본다).
-//   월드의 모양은 srf-simulator 가 준다 (worlds::BrickRoomWorld · TownWorld · ArenaWorld — PointsMapSurfaceWorld 가 그것을 채운다).
+//   월드의 모양은 srf-simulator 가 준다 (data/worlds 의 brick-room · town · arena).
 #include <optional>
 #include <string>
 

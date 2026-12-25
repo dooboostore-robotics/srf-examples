@@ -98,12 +98,10 @@ SRF_TEST(mobile_manipulator_urdf_matches_body) {
 // 사무실 물건은 처음부터 가만히 있어야 한다: 로봇 없이 사무실을 돌려, 떠 있는 물건 (가구 · 소품) 이
 //   처음 1 초에 얼마나 움직이는지 (놓인 자리가 겹치거나 떠 있으면 튄다) 와 그 뒤 2 초 동안 계속 떠는지 (물리 설정 문제) 를 잰다
 #include <algorithm>
-#include <typeinfo>
-
-#include "srf_simulator/worlds/coworking_world.hpp"
 
 SRF_TEST(coworking_objects_rest_still) {
-  srf_simulator::worlds::CoworkingWorld world(7);
+  const auto owner = scenario::library_world("coworking");
+  auto& world = *owner;
   struct Sample {
     double x, y, z, yaw;
   };
@@ -124,7 +122,7 @@ SRF_TEST(coworking_objects_rest_still) {
     std::sort(moves.rbegin(), moves.rend());
     for (std::size_t k = 0; k < std::min<std::size_t>(5, moves.size()); ++k) {
       const auto& object = *world.objects()[moves[k].second];
-      std::printf("[rest] %s #%zu %-32s %.4f m (z %.3f → %.3f)\n", label, moves[k].second, typeid(object).name(), moves[k].first, a[moves[k].second].z,
+      std::printf("[rest] %s #%zu %-32s %.4f m (z %.3f → %.3f)\n", label, moves[k].second, object.kind().c_str(), moves[k].first, a[moves[k].second].z,
                   b[moves[k].second].z);
     }
     return max_move;
@@ -143,14 +141,14 @@ SRF_TEST(coworking_objects_rest_still) {
 
 // 화면에서 끌어 다른 물건과 겹치는 자리로 옮기면 가지 않는다 (튀어 오르지 않는다): 의자를 책상 다리 판 자리로 옮겨 본다
 SRF_TEST(dragging_into_furniture_does_not_launch) {
-  srf_simulator::worlds::CoworkingWorld world(7);
+  const auto owner = scenario::library_world("coworking");
+  auto& world = *owner;
   for (int i = 0; i < 500; ++i) world.step(0.002);
   srf_simulator::WorldObject* chair = nullptr;
   srf_simulator::WorldObject* desk = nullptr;
   for (const auto& object : world.objects()) {
-    const std::string name = typeid(*object).name();
-    if (!chair && name.find("OfficeChair") != std::string::npos) chair = object.get();
-    if (!desk && name.find("Desk") != std::string::npos && name.find("Arc") == std::string::npos) desk = object.get();
+    if (!chair && object->kind() == "office_chair") chair = object.get();
+    if (!desk && object->kind() == "desk") desk = object.get();
   }
   CHECK(chair != nullptr && desk != nullptr);
   if (!chair || !desk) return;

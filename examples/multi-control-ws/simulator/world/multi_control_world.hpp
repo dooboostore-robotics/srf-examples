@@ -1,5 +1,5 @@
 #pragma once
-// 이 ws 의 월드: srf-simulator 의 provided world (worlds::BrickRoomWorld · TownWorld · ArenaWorld 의 내용을 add_* 로 채운다) + 렌더 장면 (render::SceneSource).
+// 이 ws 의 월드: srf-simulator 의 월드 파일 (data/worlds 의 brick-room · town · arena) + 렌더 장면 (render::SceneSource).
 //   장면 = 월드의 물체들 (add_basic_world_instances: 물체마다 visuals) + 올린 로봇들 (URDF 메시, 지금 관절값 · 높이).
 //   카메라 시뮬 (realsense-srf/sim) 과 진실 화면이 이 같은 장면을 그린다 — 로봇끼리 서로의 카메라에 보인다.
 #include <functional>
@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/render/scene_renderer.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/robot.hpp"
@@ -43,7 +44,7 @@ class MultiControlWorld final : public srf_simulator::World, public render::Scen
     std::function<std::map<std::string, double>()> joints;
   };
   WorldProfile profile_;
-  srf_simulator::WorldObject* balloon_ = nullptr;
+  srf_simulator::Solid* balloon_ = nullptr;
   std::vector<render::Instance> static_instances_;  // 움직이지 않는 물체 (한 번 만들어 둔다)
   std::vector<RobotDraw> robots_;
 };

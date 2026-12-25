@@ -5,8 +5,9 @@
 
 #include "picam_srf/sim/simulated_picam.hpp"
 #include "realsense_srf/sim/simulated_realsense.hpp"
-#include "srf_simulator/robots/robotis/turtlebot3_manipulation/turtlebot3_manipulation.hpp"
-#include "srf_simulator/worlds/maze_world.hpp"
+#include "srf_simulator/config/world_config.hpp"
+#include "srf_simulator/robots/arm_robot.hpp"
+#include "srf_simulator/robots/robot_descriptions.hpp"
 #include "test_framework.hpp"
 
 namespace {
@@ -20,9 +21,10 @@ struct Seen {
 }  // namespace
 
 SRF_TEST(a_robot_with_a_realsense_and_a_picam_gets_the_frames_of_both) {
-  srf_simulator::worlds::MazeWorld world(3, 42);
-  auto& robot = static_cast<srf_simulator::robots::robotis::TurtleBot3Manipulation&>(
-      *world.add(std::make_unique<srf_simulator::robots::robotis::TurtleBot3Manipulation>(), world.start_pose()));
+  srf_simulator::World world(srf_simulator::WorldConfig::load("package://srf_simulator/worlds/maze.yaml", srf_simulator::with_simulator_package({})));
+  auto& robot = static_cast<srf_simulator::robots::ArmRobot&>(*world.add(std::make_unique<srf_simulator::robots::ArmRobot>(
+      srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({})),
+      srf_simulator::robots::robots_directory() + "/robotis/turtlebot3_manipulation_description/urdf/turtlebot3_manipulation.urdf")));
   realsense_srf::sim::SimulatedRealSenseOptions wrist;
   wrist.urdf_text = kUrdf, wrist.color_link = wrist.depth_link = "wrist", wrist.width = 160, wrist.height = 90;
   realsense_srf::sim::SimulatedRealSense realsense(wrist);

@@ -39,8 +39,8 @@ In the window: W/A/S/D drive, Q/Z speed, Ctrl+drag moves an object (+Shift lifts
 |---|---|---|
 | `drone_walls` | 9 | the drone passes over a low sill (10 cm) and stops before a high wall |
 | `turtlebot_wall` | 8 | the turtlebot does not go through a wall or slip sideways |
-| `office_stand` | 5 | the mobile manipulator does not fall over in OfficeWorld (30 × 18 m) |
-| `coworking_stand` | 5 | the same in CoworkingWorld (22 × 14 m) |
+| `office_stand` | 5 | the mobile manipulator does not fall over in `office.yaml` (30 × 18 m) |
+| `coworking_stand` | 5 | the same in `coworking.yaml` (22 × 14 m) |
 | `mobile_stand` | 5 | 6 axes in each arm, a quiet IMU, cameras that look ahead without seeing the fingers |
 | `mobile_arm` | 5 | arms · grippers reach their goals |
 | `mobile_drive` | 6 | drives at 0.5 m/s and turns on the spot |

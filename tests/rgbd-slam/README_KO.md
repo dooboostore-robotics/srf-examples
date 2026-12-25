@@ -29,7 +29,7 @@ points-map-surface 와 같은 짜임 (engine · simulator · viz/web · 스크�
 
 ## 시뮬레이터
 ```
-./run-simulator.sh               # 사람이 office (30 x 18 m) 를 계속 걷는다 (창). --walk once | off, --no-visual, --speed-walk 0.6, --speed 2, --seed 42, --wall-waviness 5
+./run-simulator.sh               # 사람이 office (30 x 18 m) 를 계속 걷는다 (창). --walk once | off, --no-visual, --speed-walk 0.6, --speed 2, --seed 42
 ./run-simulator-vizweb.sh        # + 웹 Viz → http://localhost:8080/ (휴대폰에서도 보려면 앞에 BIND=0.0.0.0 → 터미널에 나온 주소와 PIN 6 자리)
 ./sim.sh                         # 창 없이 돌리고 walk_check 가 SLAM 위치 오차를 1 초마다 잰다 (기본 120 초. office 한 바퀴는 약 313 초: SECONDS_TO_WALK=320)
 ./record.sh                      # 재생 벤치용 기록 (월드 × 몸, SLAM 없이 원재료만) → artifacts/bench/recordings/*.mcap
@@ -122,8 +122,7 @@ HEIGHT=1.3 IMU_XYZ=0,0,0.08 CALIBRATE=true ./visual-real.sh artifacts/real/F.mca
 - 설정: `configs/cartographer.yaml` (기본값 — `run-simulator.sh` · `sim.sh` 도 `--config configs/app.yaml` 로 같은 것을 쓴다. `run-simulator-vizweb.sh` 는 안 넘긴다: 같은 값으로 보려면 뒤에 `--config configs/app.yaml` 을 붙인다), 변형은 `configs/variants/*.yaml` 이 extends 하고 하나만 바꾼다.
 - ICP odom: 라이브 시뮬은 `--config` 를 주면 몸에 맞는 파일을 쓴다 (RealSense 손 몸 = `configs/icp_odometry.yaml` 지면 분리, handheld_lidar = `configs/icp_odometry_lidar.yaml` CT-ICP, turtlebot = 바퀴 odom). 재생은 `--icp-params` 로 명시 (없으면 노드 기본값), 비교 변형은 `configs/icp_variants/`.
   몸마다 다른 값 (검색 창 · 높이 구간 · visual_topic) 은 코드 (robots/*.cpp) 에 두고 yaml 에 넣지 않는다 (yaml 이 코드보다 세서 모든 몸에 걸린다).
-- 월드 seed: `--seed` 가 센서 잡음뿐 아니라 월드 (벽마다 굴곡 · 어긋남, 문이 달린 자리와 열린 각, coworking 물건 모양, maze 퍽 자리) 도 정한다. 2026-12-22 전의 기록은 월드 seed 가 고정 (coworking · maze 1, office 는 seed 없이 평평한 벽 · 문 없음) 이라 같은 `s42` 라도 새 기록과 월드가 다르다.
-- 벽 굴곡: `--wall-waviness MM` (기준 평면에서 최대 ±MM, 기본 5 = DIN 18202 표 3 의 마감 벽 한계 4 m 에 10 mm, 0 = 완전한 평면). 깊이 카메라 · 3D 라이다가 휜 면을 본다. 값은 기록의 rgbd_slam/engine_options (`seed` · `wall_waviness_mm`) 에 남는다.
+- 월드 seed: `--seed` 는 센서 잡음뿐 아니라 월드에 있는 물건의 겉모습 (물건 파일의 모양 · 색 가운데 어느 것인지) 도 정한다. 자리 · 문이 열린 각 · 벽은 월드 파일 (`srf-simulator/data/worlds/*.yaml`) 에 적혀 있어 seed 가 달라도 같다. 2026-12-25 전의 기록은 월드를 코드로 만들었으므로 (벽 굴곡, 문 · 퍽의 자리도 seed 가 정했다) 같은 `s42` 라도 새 기록과 월드가 다르다.
 - 실물 흉내 (2026-12-22 실물 D435 녹화로 맞춤): 깊이 424×240 · 구름은 오는 장마다 (30 Hz), 깊이 잡음 (realsense-srf README 의 Simulator), 손 몸의 흔들림 (simulator/robots/hand_tremor.hpp — 위치 · 기울기 · 방향,
   `--seed` 를 따른다), 돌 때 빨라졌다 느려지는 것 (walker.hpp `surge`). `--no-noise` 면 깊이 잡음과 손 흔들림이 꺼진다. sim/truth 는 흔들린 몸의 x · y · z · yaw · roll · pitch 다. 그 전의 기록과 난이도가 달라 숫자를 바로 견주지 않는다.
 - 교실 (`--world classroom`): 실물 녹화 (2026-12-22, 171532 · 172113 · 181941 · 182236) 의 길을 옮긴 11 × 17 m 방 한 바퀴 60 m — 0.67 m/s, 카메라 아래로 20° (`--tilt-deg` 로 바꾼다), 화이트보드 벽을 1 m 옆에 두고 14 m 지난다. `--walk once --duration 118` 이면 한 바퀴다.

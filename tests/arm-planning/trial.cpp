@@ -56,13 +56,12 @@
 #include "srf_point_cloud_reconstruction/esdf.hpp"
 #include "srf_point_cloud_reconstruction/nodes/esdf_node.hpp"
 #include "srf_point_cloud_reconstruction/tsdf_map.hpp"
-#include "srf_simulator/objects/cardboard_box/cardboard_box.hpp"
-#include "srf_simulator/objects/emong_carton/emong_carton.hpp"
-#include "srf_simulator/objects/coca_cola_can/coca_cola_can.hpp"
+#include "srf_simulator/objects/solid/solid.hpp"
+#include "srf_simulator/config/object_config.hpp"
 #include "srf_simulator/render/gpu_renderer.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/robots/arm_collision.hpp"
-#include "srf_simulator/robots/robotis/turtlebot3_manipulation/turtlebot3_manipulation.hpp"
+#include "srf_simulator/robots/arm_robot.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 
 namespace {
@@ -71,11 +70,31 @@ namespace recon = srf_point_cloud_reconstruction;
 namespace manip = srf_manipulation;
 namespace msgs = srf_engine::msgs;
 using Clock = std::chrono::steady_clock;
-using Robot = srf_simulator::robots::robotis::TurtleBot3Manipulation;
+using Robot = srf_simulator::robots::ArmRobot;
 using srf_simulator::Solid;
 constexpr double kDt = 0.005, kGrip = 0.01, kDeskX = 0.11, kDeskDepth = 0.45, kDeskWidth = 0.9;
 constexpr Joints kLower{-M_PI, -M_PI, -M_PI, -1.79}, kUpper{M_PI, M_PI, M_PI, 2.04};  // 분리수거 앱의 kArmLower · kArmUpper 와 같게 (사용자 2026-12-10)
 constexpr Joints kStow{-0.0614, -2.0747, 1.5248, 0.6427};  // 수납 (poses/manipulator.json): 순정 한계 밖이다. 홀수 씨는 여기서, 짝수 씨는 주행 자세 (kCruise) 에서 시작한다
+
+constexpr double kCanDiameter = 0.0525, kCanHeight = 0.133, kCrushedCanHeight = 0.110;  // coca_cola_can.yaml · coca_cola_can_crushed.yaml
+std::unique_ptr<Solid> make_object(const std::string& name, unsigned seed) {
+  static std::map<std::string, srf_simulator::ObjectConfig> files;
+  auto found = files.find(name);
+  if (found == files.end()) found = files.emplace(name, srf_simulator::ObjectConfig::load("package://srf_simulator/objects/" + name + ".yaml", srf_simulator::with_simulator_package({}))).first;
+  auto config = found->second;
+  config.seed = srf_simulator::Seed{seed};
+  return std::make_unique<Solid>(config);
+}
+std::unique_ptr<Solid> make_can(bool crushed, unsigned seed) { return make_object(crushed ? "coca_cola_can_crushed" : "coca_cola_can", seed); }
+// 골판지 상자: 크기가 시험마다 달라 물건 파일을 못 쓴다
+std::unique_ptr<Solid> make_carton_box(const std::array<double, 3>& half) {
+  return std::make_unique<Solid>(std::vector{srf_simulator::box(0, 0, half[0], half[1], 0, 2 * half[2], {1.0, 1.0, 1.0}).with({"cardboard_plain", 0.12, 0.05})}, 0.15);
+}
+std::unique_ptr<Robot> make_robot(unsigned seed, const std::string& urdf, const std::string& srdf) {
+  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({}));
+  config.arm->srdf = srdf;
+  return std::make_unique<Robot>(config, urdf, false, seed);
+}
 
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
@@ -229,7 +248,7 @@ std::unique_ptr<Setup> Trial::make(std::mt19937& rng, unsigned seed) {
   for (const double side : {-1.0, 1.0}) room.push_back(srf_simulator::box(side * 2.5, 0, 0.05, 2.5, 0, 2.4, {0.85, 0.85, 0.8}, false)), room.push_back(srf_simulator::box(0, side * 2.5, 2.5, 0.05, 0, 2.4, {0.8, 0.85, 0.85}, false));
   s->world.add(std::make_unique<Solid>(room, 0.0));
   if (!on_floor) s->world.add(std::make_unique<Solid>(std::vector{srf_simulator::box(kDeskDepth / 2, 0, kDeskDepth / 2, kDeskWidth / 2, 0, s->desk_top, {0.72, 0.55, 0.38})}, 0.0), msgs::Pose2D{kDeskX, 0, 0});
-  auto robot = std::make_unique<Robot>(false, seed, urdf_, srdf_);
+  auto robot = make_robot(seed, urdf_, srdf_);
   s->robot = robot.get();
   s->world.add(std::move(robot), msgs::Pose2D{});
   s->robot->set_manual_arm(false);
@@ -241,11 +260,11 @@ std::unique_ptr<Setup> Trial::make(std::mt19937& rng, unsigned seed) {
     std::unique_ptr<Solid> object;
     const unsigned look = rng();
     if (random(0, 1) < 0.35) {
-      shape.round = true, shape.half = {srf_simulator::CocaColaCan::kDiameter / 2, 0, srf_simulator::CocaColaCan::kHeight / 2};
-      object = std::make_unique<srf_simulator::CocaColaCan>(false, look);
+      shape.round = true, shape.half = {kCanDiameter / 2, 0, kCanHeight / 2};
+      object = make_can(false, look);
     } else {
       shape.half = {random(0.02, 0.06), random(0.02, 0.04), random(0.04, 0.11)};
-      object = std::make_unique<srf_simulator::CardboardBox>(look, false, 2 * shape.half[0], 2 * shape.half[1], 2 * shape.half[2]);
+      object = make_carton_box(shape.half);
     }
     const Spot at{random(0.14, 0.36), random(-0.30, 0.30), random(-1.57, 1.57), shape.round ? shape.half[0] : std::hypot(shape.half[0], shape.half[1])};
     if (at.x - at.reach < kDeskX + 0.005) continue;
@@ -257,8 +276,8 @@ std::unique_ptr<Setup> Trial::make(std::mt19937& rng, unsigned seed) {
     spots.push_back(at), s->shapes.push_back(shape), s->tallest = std::max(s->tallest, s->desk_top + 2 * shape.half[2]);
     s->world.add(std::move(object), msgs::Pose2D{1.0 + 0.4 * static_cast<double>(spots.size()), 1.5, 0});
   }
-  auto can = std::make_unique<srf_simulator::CocaColaCan>(false, 1);
-  s->spare.round = true, s->spare.half = {srf_simulator::CocaColaCan::kDiameter / 2, 0, srf_simulator::CocaColaCan::kHeight / 2}, s->spare.object = can.get();
+  auto can = make_can(false, 1);
+  s->spare.round = true, s->spare.half = {kCanDiameter / 2, 0, kCanHeight / 2}, s->spare.object = can.get();
   s->world.add(std::move(can), msgs::Pose2D{1.0, -1.5, 0});
   s->step();
   for (std::size_t i = 0; i < spots.size(); ++i) s->shapes[i].object->move_to({spots[i].x, spots[i].y, spots[i].yaw}, s->desk_top), s->shapes[i].place();
@@ -425,7 +444,7 @@ void Trial::run_pieces(unsigned seed, int goals) {
   for (const double side : {-1.0, 1.0}) room.push_back(srf_simulator::box(side * 2.5, 0, 0.05, 2.5, 0, 2.4, {0.85, 0.85, 0.8}, false)), room.push_back(srf_simulator::box(0, side * 2.5, 2.5, 0.05, 0, 2.4, {0.8, 0.85, 0.85}, false));
   s.world.add(std::make_unique<Solid>(room, 0.0));
   s.world.add(std::make_unique<Solid>(std::vector{srf_simulator::box(kDeskDepth / 2, 0, kDeskDepth / 2, kDeskWidth / 2, 0, s.desk_top, {0.72, 0.55, 0.38})}, 0.0), msgs::Pose2D{kDeskX, 0, 0});
-  auto robot = std::make_unique<Robot>(false, seed, urdf_, srdf_);
+  auto robot = make_robot(seed, urdf_, srdf_);
   s.robot = robot.get();
   s.world.add(std::move(robot), msgs::Pose2D{});
   static const std::array<const char*, 12> kinds{"캔", "찌그러진 캔", "우유곽", "찌그러진 우유곽", "상자 모서리", "봉 5 mm 세움", "봉 5 mm 떠 있음", "봉 10 mm 떠 있음", "2 cm 토막 떠 있음", "봉 3 mm 떠 있음", "봉 5 mm 길이 5 cm 떠 있음", "1 cm 토막 떠 있음"};
@@ -436,15 +455,16 @@ void Trial::run_pieces(unsigned seed, int goals) {
     Shape shape;
     std::unique_ptr<Solid> object;
     if (kind < 2) {
-      shape.round = true, shape.half = {srf_simulator::CocaColaCan::kDiameter / 2, 0, (kind == 0 ? srf_simulator::CocaColaCan::kHeight : srf_simulator::CocaColaCan::kCrushedHeight) / 2};
-      object = std::make_unique<srf_simulator::CocaColaCan>(kind == 1, look);
+      shape.round = true, shape.half = {kCanDiameter / 2, 0, (kind == 0 ? kCanHeight : kCrushedCanHeight) / 2};
+      object = make_can(kind == 1, look);
     } else if (kind < 4) {
-      const auto size = srf_simulator::EmongCarton::shape(kind == 3, look);
-      shape.half = {size.depth / 2, srf_simulator::EmongCarton::kWidth / 2, (size.body + srf_simulator::EmongCarton::kTop) / 2};
-      object = std::make_unique<srf_simulator::EmongCarton>(srf_simulator::EmongCarton::Flavor::Choco, kind == 3, look);
+      object = make_object(kind == 3 ? "emong_carton_choco_crushed" : "emong_carton_choco", look);
+      const auto config = object->config();
+      for (const auto& [name, part] : config.shape(look).parts)
+        if (part.collides) shape.half = {part.a, part.b, part.height / 2};
     } else if (kind == 4) {
       shape.half = {0.04, 0.04, 0.05};
-      object = std::make_unique<srf_simulator::CardboardBox>(look, false, 0.08, 0.08, 0.10);
+      object = make_carton_box(shape.half);
     } else {
       shape.half = kind == 5 ? std::array<double, 3>{0.0025, 0.0025, 0.10} : kind == 6 ? std::array<double, 3>{0.0025, 0.10, 0.0025} : kind == 7 ? std::array<double, 3>{0.005, 0.10, 0.005} : kind == 8 ? std::array<double, 3>{0.01, 0.01, 0.01} : kind == 9 ? std::array<double, 3>{0.0015, 0.10, 0.0015} : kind == 10 ? std::array<double, 3>{0.0025, 0.025, 0.0025} : std::array<double, 3>{0.005, 0.005, 0.005};
       object = std::make_unique<Solid>(std::vector{srf_simulator::box(0, 0, shape.half[0], shape.half[1], 0, 2 * shape.half[2], {0.35, 0.35, 0.38})}, 0.05);  // 무게가 있어야 z 만큼 떠서 그려진다 (물리는 안 돌린다)

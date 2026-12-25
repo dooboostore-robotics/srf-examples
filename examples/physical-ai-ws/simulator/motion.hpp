@@ -24,7 +24,6 @@ class Player {
   std::size_t arm_ = 0, base_ = 0, torque_ = 0;
 };
 
-using Joints = HandGuidedTurtleBot::Joints;
 srf_engine::msgs::JointState arm_command(const Joints& joints);
 
 // 맞추기 동작 (책상 없는 바닥, 앞뒤 1 m): arm = 관절 하나씩 계단 · 사인, 자세 여럿, 토크 끄고 떨어뜨리기, 그리퍼. base = 바퀴 계단 · 직진 · 제자리 돌기

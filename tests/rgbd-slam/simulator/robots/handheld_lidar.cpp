@@ -1,4 +1,4 @@
-// 손에 든 3D 라이다 (--body handheld_lidar): 몸은 handheld 와 같은 Drone (걷는 몸 · 손 흔들림), 장치는 srf-simulator 의 시뮬 3D 라이다 (sensors/lidar_3d.hpp, Livox Mid-360 꼴) 하나.
+// 손에 든 3D 라이다 (--body handheld_lidar): 몸은 handheld 와 같은 FlyingRobot (걷는 몸 · 손 흔들림), 장치는 srf-simulator 의 시뮬 3D 라이다 (sensors/lidar_3d.hpp, Livox Mid-360 꼴) 하나.
 //   카메라 · IMU 가 없다 — odom 은 이 구름의 ICP (IcpOdometryNode), SLAM 은 같은 구름을 cartographer 가 바닥에 눌러 쓴다 (engine 의 lidar).
 //   구름: livox/lidar (frame livox_frame, x · y · z · intensity · time) — 실기 livox_ros_driver2 의 PointCloud2 와 같은 토픽 · 프레임 이름.
 //   라이다 자리 = 몸 (2D 자세 + 높이) · URDF (handheld_lidar.urdf 의 livox_joint: 손 위 0.12 m, 앞으로 30°) — 걸음마다 넘겨 장 안의 움직임이 번진다.
@@ -6,7 +6,6 @@
 #include "srf_engine/qos.hpp"
 #include "srf_engine/urdf.hpp"
 #include "srf_simulator/render/scene_renderer.hpp"
-#include "srf_simulator/robots/drone/drone.hpp"
 #include "srf_simulator/sensors/lidar_3d.hpp"
 
 SimRobot make_handheld_lidar(const RobotArgs& a) {
@@ -25,7 +24,7 @@ SimRobot make_handheld_lidar(const RobotArgs& a) {
   o.rings = a.args.get("--lidar-rings", o.rings);
   o.noisy = a.noisy;
   o.seed = static_cast<std::uint32_t>(a.args.get("--seed", 42));
-  auto* body = static_cast<srf_simulator::robots::Drone*>(r.robot);
+  auto* body = static_cast<srf_simulator::robots::FlyingRobot*>(r.robot);
   const auto urdf = srf_engine::parse_urdf(r.engine.robot_description);
   r.nodes.push_back(std::make_unique<srf_engine::Node>(a.context, "livox_lidar"));
   auto lidar = std::make_unique<srf_simulator::sensors::SimulatedLidar3d>(

@@ -10,12 +10,25 @@
 #include "floor_pose.hpp"
 #include "robots/hand_tremor.hpp"
 #include "routes.hpp"
-#include "srf_simulator/robots/drone/drone.hpp"
-#include "srf_simulator/worlds/classroom_world.hpp"
-#include "srf_simulator/worlds/office_world.hpp"
+#include "srf_simulator/config/robot_config.hpp"
+#include "srf_simulator/config/world_config.hpp"
+#include "srf_simulator/objects/solid/solid.hpp"
+#include "srf_simulator/world.hpp"
 #include "test_framework.hpp"
 #include "walker.hpp"
 
+
+namespace {
+double body_radius() {
+  static const double radius = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone_robot.yaml", srf_simulator::with_simulator_package({})).body.radius;  // 전역으로 두면 라이브러리의 표보다 먼저 읽힐 수 있다
+  return radius;
+}
+srf_simulator::WorldConfig library_world(const std::string& name, std::uint32_t seed) {
+  auto config = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + name + ".yaml", srf_simulator::with_simulator_package({}));
+  config.seed = srf_simulator::Seed{seed};
+  return config;
+}
+}  // namespace
 
 SRF_TEST(walker_follows_the_office_route_twice_at_walking_pace) {
   // 두 번 돌 때까지 몸 좌표 속도를 적분 (0.01 s 걸음): 몸은 명령을 그대로 따른다고 본다
@@ -68,7 +81,7 @@ SRF_TEST(hand_tremor_repeats_with_the_seed_and_grows_with_turning) {
   }
 }
 
-// 문짝 (physics 의 door_leaf_* 상자) 과 걷는 몸 (Drone, 반지름 0.16 m) 사이 여유: 손에 든 것 · 바퀴 로봇이 도는 한 바퀴의 모든 자리에서
+// 문짝 (이름이 /leaf 로 끝나는 물건) 과 걷는 몸 (drone, 반지름 0.16 m) 사이 여유: 손에 든 것 · 바퀴 로봇이 도는 한 바퀴의 모든 자리에서
 SRF_TEST(office_doors_leave_the_route_clear_for_every_seed) {
   std::vector<std::array<double, 2>> path;
   for (const bool wheeled : {false, true}) {
@@ -85,25 +98,25 @@ SRF_TEST(office_doors_leave_the_route_clear_for_every_seed) {
   }
   double nearest = 1e9;
   int leaves = 0;
-  for (unsigned seed = 0; seed < 50; ++seed) {
-    srf_simulator::worlds::OfficeWorld office(seed);
-    office.step(0.01);  // 문짝의 물리 몸이 붙는다
-    const mjModel* m = office.physics()->model();
-    const mjData* d = office.physics()->data();
+  srf_simulator::World office(library_world("office", 0));  // seed 는 문의 겉모습만 고른다: 자리와 열린 각은 파일에 있다
+  office.step(0.01);  // 문짝의 물리 몸이 붙는다
+  const mjModel* m = office.physics()->model();
+  const mjData* d = office.physics()->data();
+  for (const auto& object : office.objects()) {
+    if (!object->name.ends_with("/leaf")) continue;
+    ++leaves;
     for (int g = 0; g < m->ngeom; ++g) {
-      const char* body = mj_id2name(m, mjOBJ_BODY, m->geom_bodyid[g]);
-      if (body == nullptr || std::string(body).rfind("door_leaf_", 0) != 0) continue;
-      ++leaves;
+      if (m->geom_bodyid[g] != office.physics()->body(object->body)) continue;
       const double *at = d->geom_xpos + 3 * g, *r = d->geom_xmat + 9 * g, *half = m->geom_size + 3 * g;
       for (const auto& p : path) {  // 상자까지의 평면 거리
         const double dx = p[0] - at[0], dy = p[1] - at[1];
         const double u = std::max(0.0, std::abs(r[0] * dx + r[3] * dy) - half[0]), v = std::max(0.0, std::abs(r[1] * dx + r[4] * dy) - half[1]);
-        nearest = std::min(nearest, std::hypot(u, v) - srf_simulator::robots::Drone::kBodyRadius);
+        nearest = std::min(nearest, std::hypot(u, v) - body_radius());
       }
     }
   }
-  std::printf("       문짝 %d 개 (seed 50 개), 몸과 가장 가까운 틈 %.2f m\n", leaves, nearest);
-  CHECK(leaves > 150);
+  std::printf("       문짝 %d 개, 몸과 가장 가까운 틈 %.2f m\n", leaves, nearest);
+  CHECK_EQ(9, leaves);
   CHECK(nearest > 0.05);
 }
 
@@ -122,7 +135,7 @@ SRF_TEST(classroom_leaves_the_route_clear_and_its_objects_rest) {
   CHECK(walker.done());
   double nearest = 1e9, moved = 0.0;
   for (unsigned seed = 0; seed < 12; ++seed) {
-    srf_simulator::worlds::ClassroomWorld room(seed);
+    srf_simulator::World room(library_world("classroom", seed));
     room.step(0.002);
     std::vector<std::array<double, 3>> placed;
     for (const auto& o : room.objects()) placed.push_back({o->pose.x, o->pose.y, o->z});
@@ -141,7 +154,7 @@ SRF_TEST(classroom_leaves_the_route_clear_and_its_objects_rest) {
       for (const auto& p : path) {
         const double dx = p[0] - at[0], dy = p[1] - at[1];
         const double u = std::max(0.0, std::abs(r[0] * dx + r[3] * dy) - half[0]), v = std::max(0.0, std::abs(r[1] * dx + r[4] * dy) - half[1]);
-        nearest = std::min(nearest, std::hypot(u, v) - srf_simulator::robots::Drone::kBodyRadius);
+        nearest = std::min(nearest, std::hypot(u, v) - body_radius());
       }
     }
   }

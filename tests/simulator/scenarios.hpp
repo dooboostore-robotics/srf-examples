@@ -12,12 +12,12 @@
 
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
-#include "srf_simulator/robots/drone/drone.hpp"
+#include "srf_simulator/config/world_config.hpp"
+#include "srf_simulator/robots/flying_robot.hpp"
+#include "srf_simulator/robots/robot_descriptions.hpp"
+#include "srf_simulator/robots/wheeled_robot.hpp"
 #include "robot/mobile_manipulator/mobile_manipulator.hpp"
-#include "srf_simulator/robots/robotis/turtlebot3_waffle_pi/turtlebot3_waffle_pi.hpp"
 #include "srf_simulator/world.hpp"
-#include "srf_simulator/worlds/coworking_world.hpp"
-#include "srf_simulator/worlds/office_world.hpp"
 
 namespace scenario {
 
@@ -28,11 +28,20 @@ struct Scenario {
   std::function<srf_simulator::SimulatorRobot*(srf_simulator::World&)> build;     // 월드를 채우고 로봇을 돌려준다 (월드가 가진다)
   std::function<void(srf_simulator::SimulatorRobot&, double)> drive;              // 스텝마다 (t = 시뮬레이션 초)
   std::function<std::string(srf_simulator::SimulatorRobot&)> verdict;             // 끝난 뒤: 빈 문자열 = 통과, 아니면 이유
-  std::function<std::unique_ptr<srf_simulator::World>()> make_world;              // 비우면 빈 World (OfficeWorld 처럼 스스로 채우는 월드면 여기서 만든다)
+  std::function<std::unique_ptr<srf_simulator::World>()> make_world;              // 비우면 빈 World (파일의 월드면 library_world)
 };
 
 inline std::unique_ptr<srf_simulator::World> new_world(const Scenario& scene) {
   return scene.make_world ? scene.make_world() : std::make_unique<srf_simulator::World>();
+}
+
+// srf-simulator 가 주는 월드 · 로봇
+inline std::unique_ptr<srf_simulator::World> library_world(const std::string& name) {
+  return std::make_unique<srf_simulator::World>(srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + name + ".yaml", srf_simulator::with_simulator_package({})));
+}
+template <class Robot>
+std::unique_ptr<Robot> library_robot(const std::string& name, const std::string& urdf) {
+  return std::make_unique<Robot>(srf_simulator::RobotConfig::load("package://srf_simulator/robots/" + name + "_robot.yaml", srf_simulator::with_simulator_package({})), srf_simulator::robots::robots_directory() + "/" + urdf);
 }
 
 inline std::string expect_near(const char* what, double expected, double actual, double tolerance) {
@@ -49,16 +58,16 @@ inline std::vector<Scenario> all() {
       [](World& world) -> SimulatorRobot* {
         world.add_wall({0.6, 0.0, 0.05, 1.0, 0.10});
         world.add_wall({1.6, 0.0, 0.05, 1.0, 1.00});
-        return static_cast<SimulatorRobot*>(world.add(std::make_unique<robots::Drone>()));
+        return static_cast<SimulatorRobot*>(world.add(library_robot<robots::FlyingRobot>("drone", "drone_description/urdf/drone.urdf")));
       },
       [](SimulatorRobot& robot, double t) {
-        auto& drone = static_cast<robots::Drone&>(robot);
+        auto& drone = static_cast<robots::FlyingRobot&>(robot);
         if (t < 2.0) drone.set_command({});
         else if (t < 8.0) drone.set_command({{0.5, 0.0, 0.0}, {0.0, 0.0, 0.0}});
         else drone.set_command({{0.0, 0.0, 0.2}, {0.0, 0.0, 0.0}});
       },
       [](SimulatorRobot& robot) {
-        std::string why = expect_near("벽 앞 x", 1.55 - robots::Drone::kBodyRadius, robot.pose.x, 2e-2);
+        std::string why = expect_near("벽 앞 x", 1.55 - static_cast<robots::FlyingRobot&>(robot).robot().body.radius, robot.pose.x, 2e-2);
         if (why.empty()) why = expect_near("고도 z", 0.5, robot.z, 2e-2);
         return why;
       }, {}});
@@ -67,9 +76,9 @@ inline std::vector<Scenario> all() {
       "turtlebot_wall", "터틀봇: 0.2 m/s 로 곧장 — 벽에 막혀 서고 (뚫지 않는다) 옆으로 새지 않는다", 8.0,
       [](World& world) -> SimulatorRobot* {
         world.add_wall({1.2, 0.0, 0.05, 1.0, 0.5});
-        return static_cast<SimulatorRobot*>(world.add(std::make_unique<robots::robotis::TurtleBot3WafflePi>(), srf_engine::msgs::Pose2D{0.0, 0.0, 0.0}));
+        return static_cast<SimulatorRobot*>(world.add(library_robot<robots::WheeledRobot>("turtlebot3_waffle_pi", "robotis/turtlebot3_description/urdf/turtlebot3_waffle_pi.urdf"), srf_engine::msgs::Pose2D{0.0, 0.0, 0.0}));
       },
-      [](SimulatorRobot& robot, double) { static_cast<robots::robotis::TurtleBot3WafflePi&>(robot).set_command({{0.2, 0.0, 0.0}, {0.0, 0.0, 0.0}}); },
+      [](SimulatorRobot& robot, double) { static_cast<robots::WheeledRobot&>(robot).set_command({{0.2, 0.0, 0.0}, {0.0, 0.0, 0.0}}); },
       [](SimulatorRobot& robot) {
         if (robot.pose.x < 0.6) return std::string("움직이지 않았다: x = ") + std::to_string(robot.pose.x);
         if (robot.pose.x > 1.15) return std::string("벽을 뚫었다: x = ") + std::to_string(robot.pose.x);
@@ -87,7 +96,7 @@ inline std::vector<Scenario> all() {
         if (why.empty()) why = expect_near("x", 1.0, robot.pose.x, 0.1);
         return why;
       },
-      [] { return std::make_unique<srf_simulator::worlds::OfficeWorld>(); }});
+      [] { return library_world("office"); }});
 
   list.push_back({
       "coworking_stand", "코워킹 사무실 (22 x 14 m, 사진을 보고 재구성): 이동 매니퓰레이터를 곡선 책상 뒤 (9, 5.3) 에 세워 둔다 — 5 초 동안 넘어지지 않는다", 5.0,
@@ -99,7 +108,7 @@ inline std::vector<Scenario> all() {
         if (why.empty() && human.upright() < 0.97) why = "몸통이 기울었다: upright = " + std::to_string(human.upright());
         return why;
       },
-      [] { return std::make_unique<srf_simulator::worlds::CoworkingWorld>(); }});
+      [] { return library_world("coworking"); }});
 
   list.push_back({
       "mobile_stand", "이동 매니퓰레이터: 5 초 동안 서 있다 — 팔마다 6축, IMU 정지, 카메라 셋은 그리퍼 위에서 앞을 보고 손가락 끝이 화면 (세로 화각) 밖에 있다", 5.0,

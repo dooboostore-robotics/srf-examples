@@ -121,11 +121,11 @@ void VariedTurtleBot::later(std::function<void()> command) {
 
 void VariedTurtleBot::set_command(const srf_engine::msgs::Twist& command) {
   if (!physics_) return Base::set_command(command);
-  const double half = kWheelSeparation / 2.0;
+  const double gap = robot().drive->wheel_separation, half = gap / 2.0;
   const double left = (command.linear.x - command.angular.z * half) * (*physics_)[kWheelLeftRatio];
   const double right = (command.linear.x + command.angular.z * half) * (*physics_)[kWheelRightRatio];
   srf_engine::msgs::Twist actual;
-  actual.linear.x = (left + right) / 2.0, actual.angular.z = (right - left) / kWheelSeparation;
+  actual.linear.x = (left + right) / 2.0, actual.angular.z = (right - left) / gap;
   later([this, actual] { Base::set_command(actual); });
 }
 

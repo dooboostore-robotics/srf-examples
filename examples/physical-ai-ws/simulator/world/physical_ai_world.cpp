@@ -1,6 +1,6 @@
 #include "world/physical_ai_world.hpp"
 
-#include "srf_simulator/objects/parquet_floor/parquet_floor.hpp"
+#include "srf_simulator/config/world_config.hpp"
 
 namespace physical_ai::sim {
 
@@ -12,7 +12,9 @@ using srf_simulator::SolidShape;
 
 PhysicalAiWorld::PhysicalAiWorld(bool desk, bool room, bool seams) {
   enable_physics();
-  add(std::make_unique<srf_simulator::ParquetFloor>(6.0, 5.0, 1), Pose2D{0.0, 0.6, 0.0});
+  auto floor = srf_simulator::ObjectConfig::load("package://srf_simulator/objects/floor.yaml", srf_simulator::with_simulator_package({}));
+  floor.parts.front().second.a = 3.0, floor.parts.front().second.b = 2.5;  // 6 × 5 m
+  add(std::make_unique<srf_simulator::Solid>(floor), Pose2D{0.0, 0.6, 0.0});
   if (room) {
     constexpr double x0 = -2.2, x1 = 2.0, y0 = -1.6, y1 = 1.9, half = 0.03;
     add_wall({(x0 + x1) / 2, y0, (x1 - x0) / 2, half}), add_wall({(x0 + x1) / 2, y1, (x1 - x0) / 2, half});

@@ -1,12 +1,14 @@
 // 터틀봇 + 팔 (OpenMANIPULATOR-X): OpenCR (바퀴 · IMU · 팔) + LDS (2D 라이다) + 손목 RealSense (30° 아래) — 팔을 움직이면 카메라가 따라간다. 몸은 recycling-ws 의 로봇 (pak · pa23) 과 같다. cartographer 는 scan + points
 #include "panels/arm_panel.hpp"
 #include "robots/robot.hpp"
-#include "srf_simulator/robots/robotis/turtlebot3_manipulation/turtlebot3_manipulation.hpp"
+#include "srf_simulator/robots/arm_robot.hpp"
 
 SimRobot make_turtlebot_manipulator(const RobotArgs& a) {
-  using Robot = srf_simulator::robots::robotis::TurtleBot3Manipulation;
+  using Robot = srf_simulator::robots::ArmRobot;
   SimRobot r;
-  auto* robot = static_cast<Robot*>(a.world.add(std::make_unique<Robot>(a.noisy, 42U, std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/urdf/turtlebot3_manipulation.urdf", std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/srdf/turtlebot3_manipulation.srdf"), a.start));
+  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({}));
+  config.arm->srdf = std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/srdf/turtlebot3_manipulation.srdf";
+  auto* robot = static_cast<Robot*>(a.world.add(std::make_unique<Robot>(config, std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/urdf/turtlebot3_manipulation.urdf", a.noisy, 42U), a.start));
   r.robot = robot;
   r.opencr = std::make_unique<opencr_srf::sim::SimulatedOpenCr>(opencr_srf::sim::SimulatedOpenCrOptions{false, 42U, {}});  // 팔 관절 상태도 OpenCR 로 (→ joint_states)
   lds03_srf::sim::SimulatedLdsOptions lds;
@@ -21,8 +23,8 @@ SimRobot make_turtlebot_manipulator(const RobotArgs& a) {
   r.engine.points_min_range = 0.3;
   r.engine.points_max_range = 3.0;
   r.engine.points_floor_slope = 0.03;
-  r.engine.wheel_radius = Robot::kWheelRadius;
-  r.engine.wheel_separation = Robot::kWheelSeparation;
+  r.engine.wheel_radius = config.drive->wheel_radius;
+  r.engine.wheel_separation = config.drive->wheel_separation;
   r.joints = [robot] { return robot->joint_positions(); };  // 바퀴 + 팔
   r.ui = [robot](const std::string& name) -> std::unique_ptr<srf_simulator::ISimUiPlugin> { return std::make_unique<ArmPanelPlugin>(*robot, name); };
   return r;

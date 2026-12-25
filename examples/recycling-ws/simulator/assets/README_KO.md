@@ -10,7 +10,7 @@
 
 ## 어떻게 불러오나
 
-- 물품, 미로 벽, 카펫은 srf-simulator 에 들어 있는 물체와 텍스처다 (`CocaColaCan`,
+- 물품, 미로 벽, 카펫은 srf-simulator 에 들어 있는 물체와 텍스처다 (`coca_cola_can.yaml`,
   `PokemonSodaBottle`, `EmongCarton`, `AcrylicWall`, `carpet_floor` — `libs/srf-simulator/data/textures/`, 그 폴더의
   `LICENSE.md` 참고). `make_textures.py` 가 줄인 텍스처를 거기에 쓴다. 여기에는 원본 사진만 남는다.
 - 시뮬레이터 텍스처는 이제 모두 srf-simulator 에 있고, 이 폴더에는 원본 사진만 있다.
@@ -21,7 +21,7 @@
 
 | 폴더 | 나온 것 | 쓰는 곳 | 원본 |
 |---|---|---|---|
-| `coca-cola-250ml` | srf-simulator `coca_cola_250ml_wrap.jpg` (한 바퀴 전체), `_lid.jpg`, `_bottom.jpg` | `CocaColaCan` — `simulator/world/items.cpp` 의 캔 | `orig_front.jpg` `orig_back.jpg` `orig_top.jpg` `orig_bottom.jpg` |
+| `coca-cola-250ml` | srf-simulator `coca_cola_250ml_wrap.jpg` (한 바퀴 전체), `_lid.jpg`, `_bottom.jpg` | `coca_cola_can.yaml` — `simulator/world/items.cpp` 의 캔 | `orig_front.jpg` `orig_back.jpg` `orig_top.jpg` `orig_bottom.jpg` |
 | `pokemon-monsterball-soda-220ml` | srf-simulator `pokemon_soda_220ml_wrap.png`, `pokemon_soda_220ml_bare_wrap.png` | `PokemonSodaBottle` — `items.cpp` 의 페트병 | `orig_front.jpg` `orig_back.jpg` `orig_bare.jpg` |
 | `namyang-chocoemong-190ml` | srf-simulator `choco_emong_190ml_front.jpg`, `_side.jpg`, `_top.jpg` | `EmongCarton` (초코) — `items.cpp` 의 종이팩 | `orig_front.jpg` `orig_side.jpg` `orig_top.jpg` |
 | `namyang-malchaemong-190ml` | srf-simulator `matcha_emong_190ml_front.jpg`, `_side.jpg`, `_top.jpg` | `EmongCarton` (말차) | `orig_front.jpg` `orig_side.jpg` (윗면은 초코 것의 색조만 바꾼 것) |

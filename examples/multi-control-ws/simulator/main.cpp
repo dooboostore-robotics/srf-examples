@@ -1,7 +1,7 @@
 // multi-control ws 의 시뮬레이터: 월드 하나에 로봇 여러 대 (진실 화면 창이 뜬다, --headless 면 창 없이).
 //   로봇 하나 = App 하나 (실기 플릿처럼 — 앱 이름 = 로봇 이름, 포트도 따로). viz 는 앱 이름으로 로봇을 가린다 (net::app_named).
 //   srf-simulator 가 로봇 ↔ App 을 묶는다 (Simulator::add_robot): 모든 App 이 한 시뮬레이션 시계를 따르고, 로봇끼리 부딪히고 서로의 센서에 보인다.
-//   world/      월드 = srf-simulator 의 provided world (BrickRoomWorld · TownWorld · ArenaWorld) → MultiControlWorld (물리 + 렌더 장면 = 물체 + 열기구 + 로봇들)
+//   world/      월드 = srf-simulator 의 월드 파일 (brick-room · town · arena) → MultiControlWorld (물리 + 렌더 장면 = 물체 + 열기구 + 로봇들)
 //   robots/     로봇마다 파일 하나 (robots/robot.hpp 의 SimRobot — 몸 · 하드웨어 시뮬 장치 · engine 설정 · 화면 탭):
 //                 turtlebot (기본)       TurtleBot3: 2D 라이다 (scan) + 카메라. cartographer 는 scan + points
 //                 turtlebot-camera       TurtleBot3 에서 2D 라이다를 뺀 것: 카메라만. cartographer 는 points 만 (collision_monitor 없음)
@@ -430,12 +430,12 @@ int main(int argc, char** argv) {
     sigdelset(&stop_signals, SIGTERM);
     pthread_sigmask(SIG_UNBLOCK, &stop_signals, nullptr);  // 두 번째 Ctrl+C 는 끝나기를 기다리지 않는다
   } else {  // 진실 화면 + 오른쪽 탭 (로봇마다 카메라 · 팔) — 위쪽 메뉴에서 로봇 고르기
+    realsense_srf::sim::RealSenseSimUiPlugin cameras;  // 붙은 시뮬 RealSense 전부 (탭 이름 = D435 <로봇 이름>). 창보다 먼저 만든다: 창이 사라질 때 탭을 부른다
     srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), *bots.front()->ui, "cmd_vel_teleop", nullptr,
                                       [&simulator](double next) { simulator.runner().set_speed(next); }, speed);
     window.setWindowTitle(QString::fromStdString("multi-control simulator — " + std::to_string(bots.size()) + " robot(s), " + world_name));
     window.setAttribute(Qt::WA_ShowWithoutActivating);  // 켜질 때 포커스를 가져가지 않는다 (터미널에 치던 키가 창으로 가지 않게)
     window.set_simulation(&simulator.host());
-    realsense_srf::sim::RealSenseSimUiPlugin cameras;  // 붙은 시뮬 RealSense 전부 (탭 이름 = D435 <로봇 이름>)
     window.add_plugin(cameras);
     for (auto& bot : bots) {
       if (bot->panel) window.add_plugin(*bot->panel);

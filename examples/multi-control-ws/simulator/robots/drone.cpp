@@ -5,7 +5,8 @@
 #include "robots/robot.hpp"
 #include "world/world_profile.hpp"
 #include "srf_engine/qos.hpp"
-#include "srf_simulator/robots/drone/drone.hpp"
+#include "srf_simulator/robots/flying_robot.hpp"
+#include "srf_simulator/robots/robot_descriptions.hpp"
 #include "srf_tf/tf_topics.hpp"
 
 namespace {
@@ -14,7 +15,7 @@ using namespace srf_engine;
 // 드론과 srf 토픽을 잇는다 (비행 컨트롤러 자리): cmd_vel → 드론, 드론의 odom → odom 토픽 + TF (odom → base_footprint = 바닥에 내린 자리, → base_link = 높이)
 class DroneBridgeNode final : public Node {
  public:
-  DroneBridgeNode(Context& context, srf_simulator::robots::Drone& drone) : Node(context, "drone_bridge"), tf_(*this) {
+  DroneBridgeNode(Context& context, srf_simulator::robots::FlyingRobot& drone) : Node(context, "drone_bridge"), tf_(*this) {
     subscribe<msgs::Twist>("cmd_vel", [&drone](const msgs::Twist& twist) { drone.set_command(twist); }, QOS_COMMAND);
     drone.set_odom_callback([this](const msgs::Odometry& odom) {
       publish("odom", odom);
@@ -38,7 +39,9 @@ class DroneBridgeNode final : public Node {
 
 SimRobot make_drone(const RobotArgs& a, bool lidar3d) {
   SimRobot r;
-  auto* drone = static_cast<srf_simulator::robots::Drone*>(a.world.add(std::make_unique<srf_simulator::robots::Drone>(a.noisy, 42U, a.args.get("--altitude", a.profile.drone_altitude)), a.start));
+  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone_robot.yaml", srf_simulator::with_simulator_package({}));
+  config.fly->altitude = a.args.get("--altitude", a.profile.drone_altitude);
+  auto* drone = static_cast<srf_simulator::robots::FlyingRobot*>(a.world.add(std::make_unique<srf_simulator::robots::FlyingRobot>(config, srf_simulator::robots::robots_directory() + "/drone_description/urdf/drone.urdf", a.noisy, 42U), a.start));
   r.robot = drone;  // 카메라 장착 자리 (CameraMount) 는 드론이 구현한다 — 떠 있는 높이까지
   r.drivers.push_back(std::make_unique<DroneBridgeNode>(a.context, *drone));
   r.engine.robot_description = read_app_urdf("urdf/drone.urdf");
@@ -49,7 +52,7 @@ SimRobot make_drone(const RobotArgs& a, bool lidar3d) {
   }
   r.joints = [] { return std::map<std::string, double>{}; };  // 움직이는 관절이 없다
   r.lidar3d = lidar3d;
-  r.engine.flies = true;  // 주행을 3D 로 (높이 층 costmap · 고도 · 옆 이동). 진실 화면의 옆 · 위아래 키는 Drone::holonomic
+  r.engine.flies = true;  // 주행을 3D 로 (높이 층 costmap · 고도 · 옆 이동). 진실 화면의 옆 · 위아래 키는 FlyingRobot::holonomic
 
   return r;
 }

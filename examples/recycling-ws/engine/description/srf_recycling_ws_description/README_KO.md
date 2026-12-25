@@ -19,7 +19,7 @@ srf_recycling_ws 로봇의 몸 모델이다. ROBOTIS TurtleBot3 Waffle Pi + Open
 기본 부품 (바퀴, 팔 링크, 그리퍼) 은 `package://turtlebot3_description/...` 와 `package://open_manipulator_x_description/...` 를 그대로 쓴다. 시뮬레이터는 그것을 srf-simulator 에서 찾고 (`srf_simulator::robots::resolve_package_path`), 이 폴더에는 이 로봇만의 메시만 있다.
 srf-simulator 의 로봇이 바뀌면 이 사본과 견주어 손으로 옮겨야 한다. 이 파일을 저절로 다시 만드는 것은 없다.
 
-시뮬레이터 로봇은 `srf_recycling_ws::sim::WafflePiArm` (`simulator/robot/`) 이다. `srf_simulator::robots::robotis::TurtleBot3Manipulation` 을 상속하고 이 URDF 와 SRDF 를 넘긴다.
+시뮬레이터 로봇은 `srf_recycling_ws::sim::WafflePiArm` (`simulator/robot/`) 이다. `srf_simulator::robots::ArmRobot` 을 상속하고 이 URDF 와 SRDF 를 넘긴다.
 
 ## 누가 쓰나
 

@@ -29,7 +29,7 @@
 #include "srf_engine/node.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_engine/math.hpp"
-#include "srf_simulator/worlds/maze_world.hpp"
+#include "srf_simulator/config/world_config.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/simulator.hpp"
 #include "srf_simulator/snapshot.hpp"
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
 
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
-    std::cout << "usage: srf_default_ws_simulator [--port 9000] [--duration SEC] [--pucks N]\n"
+    std::cout << "usage: srf_default_ws_simulator [--port 9000] [--duration SEC] [--pucks 0-10]\n"
                  "                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]\n";
     return 0;
   }
@@ -183,7 +183,10 @@ int main(int argc, char** argv) {
   srf_engine::Context& context = *context_holder;
   srf_engine::Node ui_node(context, "sim_ui");
 
-  auto world = std::make_unique<srf_simulator::worlds::MazeWorld>(pucks, seed);
+  auto maze = srf_simulator::WorldConfig::load("package://srf_simulator/worlds/maze.yaml", srf_simulator::with_simulator_package({}));
+  maze.seed = srf_simulator::Seed{seed};
+  std::erase_if(maze.objects, [&](const auto& object) { return object.name.starts_with("puck_") && std::stoi(object.name.substr(5)) > pucks; });
+  auto world = std::make_unique<srf_simulator::World>(maze);
   auto robot_holder = std::make_unique<srf_default_ws::sim::WafflePiArm>(noisy, seed, SRF_DEFAULT_WS_URDF_PATH);
   auto* robot_model = static_cast<srf_default_ws::sim::WafflePiArm*>(
       world->add(std::move(robot_holder)));
@@ -289,11 +292,11 @@ int main(int argc, char** argv) {
   shared_scene.edits.move = [move_object](int id, double x, double y) { move_object(id, x, y, std::nullopt, std::nullopt); };
   shared_scene.edits.lift = [move_object](int id, double z, bool) { move_object(id, std::nullopt, std::nullopt, z, std::nullopt); };
   shared_scene.edits.rotate = [move_object](int id, double yaw) { move_object(id, std::nullopt, std::nullopt, std::nullopt, yaw); };
+  realsense_srf::sim::RealSenseSimUiPlugin camera_tab(&camera);  // 오른쪽 탭: 손목 D435. 창보다 먼저 만든다: 창이 사라질 때 탭을 부른다
+  srf_default_ws::sim::ArmPanelPlugin arm_tab(*robot_model);    // 오른쪽 탭: 팔 조종
   srf_simulator::SceneWindow window(shared_scene, simulator.snapshots(), ui_node, "cmd_vel_teleop");
   window.setWindowTitle("srf default sim (truth)");
   window.set_simulation(&simulator.host());
-  realsense_srf::sim::RealSenseSimUiPlugin camera_tab(&camera);  // 오른쪽 탭: 손목 D435
-  srf_default_ws::sim::ArmPanelPlugin arm_tab(*robot_model);    // 오른쪽 탭: 팔 조종
   window.add_plugin(camera_tab);
   window.add_plugin(arm_tab);
   window.show();
@@ -325,7 +328,7 @@ int main(int argc, char** argv) {
       last_objects = now;
       srf_engine::msgs::Path path;
       path.header = srf_engine::msgs::Header{context.now(), "odom"};
-      if (const auto* object = world->graspable(); object != nullptr) {
+      if (const auto* object = world->find("yellow_puck"); object != nullptr) {
         srf_engine::msgs::PoseStamped pose;
         pose.header = path.header;
         pose.pose.position = {object->pose.x, object->pose.y,

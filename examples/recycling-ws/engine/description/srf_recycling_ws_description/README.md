@@ -19,7 +19,7 @@ The engine, simulator and viz use **the same body information (joints Â· links Â
 Stock parts (wheels, arm links, gripper) keep `package://turtlebot3_description/...` and `package://open_manipulator_x_description/...`. The simulator finds them in srf-simulator (`srf_simulator::robots::resolve_package_path`); this folder only holds this robot's own meshes.
 If the provided robot changes, compare it with this copy and carry the change over by hand; nothing regenerates this file.
 
-The simulator robot is `srf_recycling_ws::sim::WafflePiArm` (`simulator/robot/`), which derives from `srf_simulator::robots::robotis::TurtleBot3Manipulation` and gives it this URDF and SRDF.
+The simulator robot is `srf_recycling_ws::sim::WafflePiArm` (`simulator/robot/`), which derives from `srf_simulator::robots::ArmRobot` and gives it this URDF and SRDF.
 
 ## Who uses it
 

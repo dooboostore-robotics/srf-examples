@@ -10,9 +10,6 @@
 namespace scenario {
 
 using namespace srf_simulator;
-using srf_simulator::robots::universal_robots::build_ur_arm;
-using srf_simulator::robots::universal_robots::ur_joint_range;
-using srf_simulator::robots::universal_robots::UrArmSpec;
 
 namespace {
 

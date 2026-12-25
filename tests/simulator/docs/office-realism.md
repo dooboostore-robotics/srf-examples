@@ -3,8 +3,8 @@ English · [한국어](office-realism_KO.md)
 # Office realism checklist
 
 What a real open-plan office has, gathered from office design standards and archviz
-practice, and how the office worlds of `libs/srf-simulator` (`OfficeWorld`, `CoworkingWorld`, the objects in
-`srf_simulator/objects/`) cover it. `tests/simulator` runs robots in them. Use it when adding or reviewing objects.
+practice, and how the office worlds of `libs/srf-simulator` (`office.yaml`, `coworking.yaml`, the objects in
+`data/objects/`) cover it. `tests/simulator` runs robots in them. Use it when adding or reviewing objects.
 
 ## Sources
 
@@ -28,8 +28,8 @@ practice, and how the office worlds of `libs/srf-simulator` (`OfficeWorld`, `Cow
 | Rows of desks, some curved clusters | | yes |
 | Ergonomic task chairs (5-star base, casters, curved back, armrests) | | yes |
 | Dual monitors, often on height-adjustable monitor arms | | to do: monitor arms |
-| Acoustic desk dividers (screens between facing desks) | | partly: floor-standing partitions beside the desks (`OfficeWorld`); to do: screens on the desk |
-| Cables hidden in desk trays/spines; floor box about every 4 workstations | some loose cables are realistic | yes: floor boxes with loose cables (`CoworkingWorld`), trays under about half of the desks (seed) |
+| Acoustic desk dividers (screens between facing desks) | | partly: floor-standing partitions beside the desks (`office.yaml`); to do: screens on the desk |
+| Cables hidden in desk trays/spines; floor box about every 4 workstations | some loose cables are realistic | yes: floor boxes with loose cables (`coworking.yaml`), trays under about half of the desks (seed) |
 | Wall junction boxes / outlets | | to do: wall outlets, switches |
 | Light acoustic ceiling tiles on a grid; suspended fixtures ≥ 18 in below ceiling | | yes |
 | Sprinklers, smoke detectors, exit signs, speakers, diffusers | | yes |

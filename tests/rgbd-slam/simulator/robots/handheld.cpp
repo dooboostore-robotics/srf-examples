@@ -1,4 +1,4 @@
-// 손에 든 RealSense: 몸은 srf_simulator::robots::Drone (벽에 막히고, 앞 · 옆 · 위아래 · 제자리 회전을 하는 자유로운 몸) 이다.
+// 손에 든 RealSense: 몸은 srf_simulator::robots::FlyingRobot (벽에 막히고, 앞 · 옆 · 위아래 · 제자리 회전을 하는 자유로운 몸) 이다.
 //   바퀴 · IMU · odom 이 없다 — 드론의 odom 은 안 쓴다 (진짜 움직임을 SLAM 에 흘리지 않는다). 엔진이 odom → base_link 를 고정 TF 로 낸다.
 //   손 흔들림 (hand_tremor.hpp) 은 카메라 자리에만 더한다: 몸은 명령대로 가고, 진실값 (sim/truth) 은 흔들린 카메라 자리다. --no-noise 면 없다.
 //   cmd_vel → 몸: Viz 텔레옵 · 창의 키보드 (twist_mux → velocity_smoother) 와 걷기 (walker.hpp) 가 같은 길로 움직인다.
@@ -10,21 +10,20 @@
 #include "robots/robot.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_engine/qos.hpp"
-#include "srf_simulator/robots/drone/drone.hpp"
 
 namespace {
 using namespace srf_engine;
 
-class Handheld final : public srf_simulator::robots::Drone {
+class Handheld final : public srf_simulator::robots::FlyingRobot {
  public:
-  Handheld(bool noisy, std::uint32_t seed, double height, int waves) : Drone(noisy, 42U, height), shaking_(noisy), tremor_(seed), waves_(waves) {}
+  Handheld(bool noisy, std::uint32_t seed, double height, int waves) : FlyingRobot(body_at(height), body_urdf(), noisy, 42U), shaking_(noisy), tremor_(seed), waves_(waves) {}
   void tick(double time, double dt) override {
-    if (shaking_ && dt > 0.0) {  // Drone::tick 안에서 카메라가 찍는다: 흔들림을 먼저, 빠르기는 지난 걸음의 것
+    if (shaking_ && dt > 0.0) {  // FlyingRobot::tick 안에서 카메라가 찍는다: 흔들림을 먼저, 빠르기는 지난 걸음의 것
       tremor_.step(std::remainder(pose.theta - last_.theta, 2.0 * M_PI) / dt, std::hypot(pose.x - last_.x, pose.y - last_.y) / dt, dt);
       last_ = pose;
     }
     wave_ = wave(time);
-    Drone::tick(time, dt);
+    FlyingRobot::tick(time, dt);
   }
   [[nodiscard]] msgs::Pose2D base_pose() const override {
     return {pose.x + tremor_.offset[0], pose.y + tremor_.offset[1], pose.theta + tremor_.offset[5] + wave_[2]};
@@ -54,7 +53,7 @@ class Handheld final : public srf_simulator::robots::Drone {
 
 class BodyNode final : public Node {
  public:
-  BodyNode(Context& context, srf_simulator::robots::Drone& body) : Node(context, "handheld_body") {
+  BodyNode(Context& context, srf_simulator::robots::FlyingRobot& body) : Node(context, "handheld_body") {
     subscribe<msgs::Twist>("cmd_vel", [&body](const msgs::Twist& twist) { body.set_command(twist); }, QOS_COMMAND);
   }
 };
@@ -62,8 +61,8 @@ class BodyNode final : public Node {
 
 SimRobot make_handheld(const RobotArgs& a) {
   SimRobot r;
-  auto* body = static_cast<srf_simulator::robots::Drone*>(a.world.add(std::make_unique<Handheld>(a.noisy, a.args.get("--seed", 42U), a.hold_height, a.args.get("--wave", 0)), a.start));
-  body->z = a.hold_height;  // 손에 든 채로 시작한다 — Drone 은 바닥 (z 0) 에서 0.5 m/s 로 떠올라, 첫 2.6 s 의 구름 (ICP 첫 장) 이 바닥 높이에서 찍혀 odom z 가 손 높이만큼 어긋났다
+  auto* body = static_cast<srf_simulator::robots::FlyingRobot*>(a.world.add(std::make_unique<Handheld>(a.noisy, a.args.get("--seed", 42U), a.hold_height, a.args.get("--wave", 0)), a.start));
+  body->z = a.hold_height;  // 손에 든 채로 시작한다 — FlyingRobot 은 바닥 (z 0) 에서 0.5 m/s 로 떠올라, 첫 2.6 s 의 구름 (ICP 첫 장) 이 바닥 높이에서 찍혀 odom z 가 손 높이만큼 어긋났다
   r.robot = body;
   r.nodes.push_back(std::make_unique<BodyNode>(a.context, *body));
   r.engine.robot_description = read_text(std::string(RGBD_SLAM_DESCRIPTION_DIR) + "/handheld.urdf");

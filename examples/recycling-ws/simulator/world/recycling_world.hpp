@@ -1,6 +1,6 @@
 #pragma once
 
-// 프로젝트 3 분리수거 미션 월드: 시설 (srf_simulator::worlds::RecyclingFacilityWorld — 미로 · 수거함 · 박스) 을 상속해 물품 (캔·페트·종이) 을 더한다.
+// 프로젝트 3 분리수거 미션 월드: 시설 (RecyclingFacilityWorld — 미로 · 수거함 · 박스) 을 상속해 물품 (캔·페트·종이) 을 더한다.
 //   미션 물품은 미로 안 임의 위치·방향 (시드 재현).
 //   진실 판정: 물품마다 어디 있는지(작업 영역·들림·어느 수거함·바닥), 낙하 기록 (시설의 벽·박스 감점은 시설이 센다).
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include <vector>
 
 #include "srf_simulator/render/scene_renderer.hpp"
-#include "srf_simulator/worlds/recycling_facility_world.hpp"
+#include "world/recycling_facility_world.hpp"
 
 namespace srf_recycling_ws::sim {
 
@@ -112,10 +112,8 @@ class RecyclableItem final : public VisualObject {
 // 물품 모양을 만든다 (종류에 맞는 여러 변형 중 하나). items.cpp
 void build_item(RecyclableItem& item, std::mt19937& rng);
 
-class RecyclingWorld final : public srf_simulator::worlds::RecyclingFacilityWorld {
+class RecyclingWorld final : public RecyclingFacilityWorld {
  public:
-  explicit RecyclingWorld(srf_simulator::worlds::RecyclingFacilityLayout layout = {});
-
   // 미션 물품을 지우고 장면 설정대로 새로 놓는다 (박스는 장면 설정의 수만큼 시설 쪽에서 다시 놓는다). 시뮬레이션 스레드에서 부른다.
   void randomize(const SceneConfig& config);
 
@@ -130,7 +128,7 @@ class RecyclingWorld final : public srf_simulator::worlds::RecyclingFacilityWorl
 
   [[nodiscard]] const SceneConfig& scene() const { return scene_; }
   [[nodiscard]] std::vector<const RecyclableItem*> items() const;
-  [[nodiscard]] const srf_simulator::worlds::BinSpec* bin_containing(const RecyclableItem& item) const;
+  [[nodiscard]] const BinSpec* bin_containing(const RecyclableItem& item) const;
   [[nodiscard]] std::string truth_json(double time) const;
   // 렌더링용: 미로·수거함·상자 (시설) 다음에 물품. opaque = 진실 뷰
   void add_render_instances(std::vector<srf_simulator::render::Instance>& out, bool opaque = false) const override;
@@ -149,7 +147,7 @@ class RecyclingWorld final : public srf_simulator::worlds::RecyclingFacilityWorl
 
  private:
   void place_items(const std::vector<Category>& list, std::mt19937& rng);
-  [[nodiscard]] int count_in(const srf_simulator::worlds::BinSpec& bin) const;
+  [[nodiscard]] int count_in(const BinSpec& bin) const;
   RecyclableItem* find_item(int id);
   void forget_item_body(const RecyclableItem& item);  // 물품을 지우기 전에 물리 몸도 지운다
   void place_item_body(RecyclableItem& item);          // 필드대로 몸을 놓는다 (속도 0)

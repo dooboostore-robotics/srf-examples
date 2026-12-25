@@ -39,8 +39,8 @@ flowchart LR
 |---|---|---|
 | `drone_walls` | 9 | 드론이 낮은 턱 (10 cm) 은 넘고 높은 벽 앞에서 선다 |
 | `turtlebot_wall` | 8 | 터틀봇이 벽을 뚫지 않고 옆으로 새지 않는다 |
-| `office_stand` | 5 | OfficeWorld (30 × 18 m) 에서 이동 매니퓰레이터가 넘어지지 않는다 |
-| `coworking_stand` | 5 | CoworkingWorld (22 × 14 m) 에서 같은 것 |
+| `office_stand` | 5 | `office.yaml` (30 × 18 m) 에서 이동 매니퓰레이터가 넘어지지 않는다 |
+| `coworking_stand` | 5 | `coworking.yaml` (22 × 14 m) 에서 같은 것 |
 | `mobile_stand` | 5 | 팔마다 6 축, IMU 가 조용한지, 카메라가 앞을 보고 손가락이 안 보이는지 |
 | `mobile_arm` | 5 | 팔 · 그리퍼가 목표대로 간다 |
 | `mobile_drive` | 6 | 0.5 m/s 로 가고 제자리에서 돈다 |

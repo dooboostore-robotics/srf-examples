@@ -11,7 +11,6 @@
 
 namespace physical_ai::sim {
 
-using Joints = HandGuidedTurtleBot::Joints;
 
 // 손이 지나는 자리: 앞 자리에서 duration 초 동안 부드럽게 옮겨 간다 (smoothstep). base = 출발 자리에서 본 몸
 struct KeyFrame {

@@ -5,18 +5,26 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "robot/robot_physics.hpp"
 #include "srf_engine/msgs.hpp"
-#include "srf_simulator/robots/robotis/turtlebot3_manipulation/turtlebot3_manipulation.hpp"
+#include "srf_simulator/robots/arm_robot.hpp"
 
 namespace physical_ai::sim {
 
-class VariedTurtleBot : public srf_simulator::robots::robotis::TurtleBot3Manipulation {
+class VariedTurtleBot : public srf_simulator::robots::ArmRobot {
  public:
-  using Base = srf_simulator::robots::robotis::TurtleBot3Manipulation;
-  using Base::Base;
+  using Base = srf_simulator::robots::ArmRobot;
+  VariedTurtleBot(bool noisy, std::optional<std::uint32_t> seed, std::string urdf_path, const std::string& srdf_path) : Base(turtlebot(srdf_path), std::move(urdf_path), noisy, seed) {}
+
+  // srf-simulator 가 주는 turtlebot3_manipulation 의 값 (바퀴 · 모터 · 그리퍼) 에 이 로봇의 SRDF
+  static srf_simulator::RobotConfig turtlebot(const std::string& srdf_path) {
+    auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/turtlebot3_manipulation_robot.yaml", srf_simulator::with_simulator_package({}));
+    config.arm->srdf = srdf_path;
+    return config;
+  }
 
   // 월드가 처음 걷기 전에. registers = 모터 레지스터의 칸 (각 4096 · 속도 0.229 rpm · 전류 2.69 mA) 으로 잘라 읽는다
   void set_physics(const RobotPhysics& physics, bool registers, const Unmodeled& unmodeled = {});

@@ -81,7 +81,6 @@ Simulation::~Simulation() {
 }
 
 void Simulation::add_robot(Robot& robot, const std::string& name, const RobotConfig& config, const Pose2D& start, int port, std::uint32_t seed) {
-  using Body = srf_simulator::robots::robotis::TurtleBot3Manipulation;
   const bool follower = &robot == &follower_;
   srf_engine::Context::Options app;
   app.name = app.network.name = name;
@@ -132,12 +131,13 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
   EngineOptions engine;
   engine.gripper_mask = std::string(PHYSICAL_AI_GRIPPER_MASKS) + "/sim_realsense_gripper_ignore_mask.json";
   engine.robot_description = urdf;
-  engine.wheel_radius = follower ? Body::kWheelRadius : options_.leader_wheel_radius;
-  engine.wheel_separation = Body::kWheelSeparation;
+  const auto& drive = *robot.body->robot().drive;
+  engine.wheel_radius = follower ? drive.wheel_radius : options_.leader_wheel_radius;
+  engine.wheel_separation = drive.wheel_separation;
   engine.leader_follower = config.leader_follower;
   engine.start = start;
   srf_engine::Context* leader = !follower || !options_.with_leader ? nullptr : link_ ? link_.get() : &leader_.app->context();
-  if (follower && options_.leader_wheel_radius != Body::kWheelRadius) engine.leader_follower["wheel_radius"] = options_.leader_wheel_radius;  // 리더의 바퀴 속도를 이 반지름으로 푼다
+  if (follower && options_.leader_wheel_radius != drive.wheel_radius) engine.leader_follower["wheel_radius"] = options_.leader_wheel_radius;  // 리더의 바퀴 속도를 이 반지름으로 푼다
   robot.engine = std::make_unique<Engine>(robot.app->context(), *robot.opencr, robot.lidar.get(), robot.camera.get(), follower ? desk_camera_.get() : nullptr, leader, engine);
   robot.app->context().parameters().set("opencr", "control_read_period", srf_engine::ParamValue{options_.status_period});
   if (!robot.engine->start()) throw std::runtime_error(name + ": 엔진을 시작하지 못했다");

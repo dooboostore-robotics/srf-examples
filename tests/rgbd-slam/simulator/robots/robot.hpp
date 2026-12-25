@@ -1,6 +1,6 @@
 #pragma once
 
-// 시뮬레이터에 올리는 "손에 든 RealSense" 하나의 설정 (robots/handheld.cpp 가 만든다): 몸 (srf_simulator::robots::Drone — 자유롭게 걷는 몸으로 쓴다) · URDF · engine 설정.
+// 시뮬레이터에 올리는 "손에 든 RealSense" 하나의 설정 (robots/handheld.cpp 가 만든다): 몸 (srf_simulator::robots::FlyingRobot — 자유롭게 걷는 몸으로 쓴다) · URDF · engine 설정.
 // 장치는 RealSense (main.cpp 가 대역 카메라를 engine 에 넣는다) 또는 sensors (3D 라이다 — 시뮬레이터 플러그인, 구름을 바로 낸다).
 #include <fstream>
 #include <functional>
@@ -14,6 +14,8 @@
 #include "srf_engine/node.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/robot.hpp"
+#include "srf_simulator/robots/flying_robot.hpp"
+#include "srf_simulator/robots/robot_descriptions.hpp"
 #include "srf_simulator/sim_plugin.hpp"
 #include "srf_simulator/world.hpp"
 
@@ -29,6 +31,14 @@ struct SimRobot {
 // --wave N: 5 초 서 있다가 좌우 (yaw ±30°) · 위아래 (pitch ±25°) · 옆 (roll ±25°) 로 2 초에 한 번씩, N 번씩 흔드는 시간 (s)
 inline constexpr double kWavePeriod = 2.0;
 inline double wave_seconds(int waves) { return 3.0 * kWavePeriod * waves; }
+
+// 떠서 걷는 몸: srf-simulator 의 작은 쿼드콥터 (drone) 를 height (m) 높이에
+inline srf_simulator::RobotConfig body_at(double height) {
+  auto config = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone_robot.yaml", srf_simulator::with_simulator_package({}));
+  config.fly->altitude = height;
+  return config;
+}
+inline std::string body_urdf() { return srf_simulator::robots::robots_directory() + "/drone_description/urdf/drone.urdf"; }
 
 struct RobotArgs {
   srf_engine::Context& context;

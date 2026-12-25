@@ -139,11 +139,12 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
 
   # 분리수거 미로 월드 + 3D 카메라 렌더러 (시뮬레이터·테스트·스냅샷 도구가 같이 쓴다)
   add_library(srf_recycling_ws_sim_world STATIC
+    simulator/world/recycling_facility_world.cpp
     simulator/world/recycling_world.cpp
     simulator/world/items.cpp)
   target_include_directories(srf_recycling_ws_sim_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/simulator)
   # 3D 렌더러 · 텍스처는 srf-simulator (srf_simulator::render — CPU 래스터 + GPU EGL/CGL). 텍스처 생성에 QImage/QPainter 를 쓴다
-  target_link_libraries(srf_recycling_ws_sim_world PUBLIC srf_engine::srf_engine srf_map::srf_map srf_simulator::srf_simulator srf_simulator::render srf_simulator::assets srf_simulator::robots Qt6::Gui)  # robots: TurtleBot3Manipulation (WafflePiArm 의 부모) · ArmCollision, assets: 물품 · 벽 · 카펫 (srf-simulator 기본 물건 · 시설 월드 RecyclingFacilityWorld)
+  target_link_libraries(srf_recycling_ws_sim_world PUBLIC srf_engine::srf_engine srf_map::srf_map srf_simulator::srf_simulator srf_simulator::render srf_simulator::assets srf_simulator::robots Qt6::Gui)  # robots: ArmRobot (WafflePiArm 의 부모) · ArmCollision, assets: 물품 · 벽 · 카펫 (srf-simulator 의 물건 · 월드 파일)
   target_compile_options(srf_recycling_ws_sim_world PRIVATE -Wall -Wextra -Wpedantic)
   # SLAM 시험: 떠 있는 시뮬레이터에 붙어 텔레옵으로 돌며 자세 오차 · 지도를 적는다 (simulator/tools/slam_trial_report.py 가 센다)
   add_executable(srf_recycling_ws_slam_trial simulator/tools/slam_trial.cpp)

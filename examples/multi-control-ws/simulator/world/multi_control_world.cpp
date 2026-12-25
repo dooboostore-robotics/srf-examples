@@ -1,26 +1,21 @@
 #include "world/multi_control_world.hpp"
 
-#include "srf_simulator/objects/hot_air_balloon/hot_air_balloon.hpp"
+#include <algorithm>
+
+#include "srf_simulator/config/world_config.hpp"
+#include "srf_simulator/objects/solid/solid.hpp"
 #include "srf_simulator/render/scene_source.hpp"
-#include "srf_simulator/worlds/arena_world.hpp"
-#include "srf_simulator/worlds/brick_room_world.hpp"
-#include "srf_simulator/worlds/town_world.hpp"
 
 namespace multi_control::sim {
 
-MultiControlWorld::MultiControlWorld(const WorldProfile& profile) : profile_(profile) {
-  if (profile.name == "room") {
-    srf_simulator::worlds::add_brick_room(*this);
-  } else if (profile.name == "town") {
-    balloon_ = srf_simulator::worlds::add_town(*this);
-  } else {
-    srf_simulator::worlds::add_arena(*this);
-  }
+MultiControlWorld::MultiControlWorld(const WorldProfile& profile)
+    : World(srf_simulator::WorldConfig::load("package://srf_simulator/worlds/" + std::string(profile.name == "room" ? "brick-room" : profile.name) + ".yaml", srf_simulator::with_simulator_package({}))),
+      profile_(profile), balloon_(dynamic_cast<srf_simulator::Solid*>(find("hot_air_balloon"))) {
   // 움직이지 않는 물체의 모양은 한 번만 만든다 (움직이는 것 · 로봇은 매 장면마다)
   std::vector<srf_simulator::RobotVisual> visuals;
   for (std::size_t i = 0; i < objects().size(); ++i) {
     const auto& object = objects()[i];
-    if (!object || !object->is_static) continue;
+    if (!object || !object->is_static || object.get() == balloon_) continue;
     visuals.clear();
     object->visuals(visuals);
     render::add_visual_instances(visuals, -1, static_instances_);
@@ -29,9 +24,10 @@ MultiControlWorld::MultiControlWorld(const WorldProfile& profile) : profile_(pro
 
 void MultiControlWorld::move_balloon(std::optional<double> x, std::optional<double> y, std::optional<double> z) {
   if (balloon_ == nullptr) return;
-  srf_engine::msgs::Pose2D at = balloon_->pose;
-  at.x = x.value_or(at.x), at.y = y.value_or(at.y);
-  balloon_->move_to(at, z.value_or(balloon_->z));
+  // 1.6 m 밑으로는 바구니가 땅에 닿는다
+  auto at = balloon_->config().pose;
+  at.x = x.value_or(at.x), at.y = y.value_or(at.y), at.z = std::max(1.6, z.value_or(at.z));
+  balloon_->put(at);
 }
 
 int MultiControlWorld::balloon_id() const {
@@ -52,7 +48,7 @@ void MultiControlWorld::add_render_instances(std::vector<render::Instance>& out,
   std::vector<srf_simulator::RobotVisual> visuals;
   for (std::size_t i = 0; i < objects().size(); ++i) {
     const auto& object = objects()[i];
-    if (!object || object->is_static || dynamic_cast<const srf_simulator::SimulatorRobot*>(object.get()) != nullptr) continue;
+    if (!object || (object->is_static && object.get() != balloon_) || dynamic_cast<const srf_simulator::SimulatorRobot*>(object.get()) != nullptr) continue;
     visuals.clear();
     object->visuals(visuals);
     render::add_visual_instances(visuals, static_cast<int>(i) + 1, out);

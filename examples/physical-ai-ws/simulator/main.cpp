@@ -130,13 +130,13 @@ int main(int argc, char** argv) {
     }
   } else {
     srf_engine::Node keyboard(simulation.follower().app->context(), "sim_ui");
+    std::optional<realsense_srf::sim::RealSenseSimUiPlugin> panel;  // 창보다 먼저 만든다: 창이 사라질 때 탭을 부른다
     srf_simulator::SceneWindow window(scene, simulation.simulator().snapshots(), keyboard, "cmd_vel_teleop", nullptr,
                                       [&simulation](double next) { simulation.simulator().runner().set_speed(next); }, speed);
     window.setWindowTitle("physical-ai simulator — leader · follower");
     window.setAttribute(Qt::WA_ShowWithoutActivating);
     window.set_simulation(&simulation.simulator().host());
     if (auto* chooser = window.findChild<QComboBox*>()) chooser->setCurrentIndex(1);  // 로봇 고르기 메뉴: 팔로워를 본다
-    std::optional<realsense_srf::sim::RealSenseSimUiPlugin> panel;
     if (auto* camera = simulation.follower().camera.get()) window.add_plugin(panel.emplace(camera));
     window.resize(1500, 900);
     window.show();
