@@ -51,7 +51,9 @@ class MapSimulation {
     body_ = static_cast<sim::HandGuidedTurtleBot*>(world_.add(std::make_unique<sim::HandGuidedTurtleBot>(false, seed, PHYSICAL_AI_URDF, PHYSICAL_AI_SRDF), start));
     body_->set_manual_arm(false);
     const std::string urdf = read_urdf();
-    world_.add_robot_mesh(*body_, std::make_shared<const render::RobotMesh>(urdf, std::filesystem::path(PHYSICAL_AI_URDF).parent_path().string()));
+    auto mesh = std::make_shared<render::RobotMesh>(urdf, std::filesystem::path(PHYSICAL_AI_URDF).parent_path().string());
+    mesh->hide_link("end_effector_link");  // URDF 표시용 빨간 상자 (실물에는 없다). 카메라는 월드가 그린 로봇도 본다
+    world_.add_robot_mesh(*body_, std::move(mesh));
     auto& slot = simulator_->add_robot(*body_, *app_);
     opencr_ = std::make_unique<opencr_srf::sim::SimulatedOpenCr>(opencr_srf::sim::SimulatedOpenCrOptions{true, seed, {}});
     simulator_->add_plugin(*opencr_, slot);

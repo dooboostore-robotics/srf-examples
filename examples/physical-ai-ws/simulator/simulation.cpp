@@ -107,7 +107,9 @@ void Simulation::add_robot(Robot& robot, const std::string& name, const RobotCon
   robot.body->set_manual_arm(false);
   if (follower && options_.follower_physics) robot.body->set_physics(*options_.follower_physics, options_.noisy, options_.unmodeled);
   const std::string urdf = read_urdf();
-  world_.add_robot_mesh(*robot.body, std::make_shared<const srf_simulator::render::RobotMesh>(urdf, std::filesystem::path(PHYSICAL_AI_URDF).parent_path().string()));
+  auto mesh = std::make_shared<srf_simulator::render::RobotMesh>(urdf, std::filesystem::path(PHYSICAL_AI_URDF).parent_path().string());
+  mesh->hide_link("end_effector_link");  // URDF 표시용 빨간 상자 (실물에는 없다). 카메라는 월드가 그린 로봇도 본다
+  world_.add_robot_mesh(*robot.body, std::move(mesh));
   auto& slot = simulator_->add_robot(*robot.body, *robot.app);
   robot.opencr = std::make_unique<opencr_srf::sim::SimulatedOpenCr>(opencr_srf::sim::SimulatedOpenCrOptions{options_.noisy, seed, {}});
   simulator_->add_plugin(*robot.opencr, slot);

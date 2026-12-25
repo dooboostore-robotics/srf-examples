@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "replay.hpp"
 #include "srf_tf/tf_topics.hpp"
@@ -162,4 +163,7 @@ SRF_TEST(wrist_camera_rides_on_the_arm) {
   const auto moved = buffer.lookup_transform("base_footprint", "camera_color_optical_frame").transform.translation;
   CHECK(color > 0), CHECK(depth > 0), CHECK(points > 1000);
   CHECK(std::hypot(moved.x - low.x, moved.y - low.y, moved.z - low.z) > 0.05);
+  std::vector<srf_simulator::render::Instance> seen;  // 카메라가 보는 월드에 URDF 의 표시용 빨간 상자 (end_effector_link) 가 없다
+  simulation.world().add_render_instances(seen);
+  CHECK(std::none_of(seen.begin(), seen.end(), [](const auto& one) { return one.material.color[0] > 0.7F && one.material.color[1] < 0.05F && one.material.color[2] < 0.05F; }));
 }
