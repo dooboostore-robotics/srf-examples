@@ -230,15 +230,15 @@ VlaPilotNode::VlaPilotNode(srf_engine::Context& context, std::string offset_path
       const std::string want = configured_model(configs_dir(this->context()), "vla");
       for (const auto& url : urls) {
         auto h = server_health(url);
-        const std::string base = h["url"].as_string();
+        const std::string base = server_base(url), shown = h["url"].as_string();
         // model.json 의 모델이 서버에 안 올라와 있으면 미리 올리라고 한 번 보낸다 (서버 · 모델마다 한 번 — 첫 집기 요청이 불러오기를 기다리지 않게)
         bool loaded = false;
         for (const auto& m : h["loaded"].as_array()) loaded = loaded || m["name"].as_string() == want;
         if (h["ok"].as_bool() && !want.empty() && !loaded && applied_.insert(base + "|" + want).second) {
           const auto r = srf_engine::http::post_json(base + "/load/" + want, "{}", 10.0);
-          logger().info("VlaPilot: %s 에 %s 를 올린다 (model.json): %s", base.c_str(), want.c_str(), r.ok ? "보냄" : r.error.c_str());
+          logger().info("VlaPilot: %s 에 %s 를 올린다 (model.json): %s", shown.c_str(), want.c_str(), r.ok ? "보냄" : r.error.c_str());
         }
-        servers[base] = std::move(h);
+        servers[shown] = std::move(h);
       }
       lock.lock();
       servers_ = servers.dump();
@@ -321,14 +321,15 @@ void VlaPilotNode::publish_status() {
   {
     std::lock_guard<std::mutex> lock(mutex_);
     out = progress_;
+    out["url"] = srf_engine::http::shown_url(progress_["url"].as_string());
     out["last"] = srf_engine::Json::parse(last_).value_or(srf_engine::Json());
     out["servers"] = srf_engine::Json::parse(servers_).value_or(srf_engine::Json::object());
     out["model"] = configured_model(configs_dir(this->context()), "vla");  // 로봇이 쓸 모델 (model.json) — 서버의 name 은 그 서버가 마지막에 올린 것이라 다를 수 있다
-    out["chosen"] = configured_value(configs_dir(this->context()), "vla", "url");  // viz 에서 고른 서버 (model.json) — 없으면 "" (정책 파일의 서버)
+    out["chosen"] = srf_engine::http::shown_url(configured_value(configs_dir(this->context()), "vla", "url"));  // viz 에서 고른 서버 (model.json) — 없으면 "" (정책 파일의 서버)
     srf_engine::Json planner = srf_engine::Json::object();  // Claude 쥘 곳: 서버마다 /health · 집기가 쓸 주소 (model.json planner.url, 없으면 정책)
     planner["servers"] = srf_engine::Json::parse(planner_servers_).value_or(srf_engine::Json::object());
     const auto planner_chosen = configured_value(configs_dir(this->context()), "planner", "url");
-    planner["chosen"] = planner_chosen.empty() ? planner_default_ : planner_chosen;
+    planner["chosen"] = srf_engine::http::shown_url(planner_chosen.empty() ? planner_default_ : planner_chosen);
     planner["mode"] = configured_value(configs_dir(this->context()), "planner", "mode");  // 집기 방식 (model.json) — "" 이면 정책대로
     out["planner"] = planner;
     out["req_at"] = req_at_ms_;
@@ -392,7 +393,7 @@ srf_engine::msgs::String VlaPilotNode::run(Handle& handle) {
     std::lock_guard<std::mutex> lock(mutex_);
     joint_offset_ = offset;
   }
-  logger().info("VlaPilot: \"%s\" 시작 (%s, %d 칸마다 다시 묻는다, %.0f Hz, %.0f s, 관절 offset %.2f %.2f %.2f %.2f)", task.c_str(), url.c_str(), execute_steps, hz, timeout_s,
+  logger().info("VlaPilot: \"%s\" 시작 (%s, %d 칸마다 다시 묻는다, %.0f Hz, %.0f s, 관절 offset %.2f %.2f %.2f %.2f)", task.c_str(), srf_engine::http::shown_url(url).c_str(), execute_steps, hz, timeout_s,
                 joint_offset_[0], joint_offset_[1], joint_offset_[2], joint_offset_[3]);
   std::vector<VlaAction> chunk;
   double chunk_t0 = 0.0;
@@ -419,7 +420,7 @@ srf_engine::msgs::String VlaPilotNode::run(Handle& handle) {
       ++requests;
       total_ms += reply->ms;
       if (!reply->actions) {
-        logger().warn("VlaPilot: 서버 (%s): %s", url.c_str(), reply->error.c_str());
+        logger().warn("VlaPilot: 서버 (%s): %s", srf_engine::http::shown_url(url).c_str(), reply->error.c_str());
         if (++failures >= 3) return finish(false, "server", reply->error);
       } else {
         failures = 0;

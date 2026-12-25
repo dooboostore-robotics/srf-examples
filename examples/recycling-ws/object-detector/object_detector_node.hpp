@@ -17,6 +17,7 @@
 #include "perception.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
+#include "srf_engine/util/http.hpp"
 #include "srf_tf/buffer.hpp"
 #include "srf_tf/tf_topics.hpp"
 
@@ -89,7 +90,7 @@ class ObjectDetectorNode final : public srf_engine::Node {
   };
   Panel panel() {
     std::lock_guard<std::mutex> lock(mutex_);
-    return {options_.detect_url, server_, status_error_, watching_.load(), rate_rs_.shown_rate, rate_rs_.shown_ms,
+    return {srf_engine::http::shown_url(options_.detect_url), server_, status_error_, watching_.load(), rate_rs_.shown_rate, rate_rs_.shown_ms,
             rate_rs_.responses ? rate_rs_.response_ms / static_cast<double>(rate_rs_.responses) : 0.0, rate_rs_.sent_bytes / 1024.0,
             rate_rs_.requests, rate_rs_.responses, rate_rs_.last_body};
   }

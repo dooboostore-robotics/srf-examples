@@ -16,11 +16,18 @@ inline std::string server_base(const std::string& url) {
   return url.substr(0, url.find('/', scheme == std::string::npos ? 0 : scheme + 3));
 }
 
+// "http://host:port/detect/sim_v3" → "sim_v3" (안 골랐으면 ""). 토픽으로 나간다: ? 뒤의 열쇠는 이름이 아니다
+inline std::string detect_model(const std::string& url) {
+  const std::string shown = srf_engine::http::shown_url(url);
+  const auto at = shown.find("/detect/");
+  return at == std::string::npos ? "" : shown.substr(at + 8);
+}
+
 // {"url": 서버 주소, "ok", "at": 잰 시각 (epoch ms), "ms": 왕복, "name"·"model"·"models"·"loaded"·"loading"·"error"·"stats"·"last" (서버가 준 것 — cloude_ai_server 는 호출 통계 · 마지막 호출) 또는 "error" (닿지 않음)}
 inline srf_engine::Json server_health(const std::string& url, double timeout_s = 2.0) {
   srf_engine::Json out = srf_engine::Json::object();
   const std::string base = server_base(url);
-  out["url"] = base;
+  out["url"] = srf_engine::http::shown_url(base);  // 토픽으로 나간다: 주소 속 열쇠는 빼고
   out["at"] = std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
   const auto t0 = std::chrono::steady_clock::now();
   const auto response = srf_engine::http::get(base + "/health", timeout_s);
