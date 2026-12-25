@@ -119,12 +119,13 @@ SRF_TEST(fit_json_carries_the_robot_and_the_round_trip) {
 // 답 폴더 하나 = 진짜 하나: 다른 씨가 앞의 숨긴 값을 덮어쓰면 그 폴더의 참 자세와 짝이 깨진다
 SRF_TEST(truth_keeps_the_answers_of_another_seed) {
   const std::string root = (std::filesystem::temp_directory_path() / ("twin_answers_" + std::to_string(getpid()))).string();
-  const auto record = [&](const char* seed) { return run({TRUTH_PROGRAM, "--seed", seed, "--answers", root, "--motion", "curve", "--record", root + "/curve.mcap"}); };
-  CHECK_EQ(0, record("7"));
+  const auto record = [&](const char* seed, const std::string& file) { return run({TRUTH_PROGRAM, "--seed", seed, "--answers", root, "--motion", "curve", "--record", root + "/" + file}); };
+  CHECK_EQ(0, record("7", "curve.mcap"));
   const auto kept = sim::RobotPhysics::load(root + "/physics.yaml").value;
-  CHECK_EQ(1, record("8"));
+  CHECK_EQ(1, record("8", "other.mcap"));
   CHECK(kept == sim::RobotPhysics::load(root + "/physics.yaml").value);
-  CHECK_EQ(0, record("7"));  // 같은 씨는 다시 찍는다
+  CHECK_EQ(1, record("7", "curve.mcap"));  // 녹화는 덮어쓰지 않는다
+  CHECK_EQ(0, record("7", "again.mcap"));  // 같은 씨는 다시 찍는다
   // --arm 은 정해진 팔 동작의 녹화만: 토크를 끈 시각을 그 동작에서 가져온다
   CHECK_EQ(1, run({CALIBRATE_PROGRAM, "--robot", "truth-7", "--arm", root + "/curve.mcap", "--base", root + "/curve.mcap", "--out", root + "/found", "--iterations", "1"}));
   CHECK(!std::filesystem::exists(root + "/found/report.txt"));

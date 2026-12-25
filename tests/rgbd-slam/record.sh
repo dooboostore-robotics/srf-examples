@@ -17,10 +17,11 @@ for world in ${WORLDS:-office coworking maze}; do
     name="${world}_${body}_s${SEED:-42}"
     if [ -f "$dir/$name.mcap" ]; then echo "있다: $name.mcap"; continue; fi
     port=$((port + 1))
+    part="$dir/$name.$(date +%Y%m%d-%H%M%S).mcap.part"  # 녹화는 덮어쓰지 않는다: 끊긴 것이 있어도 새 이름
     "$build/rgbd-slam/rgbd_slam_simulator" --security off --headless --port "$port" --maps "$(mktemp -d)" --world "$world" --body "$body" --seed "${SEED:-42}" \
-      --speed "${SPEED:-1}" --duration "${DURATION:-300}" --record "$dir/$name.mcap.part" > "$dir/$name.log" 2>&1 \
-      && [ "$(stat -c %s "$dir/$name.mcap.part")" -gt 1000000 ] `# 1 MB 아래 = 구름이 없다 (예: maze 는 물리가 없어 3D 라이다가 쏠 형상이 없다)` \
-      && mv "$dir/$name.mcap.part" "$dir/$name.mcap" && echo "담음: $name ($(grep -o '메시지.*' "$dir/$name.log"))" || echo "[FAIL] $name (로그: $dir/$name.log)" &
+      --speed "${SPEED:-1}" --duration "${DURATION:-300}" --record "$part" > "$dir/$name.log" 2>&1 \
+      && [ "$(stat -c %s "$part")" -gt 1000000 ] `# 1 MB 아래 = 구름이 없다 (예: maze 는 물리가 없어 3D 라이다가 쏠 형상이 없다)` \
+      && mv -n "$part" "$dir/$name.mcap" && echo "담음: $name ($(grep -o '메시지.*' "$dir/$name.log"))" || echo "[FAIL] $name (로그: $dir/$name.log)" &
     jobs+=($!)
     if [ ${#jobs[@]} -ge "${JOBS:-2}" ]; then wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); fi
   done

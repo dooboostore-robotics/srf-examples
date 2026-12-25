@@ -21,6 +21,7 @@
 #include "robot_body.hpp"
 #include "srf_control/nodes/controller_manager_node.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
+#include "srf_point_cloud_reconstruction/nodes/esdf_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_nav/nodes/collision_monitor_node.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
@@ -303,12 +304,24 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
       moveit_parameters["pose_names"] = names;
     }
     // nav2처럼 planning(planner)과 실행(executor)을 별도 노드로 나눈다.
+    auto planner_parameters = moveit_parameters;
+    for (const auto& [name, value] : options_.moveit_planner) planner_parameters[name] = value;
+    if (!options_.srdf_path.empty()) planner_parameters["robot_description_semantic"] = read_text(options_.srdf_path);
     moveit_planner_ = std::make_unique<srf_manipulation::MoveItPlannerNode>(
-        context_, "moveit_planner", moveit_parameters);
+        context_, "moveit_planner", planner_parameters);
+    if (!options_.esdf.empty() && camera_ != nullptr && options_.enable_camera) {
+      auto& parameters = context_.parameters();
+      auto esdf = options_.esdf;
+      esdf["enable_esdf"] = parameters.get("moveit_planner", "read_esdf_world");
+      esdf_ = std::make_unique<srf_point_cloud_reconstruction::EsdfNode>(context_, "esdf", esdf);
+      parameters.add_on_change("moveit_planner", "read_esdf_world", [&parameters](const srf_engine::ParamValue& on) { parameters.set("esdf", "enable_esdf", on); });
+    }
     moveit_executor_ = std::make_unique<srf_manipulation::MoveItExecutorNode>(
         context_, "moveit_executor", moveit_parameters);
+    auto group_parameters = moveit_parameters;
+    for (const auto& [name, value] : options_.move_group) group_parameters[name] = value;
     move_group_ = std::make_unique<srf_manipulation::MoveGroupNode>(
-        context_, "move_group", moveit_parameters);
+        context_, "move_group", group_parameters);
   }
 
   if (options_.enable_map) {

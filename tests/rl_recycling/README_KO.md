@@ -39,6 +39,11 @@ flowchart LR
 | `rl_controller_server` `sensor_timeout` · `hold_current` | 0.35 s · 0.30 A |
 | `rl_pick` `enable` · `rate` | false · 20 Hz |
 | `rl_pick` `descend_speed` · `max_time` · `release_time` | 0.08 m/s · 6 s · 1.1 s |
+| `moveit_planner` `read_esdf_world` | false |
+
+**팔 둘레의 3D 지도** (`moveit_planner` 의 `read_esdf_world`, 실행 중에 켜고 끈다): 팔의 모든 길을 손목 카메라가 본 것에 대 보고, 무엇에 닿거나 지도가 없거나 2 초 넘게 오래됐으면 거절한다. 아무도 못 본 곳은 지나간다 (`unseen_space: free`). 이 스위치 하나가 `esdf` 노드도 켜고 끈다. 설정은 같은 파일에 있다. 알아 둘 것 둘:
+- 미션은 무엇을 쥘지 말하지 않는다. 그래서 집을 물건도 손을 막는다.
+- `rl_pick` 의 내리기는 planner 를 거치지 않아 검사하지 않는다.
 
 ## 켜기
 

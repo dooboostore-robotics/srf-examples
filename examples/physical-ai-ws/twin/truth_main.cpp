@@ -10,12 +10,14 @@
 
 #include <pthread.h>
 #include <signal.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <exception>
 #include <filesystem>
 #include <memory>
@@ -211,7 +213,7 @@ int run(int argc, char** argv) {
   options.record = record;
   if (unmodeled) options.unmodeled = {0.25 * sim::kDeg, 0.10, 60.0}, options.seams = true;
   std::optional<srf_twin::Commands> played;
-  if (!name.empty()) played = name == "pick" || name == "approach" ? picked_by_hand(name, answers + "/hand_" + name + ".mcap") : sim::motion(name);
+  if (!name.empty()) played = name == "pick" || name == "approach" ? picked_by_hand(name, answers + "/hand_" + name + "_" + std::to_string(std::time(nullptr)) + "_" + std::to_string(::getpid()) + ".mcap") : sim::motion(name);
   if (live) {
     options.network = true, options.wrist_camera = camera;
     options.port = port - 1;  // Simulation 은 팔로워를 +1 에 연다

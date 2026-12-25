@@ -33,8 +33,9 @@ if [ -z "$found" ]; then
     mkdir -p "$twin/runs/$seed"
     log="$twin/runs/$seed/log.txt"
     : > "$log"
-    for motion in arm base; do "$bin/physical_ai_truth" --seed "$seed" --answers "$truth/answers/$seed" --motion $motion --record "$twin/runs/$seed/$motion.mcap" >> "$log" 2>&1 || { tail -3 "$log" >&2; exit 1; }; done
-    "$bin/physical_ai_twin_calibrate" --robot "truth-$seed" --arm "$twin/runs/$seed/arm.mcap" --base "$twin/runs/$seed/base.mcap" --out "$twin/found/$seed" 2>> "$log" || { grep -a "\[calibrate\]" "$log" >&2; echo "[run-twin] 맞추지 못했다 (기록: $log)" >&2; exit 1; }
+    run="$twin/runs/$seed/$(date +%Y%m%d-%H%M%S)"  # 녹화는 덮어쓰지 않는다: 다시 맞추면 새 이름
+    for motion in arm base; do "$bin/physical_ai_truth" --seed "$seed" --answers "$truth/answers/$seed" --motion $motion --record "$run-$motion.mcap" >> "$log" 2>&1 || { tail -3 "$log" >&2; exit 1; }; done
+    "$bin/physical_ai_twin_calibrate" --robot "truth-$seed" --arm "$run-arm.mcap" --base "$run-base.mcap" --out "$twin/found/$seed" 2>> "$log" || { grep -a "\[calibrate\]" "$log" >&2; echo "[run-twin] 맞추지 못했다 (기록: $log)" >&2; exit 1; }
   fi
 fi
 scene=approach demo_args=()

@@ -690,7 +690,7 @@ void Trial::run(unsigned seed, int goals, const std::string& shots) {
   std::map<std::string, int> skips;
   Motion looking;
   const auto go = [&](const Joints& q) {
-    const auto now = scene(*s, box(*s, map, false), swept, manip::PlanningScene::Unseen::kIgnored);
+    const auto now = scene(*s, box(*s, map, false), swept, manip::PlanningScene::Unseen::kFree);
     const auto planned = plan("srf_moveit/RRTConnectPlanner", joints_of(*s), q, [&](const Joints& j) { return now.why_invalid(j); });
     if (!planned.success) return refused = planned.error, false;
     const auto m = execute(*s, planned.trajectory, [&, tick = 0](double) mutable {
@@ -705,10 +705,10 @@ void Trial::run(unsigned seed, int goals, const std::string& shots) {
   bool right = false;
   {  // 켠 직후 둘러보기의 첫 움직임이 되나 — 둘러보기처럼 못 본 곳을 지나서 / 여느 목표처럼 막아서
     const Joints q{-1.5 * M_PI / 3.0, kCruise[1], kCruise[2], 59.0 * M_PI / 180.0 - 0.523598776 - kCruise[1] - kCruise[2]};
-    for (const auto unseen : {manip::PlanningScene::Unseen::kIgnored, manip::PlanningScene::Unseen::kSweptFree}) {
+    for (const auto unseen : {manip::PlanningScene::Unseen::kFree, manip::PlanningScene::Unseen::kSweptFree}) {
       const auto view = scene(*s, start_box, start_swept, unseen);
       const auto planned = plan("srf_moveit/RRTConnectPlanner", joints_of(*s), q, [&](const Joints& j) { return view.why_invalid(j); });
-      std::printf("first\t%u\t%s\t%d\t%s\n", seed, unseen == manip::PlanningScene::Unseen::kIgnored ? "look_around" : "goal", planned.success, planned.error.c_str());
+      std::printf("first\t%u\t%s\t%d\t%s\n", seed, unseen == manip::PlanningScene::Unseen::kFree ? "look_around" : "goal", planned.success, planned.error.c_str());
     }
   }
   for (const double down : {59.0, 30.0, 0.0, -30.0, -60.0}) {

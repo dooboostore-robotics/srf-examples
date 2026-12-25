@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@ namespace srf_engine::sensor {
 class SensorManager;
 }
 namespace srf_point_cloud_reconstruction {
+class EsdfNode;
 class PointCloudReconstructionNode;
 }
 namespace srf_cartographer {
@@ -106,6 +108,10 @@ struct EngineOptions {
   bool enable_robot_state_publisher = true;
   bool enable_camera = true;
   // 검출기 서버 (tools/detect_server.py: 물체·회수통 bbox + AprilTag) — 미션 (2v) 이 쓴다
+  // 팔 둘레의 3D 지도 (configs/rl_recycling.yaml 의 esdf · moveit_planner · move_group): 비어 있으면 esdf 노드를 띄우지 않는다.
+  //   켜고 끄는 것은 moveit_planner 의 read_esdf_world 하나 — esdf 의 enable_esdf 는 그것을 따라간다
+  std::string srdf_path;
+  std::map<std::string, srf_engine::ParamValue> esdf, moveit_planner, move_group;
   double wheel_radius = 0.033;
   double wheel_separation = 0.287;
 
@@ -184,6 +190,7 @@ class Engine {
   std::unique_ptr<srf_system_agent::SystemAgentNode> system_agent_;
   std::unique_ptr<srf_control::ControllerManagerNode> controller_manager_;
   std::unique_ptr<srf_localization::EkfNode> ekf_;
+  std::unique_ptr<srf_point_cloud_reconstruction::EsdfNode> esdf_;  // 팔 둘레의 3D 지도
   std::unique_ptr<srf_manipulation::MoveItPlannerNode> moveit_planner_;
   std::unique_ptr<srf_manipulation::MoveItExecutorNode> moveit_executor_;
   std::unique_ptr<srf_manipulation::MoveGroupNode> move_group_;
