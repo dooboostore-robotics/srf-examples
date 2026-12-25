@@ -45,6 +45,12 @@ SRF_TEST(a_robot_with_a_realsense_and_a_picam_gets_the_frames_of_both) {
     }
     return seen;
   };
+  // CPU 로 그리는 기계 (CI) 는 첫 장까지 몇 초가 걸린다: 셋 다 한 장씩 나온 뒤부터 센다
+  Seen first;
+  for (int i = 0; i < 10 && !(first.color > 0 && first.depth > 0 && first.front > 0); ++i) {
+    const Seen more = run();
+    first.color += more.color, first.depth += more.depth, first.front += more.front;
+  }
   const Seen both = run();
   std::printf("both: color %d depth %d front %d\n", both.color, both.depth, both.front);
   CHECK(both.color > 5 && both.depth > 5);
