@@ -64,6 +64,12 @@ SRF_TEST(vla_status_hides_the_secrets_of_the_address) {
   CHECK(clean);
 }
 
+SRF_TEST(detect_model_is_the_name_without_the_query) {
+  CHECK_EQ(std::string("sim_v3"), rl_recycling::detect_model("http://user:hunter2@127.0.0.1:8768/detect/sim_v3?key=K3Y"));
+  CHECK_EQ(std::string("sim_v3"), rl_recycling::detect_model("http://127.0.0.1:8768/detect/sim_v3"));
+  CHECK_EQ(std::string(), rl_recycling::detect_model("http://127.0.0.1:8768/detect?key=/detect/K3Y"));
+}
+
 SRF_TEST(vla_front_window) {
   srf_engine::msgs::LaserScan scan;
   scan.angle_min = -3.14159265358979323846, scan.angle_increment = 2.0 * 3.14159265358979323846 / 360.0;

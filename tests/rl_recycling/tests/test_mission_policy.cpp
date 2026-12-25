@@ -31,6 +31,17 @@ SRF_TEST(mission_policy_default_file_clean) {
   CHECK_EQ(std::string("default"), r.policy.name);
 }
 
+// 기본값과 다른 값은 로그로 (rosout) 나간다: 주소 속 열쇠는 없다. 정책이 쓰는 값은 그대로
+SRF_TEST(mission_policy_log_hides_the_secrets_of_an_address) {
+  const auto dir = temp_policy_dir();
+  const std::string url = "http://user:hunter2@127.0.0.1:9/act?key=K3Y";
+  put(dir, "keyed", "name: keyed\npick:\n  vla:\n    url: \"" + url + "\"\n");
+  const auto r = rl_recycling::load_mission_policy(dir, "keyed");
+  CHECK_EQ(url, r.policy.pick.vla.url);
+  CHECK_EQ(1u, r.changed.size());
+  CHECK_EQ(std::string("pick.vla.url=\"http://127.0.0.1:9/act\""), r.changed.at(0));
+}
+
 SRF_TEST(mission_policy_extends_and_errors) {
   using namespace rl_recycling;
   const auto dir = temp_policy_dir();

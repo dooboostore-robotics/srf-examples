@@ -8,6 +8,7 @@
 #include <functional>
 #include <stdexcept>
 
+#include "srf_engine/util/http.hpp"
 #include "srf_engine/util/yaml.hpp"
 
 namespace rl_recycling {
@@ -15,6 +16,11 @@ namespace rl_recycling {
 namespace {
 
 const srf_engine::Json kNull;
+
+// 로그 (rosout 토픽) 에 보일 값: 주소면 그 속의 열쇠를 뺀다
+std::string shown(const std::string& path, const srf_engine::Json& v) {
+  return v.is_string() && path.ends_with(".url") ? srf_engine::Json(srf_engine::http::shown_url(v.as_string())).dump() : v.dump();
+}
 
 // "a.b.c" 로 찾는다. 없으면 null
 const srf_engine::Json& at_path(const srf_engine::Json& j, const std::string& path, bool schema) {
@@ -156,7 +162,7 @@ PolicyLoad load_mission_policy(const std::string& dir, const std::string& name) 
     if (why.empty() && !rule.is_null()) why = in_range(v, rule);
     if (!why.empty()) {
       field = before;
-      r.warnings.push_back(std::string(path) + " = " + v.dump() + ": " + why + " → 기본값 " + to_json(field).dump());
+      r.warnings.push_back(std::string(path) + " = " + shown(path, v) + ": " + why + " → 기본값 " + to_json(field).dump());
     }
   });
   std::vector<std::string> paths;
@@ -168,7 +174,7 @@ PolicyLoad load_mission_policy(const std::string& dir, const std::string& name) 
   visit_policy(const_cast<MissionPolicy&>(defaults), [&](const char* path, auto& field) { base_dump.emplace_back(path, to_json(field).dump()); });
   std::size_t i = 0;
   visit_policy(r.policy, [&](const char* path, auto& field) {
-    if (const auto now = to_json(field).dump(); now != base_dump[i++].second) r.changed.push_back(std::string(path) + "=" + now);
+    if (const auto now = to_json(field).dump(); now != base_dump[i++].second) r.changed.push_back(std::string(path) + "=" + shown(path, to_json(field)));
   });
   return r;
 }

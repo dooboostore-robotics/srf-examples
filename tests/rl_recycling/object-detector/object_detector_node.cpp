@@ -716,8 +716,7 @@ void ObjectDetectorNode::publish_status(std::optional<std::string> error) {
   {
     std::lock_guard<std::mutex> lock(mutex_);
     out["detect_url"] = srf_engine::http::shown_url(options_.detect_url);
-    const auto at = options_.detect_url.find("/detect/");
-    out["model"] = at == std::string::npos ? "" : options_.detect_url.substr(at + 8);  // 고른 검출기 모델 (없으면 "" — 검출 요청이 400)
+    out["model"] = detect_model(options_.detect_url);  // 고른 검출기 모델 (없으면 "" — 검출 요청이 400)
     if (error) status_error_ = *error;
     out["error"] = status_error_;
     out["server"] = srf_engine::Json::parse(server_).value_or(srf_engine::Json());
