@@ -177,7 +177,7 @@ ObjectDetectorNode::ObjectDetectorNode(srf_engine::Context& context, Options opt
       std::string error;
       out["ok"] = set_configured_value(configs_dir(this->context()), "detector", "url", base, error);
       if (!error.empty()) out["error"] = error;
-      out["url"] = base;
+      out["url"] = srf_engine::http::shown_url(base);
       publish_status(std::nullopt);
       return srf_engine::msgs::String{out.dump()};
     }
@@ -269,7 +269,7 @@ ObjectDetectorNode::ObjectDetectorNode(srf_engine::Context& context, Options opt
       for (const auto& base : bases) {
         auto h = server_health(base);
         if (base == current) health = h.dump();
-        all[base] = std::move(h);
+        all[h["url"].as_string()] = std::move(h);
       }
       {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -298,7 +298,7 @@ ObjectDetectorNode::ObjectDetectorNode(srf_engine::Context& context, Options opt
     out["cameras"] = cameras;
     publish<srf_engine::msgs::String>("camera/fov", srf_engine::msgs::String{out.dump()}, srf_engine::QOS_LATCHED);
   }
-  logger().info("ObjectDetector: ready (service=object_detector/watch, topic=object_detector/seen, detect=%s)", options_.detect_url.c_str());
+  logger().info("ObjectDetector: ready (service=object_detector/watch, topic=object_detector/seen, detect=%s)", srf_engine::http::shown_url(options_.detect_url).c_str());
 }
 
 ObjectDetectorNode::~ObjectDetectorNode() {
@@ -715,14 +715,14 @@ void ObjectDetectorNode::publish_status(std::optional<std::string> error) {
   out["watching"] = watching_.load();
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    out["detect_url"] = options_.detect_url;
+    out["detect_url"] = srf_engine::http::shown_url(options_.detect_url);
     const auto at = options_.detect_url.find("/detect/");
     out["model"] = at == std::string::npos ? "" : options_.detect_url.substr(at + 8);  // 고른 검출기 모델 (없으면 "" — 검출 요청이 400)
     if (error) status_error_ = *error;
     out["error"] = status_error_;
     out["server"] = srf_engine::Json::parse(server_).value_or(srf_engine::Json());
     out["servers"] = srf_engine::Json::parse(servers_).value_or(srf_engine::Json::object());
-    out["chosen"] = server_base(options_.detect_url);  // 지금 쓰는 서버
+    out["chosen"] = srf_engine::http::shown_url(server_base(options_.detect_url));  // 지금 쓰는 서버
     srf_engine::Json rate = srf_engine::Json::object(), round = srf_engine::Json::object();
     rate["realsense"] = rate_rs_.shown_rate;
     round["realsense"] = rate_rs_.shown_ms;
@@ -864,7 +864,7 @@ bool ObjectDetectorNode::look(std::string& error) {
     if (response.ok) ++r.responses, r.response_ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sent).count();
   }
   if (!response.ok) {
-    error = "검출기 서버(" + url + "): " + (response.error.empty() ? "http " + std::to_string(response.status) : response.error);
+    error = "검출기 서버(" + srf_engine::http::shown_url(url) + "): " + (response.error.empty() ? "http " + std::to_string(response.status) : response.error);
     return false;
   }
   const std::string body = response.body;

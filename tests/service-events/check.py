@@ -15,7 +15,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SKIP = {"build", "_deps", ".git", "node_modules", "default-ws"}
+SKIP = {"build", "_deps", ".git", "node_modules", "artifacts", "default-ws"}
 CALL = re.compile(r"(?<![\w:])(?:[\w>()]+(?:\.|->))*(?:template )?(create_service|serve)\s*(<|\()")
 
 

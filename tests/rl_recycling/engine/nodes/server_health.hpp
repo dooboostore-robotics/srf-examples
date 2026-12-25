@@ -20,7 +20,7 @@ inline std::string server_base(const std::string& url) {
 inline srf_engine::Json server_health(const std::string& url, double timeout_s = 2.0) {
   srf_engine::Json out = srf_engine::Json::object();
   const std::string base = server_base(url);
-  out["url"] = base;
+  out["url"] = srf_engine::http::shown_url(base);  // 토픽으로 나간다: 주소 속 열쇠는 빼고
   out["at"] = std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
   const auto t0 = std::chrono::steady_clock::now();
   const auto response = srf_engine::http::get(base + "/health", timeout_s);

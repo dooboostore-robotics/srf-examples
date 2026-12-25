@@ -359,7 +359,7 @@ MissionManagerNode::MissionManagerNode(srf_engine::Context& context, std::vector
       try {
         const auto loaded = load_mission_policy(dir, name);
         p["vla"] = loaded.policy.pick.vla.enabled;
-        p["url"] = loaded.policy.pick.vla.url;
+        p["url"] = srf_engine::http::shown_url(loaded.policy.pick.vla.url);
         p["fallback"] = loaded.policy.pick.vla.fallback;
         p["warnings"] = static_cast<std::int64_t>(loaded.warnings.size());
       } catch (const std::exception& e) {

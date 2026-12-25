@@ -1,6 +1,7 @@
 // vla_pilot: 서버 요청 (multipart) · 답 (행동 묶음) · 앞 라이다 (학습 데이터와 같게)
 #include <chrono>
 #include <cmath>
+#include <mutex>
 #include <thread>
 
 #include "nodes/server_health.hpp"
@@ -35,6 +36,32 @@ SRF_TEST(vla_request_parts) {
 SRF_TEST(server_base_url) {
   CHECK_EQ(std::string("http://pa200.local:8766"), rl_recycling::server_base("http://pa200.local:8766/act"));
   CHECK_EQ(std::string("http://127.0.0.1:8768"), rl_recycling::server_base("http://127.0.0.1:8768"));
+}
+
+// 서버 주소에 열쇠가 있어도 상태 토픽에는 없다: 붙은 App 모두가 받고 녹화에도 남는다
+SRF_TEST(vla_status_hides_the_secrets_of_the_address) {
+  using srf_engine::msgs::String;
+  const std::string url = "http://user:hunter2@127.0.0.1:9/act?key=K3Y";
+  const auto hidden = [](const std::string& text) { return text.find("hunter2") == std::string::npos && text.find("K3Y") == std::string::npos; };
+  const auto health = rl_recycling::server_health(url, 0.5);
+  CHECK_EQ(std::string("http://127.0.0.1:9"), health["url"].as_string());
+  CHECK(hidden(health.dump()));
+  srf_engine::Context context;
+  rl_recycling::VlaPilotNode pilot(context, "");
+  std::mutex mutex;
+  std::string running;
+  bool clean = true;
+  const auto status = context.topics().subscribe<String>("vla_pilot/status", [&](const String& text) {
+    std::lock_guard<std::mutex> lock(mutex);
+    clean = clean && hidden(text.data);
+    if (text.data.find("\"running\"") != std::string::npos) running = text.data;
+  }, srf_engine::QOS_LATCHED);
+  srf_engine::ActionClient<String, String, String> client(context, "vla_pick");
+  const auto goal = client.send_goal(String{R"({"url":")" + url + R"(","timeout_s":30})"});
+  for (int i = 0; i < 100 && goal->result(0.05).status == srf_engine::GoalStatus::Accepted; ++i) {}
+  std::lock_guard<std::mutex> lock(mutex);
+  CHECK(running.find("http://127.0.0.1:9/act") != std::string::npos);  // 어느 서버인지는 보인다
+  CHECK(clean);
 }
 
 SRF_TEST(vla_front_window) {
