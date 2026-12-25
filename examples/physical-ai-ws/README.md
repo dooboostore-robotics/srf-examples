@@ -141,7 +141,7 @@ All between simulations, on a laptop. **Not measured on real robots yet.**
 
 ### How well the copy follows the real one (2026-12-23)
 
-8 real ones with different hidden physical values (seeds 201–208), scored on motions that were not used for matching. Median of the 8.
+8 real ones with different hidden physical values (seeds 201–208), scored on motions that were not used for matching. Median of the 8. Measured with a robot that had no wrist camera (12-23); it is being measured again with the camera on.
 
 | | Typical values | After matching | Improved |
 |---|---|---|---|
