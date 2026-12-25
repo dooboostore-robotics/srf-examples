@@ -31,7 +31,7 @@ A workspace where a person moves a leader robot by hand, a follower robot copies
 
 ## Flow
 
-The states of following (off → aligning → 1:1 → holding) and the safety rules: [srf-teleop](../../libs/srf-teleop/docs/architecture.md#states). The flow between real robot and copy is [below](#real--copy).
+The states of following (off → aligning → 1:1 → holding) and the safety rules: [srf-teleop](https://github.com/dooboostore-robotics/srf-teleop/blob/main/docs/architecture.md#states). The flow between real robot and copy is [below](#real--copy).
 
 ![The web's camera tab: wrist cameras of the follower (top) and the leader (bottom). Color · depth · points](docs/images/web-camera.png)
 
@@ -99,7 +99,7 @@ A recording of real robots gives the difference between real and simulated. Obje
 
 ## Real ↔ copy
 
-This makes a simulation (the copy) that moves exactly like the real robot. There is no real robot yet, so a simulation whose physical values are secretly off plays the real one (truth). Only the topics and recordings a real robot would have pass between the two. The engine that matches and follows is [srf-twin](../../libs/srf-twin); this app runs it and lets you check by eye.
+This makes a simulation (the copy) that moves exactly like the real robot. There is no real robot yet, so a simulation whose physical values are secretly off plays the real one (truth). Only the topics and recordings a real robot would have pass between the two. The engine that matches and follows is [srf-twin](https://github.com/dooboostore-robotics/srf-twin); this app runs it and lets you check by eye.
 
 ```mermaid
 flowchart LR

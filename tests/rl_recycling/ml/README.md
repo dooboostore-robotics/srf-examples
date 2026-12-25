@@ -2,7 +2,7 @@ English · [한국어](README_KO.md)
 
 # ml — where the recycling robot learns
 
-The tools are in [libs/srf-gym](../../../libs/srf-gym); only the tasks are here. Layout · names · the way of running follow our Isaac Lab training folder.
+The tools are in [libs/srf-gym](https://github.com/dooboostore-robotics/srf-gym); only the tasks are here. Layout · names · the way of running follow our Isaac Lab training folder.
 
 ## Flow
 

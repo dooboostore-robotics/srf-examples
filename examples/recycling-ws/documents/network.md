@@ -29,7 +29,7 @@ Goal: the robot (pak), GPU server (pa200) and development PC find each other by 
 | TCP **7860** | Labeler (`127.0.0.1` — this computer only) | Browser | `data-maker/run-labeler.sh` → `libs/data-studio` |
 
 Change the AI servers' bind address with `SRF_RECYCLING_WS_AI_BIND` (default `0.0.0.0`).
-Who may connect to the engine and the gateway is set in the `network` section of the file given with `--config` (`security` · `key_file` · `clients` · `servers`). Both sides must have security on, or both off. The gateway also takes `--security on|off` · `--key-file` · `--server-key`. Details: [srf-engine](../../../libs/srf-engine/docs/peer-network.md#5-security).
+Who may connect to the engine and the gateway is set in the `network` section of the file given with `--config` (`security` · `key_file` · `clients` · `servers`). Both sides must have security on, or both off. The gateway also takes `--security on|off` · `--key-file` · `--server-key`. Details: [srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network.md#5-security).
 
 ## Addresses · names (defaults baked into the code)
 

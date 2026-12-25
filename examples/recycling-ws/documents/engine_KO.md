@@ -136,7 +136,7 @@ Pi (`pak`, Ubuntu 26.04 arm64) 에서 바로 빌드하면 느려서, PC (x86) �
 | `--camera-quality` · `--camera-color-decimation` · `--camera-depth-decimation` | — | 70 · 1 · 1 | JPEG 품질 · 줄이는 배수 |
 | `--camera-serial` | `SRF_RECYCLING_WS_CAMERA_SERIAL` | 첫 장치 | D435 가 여러 대일 때 |
 | `--executor-threads N` | `SRF_RECYCLING_WS_EXECUTOR_THREADS` | 10 | 0–64 |
-| `--config APP_YAML` 의 `network` 절 | — | `configs/app.yaml` 의 `security: false` | 누가 붙을 수 있나: `security` · `key_file` · `clients` · `servers` ([srf-engine](../../../libs/srf-engine/docs/peer-network_KO.md#5-보안)). 그 파일이 없으면 보안이 켜져 아무도 못 붙는다 |
+| `--config APP_YAML` 의 `network` 절 | — | `configs/app.yaml` 의 `security: false` | 누가 붙을 수 있나: `security` · `key_file` · `clients` · `servers` ([srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network_KO.md#5-보안)). 그 파일이 없으면 보안이 켜져 아무도 못 붙는다 |
 | `--no-announce` | `SRF_RECYCLING_WS_ANNOUNCE=0` | 알림 | UDP 9099 로 주소를 알리지 않는다 (`srf discover` 에 안 보인다) |
 | `--record PATH` | — | — | 모든 토픽을 MCAP 으로 녹화 (`srf bag info/play`) |
 | `--ros2` · `--ros2-namespace NS` | `SRF_RECYCLING_WS_ROS2` · `_ROS2_NAMESPACE` | 끔 | ROS 2 bridge (ROS 의 `/cmd_vel` 은 `cmd_vel_teleop` 으로 들어온다) |
@@ -187,7 +187,7 @@ Pi (`pak`, Ubuntu 26.04 arm64) 에서 바로 빌드하면 느려서, PC (x86) �
 
 ### OpenCR (`OpenCrSerial`)
 
-- USB 시리얼 115200, 한 줄짜리 ASCII 규약 (펌웨어 쪽: [opencr-srf/firmware/README.md](../../../libs/opencr-srf/firmware/README_KO.md)).
+- USB 시리얼 115200, 한 줄짜리 ASCII 규약 (펌웨어 쪽: [opencr-srf/firmware/README.md](https://github.com/dooboostore-robotics/opencr-srf/blob/main/firmware/README_KO.md)).
   - 보내기: `C,<left>,<right>` (바퀴 rad/s, 20 ms 마다) · `A,<j1>,<j2>,<j3>,<j4>,<gripper m>` (빈칸 = 그대로) · `AT,…` (팔 토크) · `AR,…` (팔 다시 켜기) · `B,<Hz>,<ms>` (버저).
   - 받기: `S` (바퀴 위치 · 속도 · 전류 · 온도 · 배터리) · `I` (IMU) · `M` (팔 위치 · 속도 · 전류 · 온도) · `F` (팔 오류) · `E` (바퀴 오류). 모르는 줄은 버린다.
 - 읽기 스레드가 포트를 따로 열고, 끊기면 1 s 마다 다시 연다.

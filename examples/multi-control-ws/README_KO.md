@@ -77,7 +77,7 @@ App 마다 열쇠 한 쌍을 가진다. 보안을 켠 App 은 `network.clients` 
 - 만들기 (그 기계에서): `mkdir -p secrets && srf key new secrets/pak.key` → 나온 공개키 (`srf-key:…`) 를 상대의 설정에 적는다. 비밀키 파일은 옮기지 않는다. `deploy-pi.sh` 가 PC 의 설정 폴더를 로봇에 올리므로 거기에 두지 않는다.
 - viz (`artifacts/viz/configs/app.yaml`): `key_file`, 붙어 올 로봇의 목록 `clients`, 그 로봇에 명령할 때 쓸 공개키 `apps`. 파일에 주석으로 본보기가 있다.
 - 로봇 (`artifacts/<로봇>/configs/app.yaml`): `key_file`, `clients` 에 viz 와 PC 의 공개키, `servers` 에 `{host: <PC>, port: 9100, public_key: <viz 의 공개키>}` (run.sh 의 `SRF_VIZ_SERVER` 와 같은 주소면 연결은 하나다).
-- 아직 막지 못하는 것: 가운데 App 이 카메라 영상 · 점 구름의 내용을 보거나 바꾸는 것. [자세히](../../libs/srf-engine/docs/peer-network_KO.md#5-보안)
+- 아직 막지 못하는 것: 가운데 App 이 카메라 영상 · 점 구름의 내용을 보거나 바꾸는 것. [자세히](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network_KO.md#5-보안)
 
 ## 실기 로봇 설정
 

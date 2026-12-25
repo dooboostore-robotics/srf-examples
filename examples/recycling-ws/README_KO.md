@@ -32,7 +32,7 @@ SRF 위에 만든 프로젝트 3 의 미션 작업 폴더다. 로봇이 **막힌
 | 웹 Viz | `viz/web/` | 브라우저 :8080 — 카메라, 지도, 미션 명령, 마커 고치기, 팔 움직이기 ([viz/web/README.md](viz/web/README_KO.md)) |
 | AI 서버 (PC) | `tools/`, `ml/` | 검출 :8768 · VLA :8766 · AI API 관문 :8769 — HTTP 로 부른다 ([ml/README.md](ml/README_KO.md)) |
 | 데이터 | `data-maker/`, `simulator/tools/` | 진짜 로봇 사진 모으기 · 라벨 붙이기 · 정답이 저절로 붙는 시뮬레이터 데이터 · VLA 시범 녹화 |
-| 하드웨어 드라이버 | `../../libs/opencr-srf/`, `../../libs/lds03-srf/`, `../../libs/realsense-srf/` (submodule) | 장치마다 센서 / 제어 노드와 함께 — OpenCR (바퀴, 팔, IMU, 버저 + [펌웨어](../../libs/opencr-srf/firmware/README_KO.md)), LDS-03 라이다, RealSense D435 |
+| 하드웨어 드라이버 | `../../libs/opencr-srf/`, `../../libs/lds03-srf/`, `../../libs/realsense-srf/` (submodule) | 장치마다 센서 / 제어 노드와 함께 — OpenCR (바퀴, 팔, IMU, 버저 + [펌웨어](https://github.com/dooboostore-robotics/opencr-srf/blob/main/firmware/README_KO.md)), LDS-03 라이다, RealSense D435 |
 | 지도 · 설정 | `artifacts/srf_recycling_ws/maps/`, `artifacts/srf_recycling_ws/configs/` | 지도 + 마커; 미션 정책, 팔 자세, 모델 고르기, 검출 거르기 |
 
 로봇 쪽 짜임, 시뮬레이터의 가짜 장치, 웹 Viz 뼈대는 `default-ws` 에서 가져와 이 프로젝트에서 따로 고쳐 간다. 프레임워크 자체는 `../../libs/` 의 `srf-…` submodule 이다.

@@ -77,7 +77,7 @@ Every App has its own key pair. An App with security on handles only what was ve
 - Making a key (on the machine that uses it): `mkdir -p secrets && srf key new secrets/pak.key` → write the public key it prints (`srf-key:…`) into the other side's config. Never move the secret key file. `deploy-pi.sh` sends the PC's config folder to the robot, so do not keep it there.
 - The viz (`artifacts/viz/configs/app.yaml`): `key_file`, the list `clients` of the robots that connect to it, and `apps`, the public keys it uses to command those robots. The file has an example in its comments.
 - A robot (`artifacts/<robot>/configs/app.yaml`): `key_file`, the public keys of the viz and the PC in `clients`, and `{host: <PC>, port: 9100, public_key: <the viz's public key>}` in `servers` (with the same address as `SRF_VIZ_SERVER` in run.sh there is only one connection).
-- What this does not stop yet: an App in the middle reading or changing camera images and point clouds. [More](../../libs/srf-engine/docs/peer-network.md#5-security)
+- What this does not stop yet: an App in the middle reading or changing camera images and point clouds. [More](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network.md#5-security)
 
 ## Settings of the real robots
 

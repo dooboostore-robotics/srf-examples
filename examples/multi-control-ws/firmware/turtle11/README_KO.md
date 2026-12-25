@@ -6,7 +6,7 @@ OpenCR 1.0 보드용 Arduino 스케치다. 목표는 **SBC (라즈베리파이) 
 srf 엔진은 ROS 없이 돌기 때문에 ROBOTIS 의 원래 펌웨어 (ROS 2 전용 프로토콜) 를 대신한다. 프로토콜이 사람이 읽을 수 있는 ASCII 줄이라 시리얼 모니터에서 바로 시험할 수 있다.
 
 - 소스: `turtlebot_opencr/turtlebot_opencr.ino` (Arduino 는 폴더 이름 = 파일 이름이어야 빌드한다) · 팔 설정 `turtlebot_opencr/arm_config.h`
-- 컴퓨터 쪽에서 이 펌웨어를 쓰는 코드: [`libs/opencr-srf/src/opencr_serial.cpp`](../../../../libs/opencr-srf/src/opencr_serial.cpp) (`opencr_srf::OpenCrSerial`)
+- 컴퓨터 쪽에서 이 펌웨어를 쓰는 코드: [`libs/opencr-srf/src/opencr_serial.cpp`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/src/opencr_serial.cpp) (`opencr_srf::OpenCrSerial`)
 - 필요한 것: OpenCR 보드 패키지 1.5.3 (DynamixelSDK 가 들어 있다) — `setup.sh` 가 설치한다
 
 ## 하드웨어
@@ -92,4 +92,4 @@ firmware/
 - `setup.sh` 는 Ubuntu 26.04 의 gcc-arm-none-eabi 14 와 OpenCR 코어의 `min`/`max` 매크로가 부딪히는 것을 풀려고 코어 헤더를 고친다. Pi (aarch64) 에서는 올리는 도구가 32 비트라 `libc6:armhf` 도 설치한다.
 - 올릴 때 답이 없으면: OpenCR 에서 **SW2 를 누른 채 RESET 을 누른다** → 부트로더 모드에서 `./upload.sh` 를 다시 돌린다.
 - 다른 프로그램이 포트를 잡고 있으면 `upload.sh` 가 거절한다 → 먼저 srf 엔진을 끈다.
-- 늘 같은 `/dev/opencr` 이름과 권한은 udev 규칙 [`libs/opencr-srf/udev/99-opencr.rules`](../../../../libs/opencr-srf/udev/99-opencr.rules) 에서 온다 (한 번만. `deploy-pi.sh` 는 보내지 않으니 먼저 로봇에 복사한다): `sudo cp 99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`. 이것이 없으면 `sudo usermod -aG dialout $USER` 를 돌리고 다시 로그인한 뒤 `/dev/ttyACM0` 포트를 쓴다.
+- 늘 같은 `/dev/opencr` 이름과 권한은 udev 규칙 [`libs/opencr-srf/udev/99-opencr.rules`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/udev/99-opencr.rules) 에서 온다 (한 번만. `deploy-pi.sh` 는 보내지 않으니 먼저 로봇에 복사한다): `sudo cp 99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`. 이것이 없으면 `sudo usermod -aG dialout $USER` 를 돌리고 다시 로그인한 뒤 `/dev/ttyACM0` 포트를 쓴다.

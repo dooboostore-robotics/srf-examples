@@ -136,7 +136,7 @@ Building directly on the Pi (`pak`, Ubuntu 26.04 arm64) is slow, so we cross-com
 | `--camera-quality` · `--camera-color-decimation` · `--camera-depth-decimation` | — | 70 · 1 · 1 | JPEG quality · downscale factor |
 | `--camera-serial` | `SRF_RECYCLING_WS_CAMERA_SERIAL` | first device | When several D435s are attached |
 | `--executor-threads N` | `SRF_RECYCLING_WS_EXECUTOR_THREADS` | 10 | 0–64 |
-| `--config APP_YAML`, `network` section | — | `security: false` in `configs/app.yaml` | Who may connect: `security` · `key_file` · `clients` · `servers` ([srf-engine](../../../libs/srf-engine/docs/peer-network.md#5-security)). Without that file security is on and nobody can connect |
+| `--config APP_YAML`, `network` section | — | `security: false` in `configs/app.yaml` | Who may connect: `security` · `key_file` · `clients` · `servers` ([srf-engine](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/peer-network.md#5-security)). Without that file security is on and nobody can connect |
 | `--no-announce` | `SRF_RECYCLING_WS_ANNOUNCE=0` | announce | Don't announce the address on UDP 9099 (hidden from `srf discover`) |
 | `--record PATH` | — | — | Record all topics to MCAP (`srf bag info/play`) |
 | `--ros2` · `--ros2-namespace NS` | `SRF_RECYCLING_WS_ROS2` · `_ROS2_NAMESPACE` | off | ROS 2 bridge (ROS `/cmd_vel` arrives as `cmd_vel_teleop`) |
@@ -187,7 +187,7 @@ Each device and its nodes live in their own driver repo, pulled in as submodules
 
 ### OpenCR (`OpenCrSerial`)
 
-- USB serial at 115200, one-line ASCII protocol (firmware side: [opencr-srf/firmware/README.md](../../../libs/opencr-srf/firmware/README.md)).
+- USB serial at 115200, one-line ASCII protocol (firmware side: [opencr-srf/firmware/README.md](https://github.com/dooboostore-robotics/opencr-srf/blob/main/firmware/README.md)).
   - Sends: `C,<left>,<right>` (wheel rad/s, every 20 ms) · `A,<j1>,<j2>,<j3>,<j4>,<gripper m>` (blank = hold) · `AT,…` (arm torque) · `AR,…` (arm reboot) · `B,<Hz>,<ms>` (buzzer).
   - Receives: `S` (wheel position · velocity · current · temperature · battery) · `I` (IMU) · `M` (arm position · velocity · current · temperature) · `F` (arm errors) · `E` (wheel errors). Unknown lines are discarded.
 - A reader thread opens the port asynchronously and reopens it every 1 s if it drops.

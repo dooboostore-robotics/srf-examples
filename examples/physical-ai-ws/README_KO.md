@@ -31,7 +31,7 @@ flowchart LR
 
 ## 흐름
 
-따라가기의 상태 (꺼짐 → 맞추기 → 1:1 → 멈춤) 와 안전 규칙: [srf-teleop](../../libs/srf-teleop/docs/architecture_KO.md#상태). 진짜와 복제의 흐름은 [아래](#진짜--복제).
+따라가기의 상태 (꺼짐 → 맞추기 → 1:1 → 멈춤) 와 안전 규칙: [srf-teleop](https://github.com/dooboostore-robotics/srf-teleop/blob/main/docs/architecture_KO.md#상태). 진짜와 복제의 흐름은 [아래](#진짜--복제).
 
 ![웹의 카메라 탭: 팔로워 (위) 와 리더 (아래) 의 손목 카메라. 색 · 깊이 · 점](docs/images/web-camera.png)
 
@@ -99,7 +99,7 @@ $set --robot 127.0.0.1:9001 leader_follower/enable_base true         # 팔로워
 
 ## 진짜 ↔ 복제
 
-진짜 로봇과 똑같이 움직이는 시뮬 (복제) 을 만든다. 아직 실물이 없어서, 물리값을 몰래 어긋나게 한 시뮬이 진짜 역할 (truth) 을 한다. 둘 사이에는 실물 로봇과 같은 토픽 · 녹화만 오간다. 맞추고 따라가는 엔진은 [srf-twin](../../libs/srf-twin) 이고, 이 앱은 그것을 실행해 눈으로 확인한다.
+진짜 로봇과 똑같이 움직이는 시뮬 (복제) 을 만든다. 아직 실물이 없어서, 물리값을 몰래 어긋나게 한 시뮬이 진짜 역할 (truth) 을 한다. 둘 사이에는 실물 로봇과 같은 토픽 · 녹화만 오간다. 맞추고 따라가는 엔진은 [srf-twin](https://github.com/dooboostore-robotics/srf-twin/blob/main/README_KO.md) 이고, 이 앱은 그것을 실행해 눈으로 확인한다.
 
 ```mermaid
 flowchart LR

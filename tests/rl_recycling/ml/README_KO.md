@@ -2,7 +2,7 @@
 
 # ml — 분리수거 로봇이 배우는 곳
 
-도구는 [libs/srf-gym](../../../libs/srf-gym), 여기는 과제만 있다. 짜임 · 이름 · 실행 방식은 우리 Isaac Lab 학습 폴더를 따른다.
+도구는 [libs/srf-gym](https://github.com/dooboostore-robotics/srf-gym/blob/main/README_KO.md), 여기는 과제만 있다. 짜임 · 이름 · 실행 방식은 우리 Isaac Lab 학습 폴더를 따른다.
 
 ## 흐름
 

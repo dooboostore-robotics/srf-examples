@@ -13,6 +13,6 @@ New here? Read from the top.
 - [Network](network.md) — machines · addresses · ports
 
 Docs elsewhere: [Simulator maps · markers](../artifacts/srf_recycling_ws/maps/README.md) · [Simulator textures](../simulator/assets/README.md) · [Web viz](../viz/web/README.md) ·
-[Machine learning](../ml/README.md) · [Data collection](../data-maker/README.md) · [OpenCR firmware](../../../libs/opencr-srf/firmware/README.md) · [Robot description](../engine/description/srf_recycling_ws_description/README.md)
+[Machine learning](../ml/README.md) · [Data collection](../data-maker/README.md) · [OpenCR firmware](https://github.com/dooboostore-robotics/opencr-srf/blob/main/firmware/README.md) · [Robot description](../engine/description/srf_recycling_ws_description/README.md)
 
 Past records (differ from the current structure): [Integration test 2026-11-29](test-report-2026-11-29.md)

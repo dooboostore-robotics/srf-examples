@@ -32,7 +32,7 @@ drops each into one of **3 bins by type** along the east wall, then returns to i
 | Web Viz | `viz/web/` | Browser on :8080 — cameras, map, mission commands, marker editing, arm control ([viz/web/README.md](viz/web/README.md)) |
 | AI servers (PC) | `tools/`, `ml/` | Detection :8768 · VLA :8766 · AI API gateway :8769 — called over HTTP ([ml/README.md](ml/README.md)) |
 | Data | `data-maker/`, `simulator/tools/` | Collecting real-robot photos · labeling · auto-labeled simulator data · VLA demonstration recording |
-| Hardware drivers | `../../libs/opencr-srf/`, `../../libs/lds03-srf/`, `../../libs/realsense-srf/` (submodules) | Each device with its sensor / control node — OpenCR (wheels, arm, IMU, buzzer + [firmware](../../libs/opencr-srf/firmware/README.md)), LDS-03 lidar, RealSense D435 |
+| Hardware drivers | `../../libs/opencr-srf/`, `../../libs/lds03-srf/`, `../../libs/realsense-srf/` (submodules) | Each device with its sensor / control node — OpenCR (wheels, arm, IMU, buzzer + [firmware](https://github.com/dooboostore-robotics/opencr-srf/blob/main/firmware/README.md)), LDS-03 lidar, RealSense D435 |
 | Maps · config | `artifacts/srf_recycling_ws/maps/`, `artifacts/srf_recycling_ws/configs/` | Maps + markers; mission policy, arm poses, model selection, detection filtering |
 
 The robot stack, simulator stand-ins and web Viz skeleton were taken from `default-ws` and are maintained separately in this project. The framework itself is the `srf-…` submodules in `../../libs/`.

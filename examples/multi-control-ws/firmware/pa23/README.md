@@ -6,7 +6,7 @@ An Arduino sketch for the OpenCR 1.0 board. The goal is to **let the srf engine 
 It replaces the stock ROBOTIS firmware (a ROS 2-only protocol) because the srf engine runs without ROS — the protocol is human-readable ASCII lines, so it can be tested straight from a serial monitor.
 
 - Source: `turtlebot_opencr/turtlebot_opencr.ino` (Arduino only builds it if folder name = file name) · arm config `turtlebot_opencr/arm_config.h`
-- Host-side user of this firmware: [`libs/opencr-srf/src/opencr_serial.cpp`](../../../../libs/opencr-srf/src/opencr_serial.cpp) (`opencr_srf::OpenCrSerial`)
+- Host-side user of this firmware: [`libs/opencr-srf/src/opencr_serial.cpp`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/src/opencr_serial.cpp) (`opencr_srf::OpenCrSerial`)
 - Depends on: OpenCR board package 1.5.3 (includes DynamixelSDK) — installed by `setup.sh`
 
 ## Hardware
@@ -92,4 +92,4 @@ firmware/
 - `setup.sh` patches the core header to resolve the clash between Ubuntu 26.04's gcc-arm-none-eabi 14 and the OpenCR core's `min`/`max` macros. On the Pi (aarch64) it also installs `libc6:armhf` because the uploader is 32-bit.
 - If the upload gets no response: on the OpenCR **hold SW2 and press RESET** → rerun `./upload.sh` in bootloader mode.
 - `upload.sh` refuses if another program holds the port → stop the srf engine first.
-- Stable `/dev/opencr` name and permissions come from the udev rule [`libs/opencr-srf/udev/99-opencr.rules`](../../../../libs/opencr-srf/udev/99-opencr.rules) (once; `deploy-pi.sh` does not send it, so copy it to the robot first): `sudo cp 99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`. Without it, run `sudo usermod -aG dialout $USER`, log in again, and use the port `/dev/ttyACM0`.
+- Stable `/dev/opencr` name and permissions come from the udev rule [`libs/opencr-srf/udev/99-opencr.rules`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/udev/99-opencr.rules) (once; `deploy-pi.sh` does not send it, so copy it to the robot first): `sudo cp 99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`. Without it, run `sudo usermod -aG dialout $USER`, log in again, and use the port `/dev/ttyACM0`.

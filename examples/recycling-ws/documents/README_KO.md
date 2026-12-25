@@ -13,6 +13,6 @@
 - [네트워크](network_KO.md) — 컴퓨터 · 주소 · 포트
 
 다른 곳의 문서: [시뮬레이터 지도 · 마커](../artifacts/srf_recycling_ws/maps/README_KO.md) · [시뮬레이터 텍스처](../simulator/assets/README_KO.md) · [웹 viz](../viz/web/README_KO.md) ·
-[머신러닝](../ml/README_KO.md) · [데이터 모으기](../data-maker/README_KO.md) · [OpenCR 펌웨어](../../../libs/opencr-srf/firmware/README_KO.md) · [로봇 설명](../engine/description/srf_recycling_ws_description/README_KO.md)
+[머신러닝](../ml/README_KO.md) · [데이터 모으기](../data-maker/README_KO.md) · [OpenCR 펌웨어](https://github.com/dooboostore-robotics/opencr-srf/blob/main/firmware/README_KO.md) · [로봇 설명](../engine/description/srf_recycling_ws_description/README_KO.md)
 
 지난 기록 (지금 구조와 다르다): [통합 시험 2026-11-29](test-report-2026-11-29_KO.md)
