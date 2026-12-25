@@ -94,7 +94,8 @@ The robots that receive commands are chosen in one place, **Targets** at the top
 | **Apps** tab (srf-viz) | Every App "name#id" · connection · delay · confirmed by a key or open to anyone (`checks keys` / `open to anyone`), `Find apps`. For each robot `Target` · `★ Reference` · `2D` / `3D` · `Draw`. Click an App for its topics · services |
 | **2D map** · **3D map** tabs, bottom left | **App table**: rows = robots ("All" at the top), columns = TF · Scan · Points · model · Plan · Local · Trail · markers. Below the name = the map that robot sees now |
 | 2D map · 3D map, bottom right | **Floor map**: choose one map and lay the robots that are switched on over it. "Common" = robots with the same map (same origin · id) in one line |
-| **SLAM / Map** panel | Map list of the reference robot (`name · origin/id`). `Copy a map from another robot` → a popup |
+| **SLAM** panel | SLAM on/off for all targets · its state · the setup in use · collision monitor |
+| **Map** panel | Load · unload · save · delete maps. Map list of the reference robot (`name · origin/id`). `Copy a map from another robot` → a popup |
 | **Map markers · zones** panel | Markers · zones of the reference robot (place · edit · save). In 2D · 3D each robot's own are drawn |
 | **Teleop** panel | The same command to all targets. The stop-all button goes to every connected robot |
 | **Fleet · mission** panel | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |

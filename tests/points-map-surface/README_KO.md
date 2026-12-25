@@ -33,7 +33,7 @@ flowchart LR
 ../run.sh points_map_surface                      # ctest
 ./build.sh [simulator|viz-web|tests|all]          # JOBS=N 병렬 수
 ```
-켜면 바로 지도를 만든다: 몰면 자란다. SLAM 패널에서 저장하면 `artifacts/maps` 에 `map.yaml` · `map.pgm` · `surface.ply` (`MAPS=폴더` 로 바꾼다. 로봇이 여러 대여도 같은 폴더라 이름을 다르게 준다).
+켜면 바로 지도를 만든다: 몰면 자란다. 지도 패널에서 저장하면 `artifacts/maps` 에 `map.yaml` · `map.pgm` · `surface.ply` (`MAPS=폴더` 로 바꾼다. 로봇이 여러 대여도 같은 폴더라 이름을 다르게 준다).
 
 ## 로봇 (`--robot`)
 | 종류 | 센서 | 2D 지도에 쓰는 것 |

@@ -11,6 +11,7 @@
 #include "tui/iphone_plugin.hpp"
 #include "tui/lds03_plugin.hpp"
 #include "tui/map_surface_plugin.hpp"
+#include "tui/maps_plugin.hpp"
 #include "tui/markers_plugin.hpp"
 #include "tui/navigation_plugin.hpp"
 #include "tui/odometry_plugin.hpp"
@@ -37,8 +38,9 @@ int main(int argc, char** argv) {
   srf_viz::features::DefaultTuiPlugins::add_to(registry);
   registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::GroundProfile>(), "d"); });
   registry.add("teleop_drone", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::DroneProfile>(), "u"); }, false);
-  registry.add("navigation", [] { return std::make_unique<srf_nav::viz::NavigationTuiPlugin>(); });
   registry.add("slam", [] { return std::make_unique<srf_nav::viz::SlamTuiPlugin>(); });
+  registry.add("maps", [] { return std::make_unique<srf_map::viz::MapsTuiPlugin>(); });
+  registry.add("navigation", [] { return std::make_unique<srf_nav::viz::NavigationTuiPlugin>(); });
   registry.add("tf", [] { return std::make_unique<srf_tf::viz::FramesTuiPlugin>(); });
   registry.add("odometry", [] { return std::make_unique<srf_localization::viz::OdometryTuiPlugin>(); });
   registry.add("map_surface", [] { return std::make_unique<srf_map::viz::MapSurfaceTuiPlugin>(); });

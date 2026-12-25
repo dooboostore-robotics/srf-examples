@@ -57,7 +57,8 @@ SRF_RECYCLING_WS_VIZ_HOST=192.0.2.203 ./run-viz-web.sh
 
 | 패널 | 어디 것 | 하는 일 |
 |---|---|---|
-| SLAM / Map | srf-nav `slam` | 지도 만들기 · 열기 |
+| SLAM | srf-nav `slam` | 지도 만들기 · 충돌 감시 |
+| 지도 | srf-map `maps` | 저장된 지도 열기 · 저장 · 삭제 · 복사 |
 | Navigation | srf-nav `navigation` | goal 보내기 · 취소 |
 | Teleop | srf-teleop `teleop` | 손으로 몰기 |
 | Diagnostics · Apps | srf-viz `diagnostics` · `apps` | 진단 항목 · 붙어 있는 App |

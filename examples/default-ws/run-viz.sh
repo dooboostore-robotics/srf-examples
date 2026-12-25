@@ -12,7 +12,7 @@ host="${SRF_DEFAULT_WS_VIZ_HOST:-pak.local}"
 port="${SRF_DEFAULT_WS_VIZ_PORT:-9000}"
 frame="${SRF_DEFAULT_WS_VIZ_FIXED_FRAME:-map}"
 tab="${SRF_DEFAULT_WS_VIZ_TAB:-map}"
-plugins="${SRF_DEFAULT_WS_VIZ_PLUGINS:-project_panel,slam,navigation,moveit,rl_nav,opencr,lds03,realsense,camera}"
+plugins="${SRF_DEFAULT_WS_VIZ_PLUGINS:-project_panel,slam,maps,navigation,moveit,rl_nav,opencr,lds03,realsense,camera}"
 
 "$here/build.sh" viz
 

@@ -15,7 +15,7 @@ does not carry the point cloud without gaps. When the program is started again, 
 
 Hold the phone so that walls or furniture are in view, move slowly, and keep faces and hands out of most of the picture.
 
-**Saving** the map in the SLAM / Map panel also writes `splats.ply`, a photo-like Gaussian splat map learned from the RGB pictures while walking (needs RGB and a GPU). It holds what was learned until then.
+**Saving** the map in the Map panel also writes `splats.ply`, a photo-like Gaussian splat map learned from the RGB pictures while walking (needs RGB and a GPU). It holds what was learned until then.
 
 | File in `configs/` | |
 |---|---|

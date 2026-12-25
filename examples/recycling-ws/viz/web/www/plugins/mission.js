@@ -412,7 +412,7 @@ export function init(host) {
     } else {
       ctx.fillStyle = '#8a94a6';
       ctx.font = '14px sans-serif';
-      ctx.fillText('지도가 없다 — SLAM / Map 탭에서 지도를 불러온다', 16, 24);
+      ctx.fillText('지도가 없다 — 지도 (Map) 탭에서 지도를 불러온다', 16, 24);
     }
     for (const zone of zones) {
       if (!on(zone.kind)) continue;

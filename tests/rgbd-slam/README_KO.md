@@ -57,7 +57,7 @@ PIN=1222 ./run-real.sh           # 고정판을 고른다 (없으면 가장 새�
   새로 받은 저장소에는 고정판이 없다: `./build.sh real && ./build.sh viz-web` 뒤 `BUILD=../build ./run-real.sh` (librealsense2 가 있어야 한다).
 - 기록에 담는 것: tf · tf_static · odom (그날 돈 SLAM 의 결과 — `--replay` 는 쓰지 않고 새로 셈한다) · 깊이 (16UC1, 2×2 를 가운데 값 하나로 줄인 424×240) · 색 (848×480, 기본은 rgb8 그대로 — `--color-encoding jpeg --jpeg-quality 90` 이면 JPEG) · 구름 · 폰의 IMU · 렌즈 값 · 빌드 커밋 · 설정 전문. 깊이 · 색 · 렌즈 값이 있으면 `--replay` 가 구름부터 다시 만든다 (옛 녹화는 담긴 구름을 쓴다).
   폰의 원래 시각 = IMU 의 stamp − diagnostics 의 `clock_offset`, 도착 시각 = mcap 의 log time.
-- SLAM / Map 패널: 지금 도는 SLAM 의 구성 (노드 · 플러그인 · 받는 값과 Hz) 과 저장할 때의 채우기 (3D 면 · 2D 지도). [시작] 전에도 "시작 전" 으로 보이고, 고른 채우기는 다음 SLAM 들에 먹힌다 — 앱이 쥐고 있어 브라우저를 닫아도 남고, 앱을 끄면 설정 파일 값으로 돌아간다.
+- SLAM 패널: 지금 도는 SLAM 의 구성 (노드 · 플러그인 · 받는 값과 Hz). 지도 패널: 저장된 지도와 저장할 때의 채우기 (3D 면 · 2D 지도). [시작] 전에도 "시작 전" 으로 보이고, 고른 채우기는 다음 SLAM 들에 먹힌다 — 앱이 쥐고 있어 브라우저를 닫아도 남고, 앱을 끄면 설정 파일 값으로 돌아간다.
 - 장치 없이 시험: `rgbd_slam_real_test` (ctest, 약 70 초) — 가짜 D435 · 가짜 폰으로 시작 → 끝 세 번, 카메라 빠짐 → 다시 꽂힘, 기록, 지도 저장, 재생.
 
 ### 폰이 묶인 각도 · 시각 차이 재기 (rgbd_slam_phone_align)

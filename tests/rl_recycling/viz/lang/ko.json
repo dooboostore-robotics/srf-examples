@@ -76,7 +76,7 @@
   "Nav2 refused it": "Nav2 가 거부했다",
   "Nav2 stopped": "Nav2 멈춤",
   "Nearest first: drive up, check the kind, pick it, put it in its bin (one can, one PET bottle, one carton)": "가까운 것부터: 다가가 → 종류 확인 → 집기 → 종류별 회수통에 넣기 (캔 · 페트 · 종이팩 하나씩)",
-  "No map: load one in the SLAM / Map tab": "지도가 없다: SLAM / 지도 탭에서 불러오세요",
+  "No map: load one in the Map panel": "지도가 없다: 지도 패널에서 불러오세요",
   "No search points: add them with [+ Search point]": "탐색 점이 없다: [+ 탐색 점] 으로 더하세요",
   "None: add them with [+ Cell] · [+ Gate]": "없다: [+ 셀] · [+ 게이트] 로 더하세요",
   "Not saved: load a map first": "저장하지 못했다: 지도를 먼저 불러오세요",

@@ -271,7 +271,7 @@ int main(int argc, char** argv) {
   srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});
   srf_teleop::viz::register_web_plugins(registry, {"teleop"});
   srf_viz::web::register_web_plugins(registry, {"diagnostics", "apps"});
-  srf_map::viz::register_web_plugins(registry, {"markers"});
+  srf_map::viz::register_web_plugins(registry, {"maps", "markers"});
   srf_scheduler::viz::register_web_plugins(registry, {"scheduler"});
   srf_system_agent::viz::register_web_plugins(registry, {"resources"});
   srf_nav::viz::register_web_plugins(registry, {"mapeditor"});

@@ -411,7 +411,7 @@ export function init(host) {
     } else {
       ctx.fillStyle = '#8a94a6';
       ctx.font = '14px sans-serif';
-      ctx.fillText(tr('No map: load one in the SLAM / Map tab'), 16, 24);
+      ctx.fillText(tr('No map: load one in the Map panel'), 16, 24);
     }
     for (const zone of zones) {
       if (!on(zone.kind)) continue;

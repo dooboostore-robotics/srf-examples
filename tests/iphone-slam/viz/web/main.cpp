@@ -1,4 +1,4 @@
-// iphone-slam 의 웹 Viz: 2D · 3D 지도 · TF · SLAM 패널 · iPhone 패널 + 3D 탭의 지금 보는 점 구름 (www/plugins/phone_points.js)
+// iphone-slam 의 웹 Viz: 2D · 3D 지도 · TF · SLAM · 지도 패널 · iPhone 패널 + 3D 탭의 지금 보는 점 구름 (www/plugins/phone_points.js)
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -41,6 +41,7 @@ int main(int argc, char** argv) {
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
   srf_nav::viz::register_web_plugins(registry, {"slam"});
+  srf_map::viz::register_web_plugins(registry, {"maps"});
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   registry.add("phone_points", [] { return std::make_unique<PhonePointsPlugin>(); });
 

@@ -57,7 +57,8 @@ with the detection server as well: `./run-simulator-vizweb-ai.sh` (stop with `./
 
 | Panel | Source | What it does |
 |---|---|---|
-| SLAM / Map | srf-nav `slam` | Build · load maps |
+| SLAM | srf-nav `slam` | Build a map · collision monitor |
+| Map | srf-map `maps` | Load · save · delete · copy saved maps |
 | Navigation | srf-nav `navigation` | Send goals · cancel |
 | Teleop | srf-teleop `teleop` | Manual driving |
 | Diagnostics · Apps | srf-viz `diagnostics` · `apps` | Diagnostic items · connected apps |

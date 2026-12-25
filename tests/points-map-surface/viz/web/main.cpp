@@ -1,4 +1,4 @@
-// points-map-surface ws 의 웹 Viz: 지도 · TF · 로봇 · odom · SLAM 패널 (지도 저장) · Navigation (목표 찍기 · 경로 · costmap) · 텔레옵 + 3D 지도 (map_surface).
+// points-map-surface ws 의 웹 Viz: 지도 · TF · 로봇 · odom · SLAM · 지도 (저장) 패널 · Navigation (목표 찍기 · 경로 · costmap) · 텔레옵 + 3D 지도 (map_surface).
 //   map_surface 는 3D 탭에 색 점으로 그린다 (srf-map 의 Map 플러그인 — map_surface.js)
 #include <cstdio>
 #include <string>
@@ -46,7 +46,9 @@ int main(int argc, char** argv) {
   srf_map::viz::register_web_plugins(registry, {"map"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
-  srf_nav::viz::register_web_plugins(registry, {"slam", "navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시
+  srf_nav::viz::register_web_plugins(registry, {"slam"});
+  srf_map::viz::register_web_plugins(registry, {"maps"});
+  srf_nav::viz::register_web_plugins(registry, {"navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시
   srf_teleop::viz::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop"});
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);  // 하드웨어 드라이버 패널 (recycling-ws 와 같다)

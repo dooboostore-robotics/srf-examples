@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
   srf_viz::qt::VizCliDefaults defaults;
   defaults.fixed_frame = "map";
   defaults.tab = "map";
-  defaults.plugins = "slam,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,iphone,android,picam,diagnostics,apps,resources";
+  defaults.plugins = "slam,maps,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,iphone,android,picam,diagnostics,apps,resources";
   defaults.usage_extra = srf_viz::tr("[--server HOST:PORT]...  (repeat for several apps)");
 
   srf_viz::qt::VizOptions options;

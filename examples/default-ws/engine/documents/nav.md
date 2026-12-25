@@ -130,7 +130,7 @@ constexpr double kCloseEnough = 0.35;   // 정체해도 이만큼 붙었으면 �
 
 ## 5. map / localization
 
-- 지도 로드: 웹 `SLAM / Map` 탭 → 지도 선택 → `load`.
+- 지도 로드: 웹 `지도` 탭 → 지도 선택 → `load`.
 - localization 모드: `slam: mode=localization localized=yes`.
 - SLAM 새 mapping: `--slam` 또는 웹 SLAM start.
 - nav2의 global costmap은 `global_costmap/costmap` (OccupancyGrid, latched).

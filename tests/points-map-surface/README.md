@@ -33,7 +33,7 @@ flowchart LR
 ../run.sh points_map_surface                      # ctest
 ./build.sh [simulator|viz-web|tests|all]          # JOBS=N parallel jobs
 ```
-Mapping starts at once: drive, and the map grows. Saving in the SLAM panel writes `map.yaml` · `map.pgm` · `surface.ply` into `artifacts/maps` (change it with `MAPS=folder`. Several robots share the folder, so give the maps different names).
+Mapping starts at once: drive, and the map grows. Saving in the Map panel writes `map.yaml` · `map.pgm` · `surface.ply` into `artifacts/maps` (change it with `MAPS=folder`. Several robots share the folder, so give the maps different names).
 
 ## Robots (`--robot`)
 | Kind | Sensors | Used for the 2D map |

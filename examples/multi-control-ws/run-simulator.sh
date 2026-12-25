@@ -8,7 +8,7 @@
 #   ./run-simulator.sh --points-min-height 0.05 --points-max-height 0.5    3D 점 중 2D 지도의 장애물이 되는 높이 구간 (m)
 #   개발 중이라 보안을 끈다 (--security off: 누구나 붙는다)
 #   웹 Viz 도 같이: ./run-simulator-vizweb.sh      끝내기: ./stop-simulator.sh
-#   PORT=9000 ARTIFACTS=<폴더> (기본 ./artifacts — 로봇 파일은 그 아래 <로봇 이름>/, 지도는 <로봇 이름>/maps: SLAM 패널에서 저장하면 map.yaml · map.pgm · surface.ply)
+#   PORT=9000 ARTIFACTS=<폴더> (기본 ./artifacts — 로봇 파일은 그 아래 <로봇 이름>/, 지도는 <로봇 이름>/maps: 지도 패널에서 저장하면 map.yaml · map.pgm · surface.ply)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 build="$here/build"
