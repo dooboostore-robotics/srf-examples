@@ -17,7 +17,8 @@ namespace {
 constexpr const char* kCpuProvider = "CPUExecutionProvider";
 
 Ort::Env& environment() {
-  static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "srf_rl_nav");
+  // 일부러 안 지운다: 프로그램이 끝날 때 (정적 소멸) 지우면 CUDA provider 가 힙을 깨뜨려 가끔 죽는다 (corrupted double-linked list)
+  static Ort::Env& env = *new Ort::Env(ORT_LOGGING_LEVEL_WARNING, "srf_rl_nav");
   return env;
 }
 
