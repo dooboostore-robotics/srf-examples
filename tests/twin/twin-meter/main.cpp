@@ -49,7 +49,7 @@
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_twin/calibration/box.hpp"
 #include "srf_twin/real/guide.hpp"
-#include "srf_twin/real/real_robot.hpp"
+#include "srf_twin/real/real_app.hpp"
 #include "srf_twin/twin.hpp"
 #include "srf_twin/world/live_world.hpp"
 #include "srf_twin/world/map_world.hpp"
@@ -78,7 +78,7 @@ std::uint16_t depth_at(const msgs::Image& m, std::uint32_t x, std::uint32_t y) {
   return m.encoding == "16UC1" && x < m.width && at + 1 < m.data.size() ? static_cast<std::uint16_t>(m.data[at] | m.data[at + 1] << 8) : 0;
 }
 
-void listen(srf_engine::Node& node, const srf_twin::RealRobotOptions& options, Incoming& in) {
+void listen(srf_engine::Node& node, const srf_twin::RealAppOptions& options, Incoming& in) {
   const auto sensor = srf_engine::QOS_SENSOR_DATA;
   node.subscribe<msgs::Image>(options.image_topic, [&in, topic = options.image_topic](const msgs::Image& m) {
     in.say(topic, QStringLiteral("%1 × %2 %3").arg(m.width).arg(m.height).arg(QString::fromStdString(m.encoding)));
@@ -280,7 +280,7 @@ int run(int argc, char** argv) {
   const auto config = srf_engine::AppConfig::load(file);
   const auto robot = config.config("robot"), world = config.config("world"), slam = config.config("slam");
   if (!robot || !world || !slam) throw std::runtime_error(file + " 의 configs 에 robot · world · slam 이 있어야 한다");
-  srf_twin::RealRobotOptions options;
+  srf_twin::RealAppOptions options;
   if (!server.empty()) options.network.servers = {srf_engine::net::PeerServer(server)};
   config.add_network(options.network);
   if (!server.empty()) options.network.servers.erase(options.network.servers.begin() + 1, options.network.servers.end());
@@ -300,7 +300,7 @@ int run(int argc, char** argv) {
   if (!screenshot.empty()) qputenv("SRF_SIM_VIEW", "cpu");  // 그림으로 저장할 때는 CPU 렌더러
   QApplication application(argc, argv);
 
-  srf_twin::RealRobot real(std::move(options));
+  srf_twin::RealApp real(std::move(options));
   std::unique_ptr<srf::bag::Recorder> recorder;
   if (record) {
     std::filesystem::create_directories(out);

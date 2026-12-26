@@ -4,6 +4,7 @@
 길이 막혀 서서 기다리는 동안 (env.waiting) 은 벌이 없다: 다시 계획하기를 켠 때만 있다.
 항마다의 합이 끝난 판에서 reward/<이름> 으로 기록된다. 무게는 env_cfg.py 의 RewardsCfg.
 """
+from srf_gym.common_terms import action_change
 from srf_gym.terms import RewardTerm
 
 
@@ -22,11 +23,6 @@ def near(env):
 
 def contact(env):
     return env.hit
-
-
-def action_change(env):
-    half = (env.actions.high - env.actions.low) / 2
-    return ((env.action - env.previous) / half).square().sum(1)
 
 
 def arrive(env):
