@@ -36,6 +36,7 @@
 #include <thread>
 
 #include "body_view.hpp"
+#include "facts_view.hpp"
 #include "srf/bag/recorder.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/math.hpp"
@@ -179,37 +180,6 @@ QString stages_html(const srf_twin::Guide& guide) {
   return out.join(QStringLiteral("<span style='color:#33404f'> ──── </span>"));
 }
 
-// 지금 무엇이 궁금한가
-QString wonder(const srf_twin::GuideStep& step) {
-  using Kind = srf_twin::GuideStep::Kind;
-  switch (step.kind) {
-    case Kind::BoxMake: return QStringLiteral("아직 아무것도 몰라요. 내 눈이 얼마나 넓게 보는지부터 알고 싶어요");
-    case Kind::BoxPlace:
-      if (step.target == srf_twin::kBoxSpots[0]) return QStringLiteral("크기를 아는 것을 보면 내 눈을 알 수 있어요");
-      if (step.target == srf_twin::kBoxSpots[1]) return QStringLiteral("멀어지면 얼마나 작아지는지 볼래요");
-      return QStringLiteral("한 번만 더 보면 확실해요. 이번 상자는 그 자리에 계속 두세요");
-    case Kind::Still: return QStringLiteral("이제 내 몸을 알아볼래요. 먼저 가만히 있어 볼게요");
-    case Kind::Forward: return QStringLiteral("바퀴를 굴리면 얼마나 갈까요?");
-    case Kind::Back: return QStringLiteral("뒤로도 똑같이 갈까요?");
-    case Kind::TurnLeft: return QStringLiteral("돌아 보면 두 바퀴가 얼마나 떨어져 있는지 알 수 있어요");
-    case Kind::TurnRight: return QStringLiteral("반대로도 돌아 볼게요");
-    case Kind::TiltForward: return QStringLiteral("내 더듬이가 얼마나 높이 있는지는 혼자 알 수 없어요. 나를 앞으로 기울여 주세요");
-    case Kind::TiltLeft: case Kind::TiltBack: return step.kind == Kind::TiltLeft ? QStringLiteral("앞쪽은 알았어요. 이번에는 왼쪽으로 기울여 주세요") : QStringLiteral("왼쪽도 알았어요. 이번에는 뒤로 기울여 주세요");
-    case Kind::TiltRight: return QStringLiteral("뒤쪽도 알았어요. 마지막으로 오른쪽으로 기울여 주세요");
-    case Kind::Fast: return QStringLiteral("나는 얼마나 빨리 움직일 수 있을까요?");
-    case Kind::BoxAway: return QStringLiteral("내 몸을 알았어요. 이제 세상을 보러 갈래요");
-    case Kind::LookAround: return QStringLiteral("세상은 어떻게 생겼을까요?");
-  }
-  return {};
-}
-
-// 기울일 쪽이 막혔다: 옮기는 것이 먼저다. 기울이라는 말은 옮긴 다음에 한다
-QString move_first(const srf_twin::GuideStep& step) {
-  static constexpr const char *kNext[] = {"앞으로", "왼쪽으로", "뒤로", "오른쪽으로"}, *kSide[] = {"앞에", "왼쪽에", "뒤에", "오른쪽에"};
-  const int way = static_cast<int>(step.kind) - static_cast<int>(srf_twin::GuideStep::Kind::TiltForward);
-  return QStringLiteral("다음은 %1 기울이기인데, 로봇의 %2 벽이나 물건이 가까이 있어 바닥이 안 보여요. 사방이 1 m 넘게 빈 평평한 곳에 먼저 놓아 주세요. 여기서는 기울여도 넘어가지 않아요. 옮기면 이 글이 \"%1 기울여 주세요\" 로 바뀝니다").arg(QString::fromUtf8(kNext[way]), QString::fromUtf8(kSide[way]));
-}
-
 // 상자 안내의 그림. 만들 때는 붙일 종이, 놓을 때는 위에서 본 카메라와 상자 (앞이 위): 줄자로 잴 곳
 QPixmap box_picture(const srf_twin::GuideStep& step, bool tight) {
   using Kind = srf_twin::GuideStep::Kind;
@@ -285,49 +255,6 @@ QPixmap box_picture(const srf_twin::GuideStep& step, bool tight) {
   return out;
 }
 
-// 나에 대해 아는 것. 제목 옆을 누르면 그것만 다시 알아본다
-QString facts_html(const srf_twin::Meter::State& now, double area) {
-  using Part = srf_twin::GuideStep::Part;
-  struct Fact { const char *name, *title, *unit; double scale; int digits; };
-  static constexpr Fact kEye[] = {{"fov_h", "가로로 보는 넓이", "°", 1.0 / kDegree, 1}, {"fov_v", "세로로 보는 넓이", "°", 1.0 / kDegree, 1}, {"depth_fov", "뎁스로 보는 넓이 (가로)", "°", 1.0 / kDegree, 1}, {"pitch", "아래로 숙인 각", "°", 1.0 / kDegree, 1}, {"height", "땅에서 눈까지", "mm", 1e3, 0}, {"camera_x", "라이다에서 눈까지 (앞으로)", "mm", 1e3, 0}};
-  static constexpr Fact kBody[] = {{"wheel_left", "왼 바퀴 반지름", "mm", 1e3, 1}, {"wheel_right", "오른 바퀴 반지름", "mm", 1e3, 1}, {"separation", "두 바퀴 사이", "mm", 1e3, 0}, {"axle_x", "라이다에서 바퀴 축 (앞으로)", "mm", 1e3, 0}};
-  static constexpr Fact kTilt[] = {{"lidar_z", "땅에서 라이다까지", "mm", 1e3, 0}, {"lidar_pitch", "라이다가 앞으로 숙은 각", "°", 1.0 / kDegree, 1}, {"lidar_roll", "라이다가 옆으로 기운 각", "°", 1.0 / kDegree, 1}, {"base_length", "딛고 선 크기 (앞뒤)", "mm", 1e3, 0}, {"base_width", "딛고 선 크기 (좌우)", "mm", 1e3, 0}};
-  static constexpr Fact kLimit[] = {{"speed_max", "바퀴가 낸 가장 빠른 속도", "m/s", 1.0, 2}, {"turn_max", "가장 빨리 도는 속도", "°/s", 1.0 / kDegree, 0}, {"delay", "시키고 움직이기까지", "ms", 1e3, 0}};
-  QString out = QStringLiteral("<table cellspacing=0 cellpadding=2 width='100%'>");
-  const auto head = [&](const char* name, Part part) { out += QStringLiteral("<tr><td style='padding-top:7px'><b style='font-size:15px; color:#dfe8f5'>%1</b></td><td align=right style='padding-top:7px'><a href='%2' style='color:#6fa8dc; text-decoration:none'><small>다시 알아보기</small></a></td></tr>").arg(name).arg(static_cast<int>(part)); };
-  const auto group = [&](const char* name, Part part, const auto& facts) {
-    head(name, part);
-    for (const Fact& fact : facts) {
-      const auto found = now.values.find(fact.name);
-      out += QStringLiteral("<tr><td style='color:%1'>%2</td>").arg(found == now.values.end() ? "#5a6a80" : "#aab8cc", fact.title);
-      if (found == now.values.end()) out += QStringLiteral("<td align=right style='color:#5a6a80'>?</td></tr>");
-      else out += QStringLiteral("<td align=right><b style='font-size:15px; color:#ffc65c'>%1 %2</b> <small style='color:#6b7a90'>±%3</small></td></tr>").arg(found->second.value * fact.scale, 0, 'f', fact.digits).arg(fact.unit + (std::string(fact.name) == "turn_max" && found->second.value > 0.95 * srf_twin::kFastTurn ? QStringLiteral(" 넘게") : QString())).arg(found->second.sigma * fact.scale, 0, 'f', fact.digits);
-    }
-  };
-  group("눈", Part::Camera, kEye), group("몸", Part::Drive, kBody), group("높이", Part::Tilt, kTilt), group("한계", Part::Limit, kLimit);
-  head("세상", Part::World);
-  out += QStringLiteral("<tr><td style='color:%1'>본 넓이</td><td align=right>%2</td></tr></table>").arg(area > 0.0 ? "#aab8cc" : "#5a6a80", area > 0.0 ? QStringLiteral("<b style='font-size:15px; color:#ffc65c'>%1 m²</b>").arg(area, 0, 'f', 1) : QStringLiteral("<span style='color:#5a6a80'>?</span>"));
-  return out;
-}
-
-// 지금 느끼는 것 한마디
-QString feeling(const srf_twin::Meter::State& now, const srf_twin::GuideStep* step) {
-  using Kind = srf_twin::GuideStep::Kind;
-  if (step == nullptr) return {};
-  if (step->kind == Kind::BoxPlace) {
-    if (!now.seen) return QStringLiteral("<span style='color:#ff8d82'>상자가 안 보여요</span>");
-    if (!now.placed) return QStringLiteral("<span style='color:#ff8d82'>상자가 %1 m 쯤에 있는 것 같아요</span>").arg(now.box->x, 0, 'f', 2);
-    return QStringLiteral("<span style='color:#5fd08a'>상자가 보여요!</span>");
-  }
-  if (step->tilts()) {
-    if (!now.tilt) return QStringLiteral("<span style='color:#aab8cc'>기울기 (IMU) 가 느껴지기를 기다려요. 안 느껴지면 건너뛰어 주세요</span>");
-    return QStringLiteral("<span style='color:%1'>지금 <b>%2°</b> 기울었어요</span>").arg(*now.tilt > srf_twin::kTiltEnough ? "#5fd08a" : "#aab8cc").arg(*now.tilt / kDegree, 0, 'f', 0);
-  }
-  if (step->part != srf_twin::GuideStep::Part::Drive) return {};
-  if (!now.box) return QStringLiteral("<span style='color:#aab8cc'>지금은 상자가 안 보여요. 다 움직이고도 안 보이면 상자를 카메라 앞에 두고 \"다시 알아보기\" 를 눌러 주세요</span>");
-  return QStringLiteral("<span style='color:#aab8cc'>상자까지 <b>%1 m</b>%2</span>").arg(std::hypot(now.box->x, now.box->y), 0, 'f', 3).arg(now.forward ? QStringLiteral(" · 처음보다 %1 cm %2").arg(std::abs(*now.forward) * 100.0, 0, 'f', 1).arg(*now.forward >= 0.0 ? "다가갔어요" : "멀어졌어요") : QString());
-}
-
 int run(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--record", "--go"});
   const std::string file = args.get("--config", ""), server = args.get("--server", ""), lang = args.get("--lang", ""), bind = args.get("--bind", "127.0.0.1"), screenshot = args.get("--screenshot", ""), robot_world = args.get("--robot-world", ""), simulator = args.get("--simulator", "");
@@ -391,7 +318,7 @@ int run(int argc, char** argv) {
   srf_simulator::SharedScene scene;
   scene.view_distance = 5.0;
   srf_simulator::SnapshotStore snapshots;
-  srf_engine::Context keys;  // 이 창의 키보드는 아무 로봇에도 가지 않는다
+  srf_engine::Context keys;  // 이 창의 키보드는 로봇에 바로 가지 않는다: 지도를 만들 때만 twin 을 거친다
   srf_engine::Node node(keys, "twin_ui");
   srf_simulator::SceneWindow window(scene, snapshots, node, "cmd_vel_teleop");
   window.setWindowTitle(QStringLiteral("twin-meter — 세상을 알아 가는 중"));
@@ -460,8 +387,8 @@ int run(int argc, char** argv) {
   label(me_body, me, QStringLiteral("내가 아는 나"), kHead);
   auto* picture_of_me = new BodyView(me_body);
   me->addWidget(picture_of_me);
-  auto* facts = label(me_body, me);
-  facts->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+  auto* facts = new FactsView(me_body, [&twin](srf_twin::GuideStep::Part part) { twin.restart(part); }, [&twin](std::size_t step) { twin.restart(step); });
+  me->addWidget(facts);
   me->addStretch(1);
   auto* use = new QWidget(me_body);  // 세상을 조금이라도 본 뒤에 나온다
   auto* use_column = new QVBoxLayout(use);
@@ -499,8 +426,8 @@ int run(int argc, char** argv) {
   auto* dark = new QLabel(QStringLiteral("아직 세상을 몰라요"), &window.view());  // 눈을 알기 전에는 아무것도 못 그린다
   dark->setAlignment(Qt::AlignCenter), dark->setAttribute(Qt::WA_TransparentForMouseEvents), dark->setStyleSheet("background: rgba(6, 9, 14, 225); color: #5a6a80; font-size: 20px;");
 
-  const auto build = [&] {
-    if (!twin.save()) return false;
+  const auto build = [&](bool written = false) {  // written = 방금 twin 이 적었다
+    if (!written && !twin.save()) return false;
     const std::string ply = twin.surface_path();
     map = std::make_unique<srf_twin::MapWorld>(ply);
     boxes.clear();
@@ -520,17 +447,28 @@ int run(int argc, char** argv) {
     std::printf("[twin-meter] 월드 파일: %s · 부딪히는 상자 %zu 개\n", file.c_str(), map->boxes().size());
     return true;
   };
-  QObject::connect(confirm, &QPushButton::clicked, &window, [&] { twin.confirm(); });
+  bool saved = false;  // 지금의 지도를 저장했다
+  const auto save_map = [&] {
+    const std::string problem = twin.save_map();
+    saved = problem.empty();
+    kept->setText(saved ? QStringLiteral("저장했습니다: %1").arg(QString::fromStdString((std::filesystem::path(out) / "maps").string())) : QString::fromStdString(problem));
+    return saved;
+  };
+  const auto finish = [&] {
+    const auto guide = twin.guide();
+    const bool last = guide && !guide->finished() && guide->steps()[guide->current()].kind == srf_twin::GuideStep::Kind::LookAround;
+    if (!twin.confirm()) return false;
+    if (last) saved = build(true);
+    return true;
+  };
+  node.subscribe<msgs::Twist>("cmd_vel_teleop", [&twin](const auto& m) { twin.steer(m); }, srf_engine::QOS_COMMAND);  // 창의 W A S D → twin 이 막힌 쪽을 빼고 로봇에 보낸다
+  QObject::connect(confirm, &QPushButton::clicked, &window, [&] { finish(); });
   QObject::connect(halt, &QShortcut::activated, &window, [&] { twin.stop(); });
   QObject::connect(go_button, &QPushButton::clicked, &window, [&] { twin.go(); });
   QObject::connect(stop_button, &QPushButton::clicked, &window, [&] { twin.stop(); });
   QObject::connect(skip, &QPushButton::clicked, &window, [&] { twin.skip(); });
   QObject::connect(again, &QPushButton::clicked, &window, [&] { twin.restart(); });
-  QObject::connect(facts, &QLabel::linkActivated, &window, [&](const QString& part) { twin.restart(static_cast<srf_twin::GuideStep::Part>(part.toInt())); });
-  QObject::connect(keep, &QPushButton::clicked, &window, [&] {
-    const std::string problem = twin.save_map();
-    kept->setText(problem.empty() ? QStringLiteral("저장했습니다: %1").arg(QString::fromStdString((std::filesystem::path(out) / "maps").string())) : QString::fromStdString(problem));
-  });
+  QObject::connect(keep, &QPushButton::clicked, &window, [&] { save_map(); });
   QObject::connect(make, &QPushButton::clicked, &window, [&] {
     if (build()) shown->setCurrentIndex(1);
     else kept->setText(QStringLiteral("아직 본 세상이 없습니다"));
@@ -600,27 +538,27 @@ int run(int argc, char** argv) {
     const auto* step = guide && !guide->finished() ? &guide->steps()[guide->current()] : nullptr;
     const auto moving = twin.moving();
     const auto known = twin.measured();
-    const bool by_hand = step != nullptr && step->by_hand(), tight = by_hand && step->tilts() && known.tight;
+    const auto say = twin.guidance();  // 무엇을 시킬지는 twin 이 정한다. 여기는 그리고, 창의 단추 이름만 덧붙인다
+    const bool by_hand = step != nullptr && step->by_hand(), mapping = step != nullptr && step->kind == srf_twin::GuideStep::Kind::LookAround;
+    static constexpr const char* kMood[] = {"#aab8cc", "#5fd08a", "#ffc65c", "#ff8d82"};
     stages->setText(guide ? stages_html(*guide) : QString());
-    if (!guide) thought->setText(QStringLiteral("깨어나는 중이에요")), order->setText(QStringLiteral("라이다 (scan) 가 들어오기를 기다립니다"));
-    else if (step == nullptr) thought->setText(QStringLiteral("나와 세상을 알았어요")), order->setText(QStringLiteral("오른쪽에서 시뮬 세상으로 만들 수 있습니다"));
-    else {
-      thought->setText(tight ? QStringLiteral("먼저 나를 넓은 곳으로 옮겨 주세요") : wonder(*step));
-      QString text = tight ? move_first(*step) : QString::fromStdString(srf_twin::instruction(*step));
-      if (!by_hand && !step->handheld && !moving.moving) text += QStringLiteral(". 둘레를 비우고 \"움직여 봐\" 를 누르세요");
-      if (!moving.stopped.empty()) text = QStringLiteral("<b style='color:#ff8d82'>%1</b><br>").arg(QString::fromStdString(moving.stopped)) + text;
-      order->setText(text);
-    }
-    felt->setText(tight ? QString() : feeling(known, step));
-    confirm->setVisible(by_hand && !step->tilts()), confirm->setEnabled(by_hand && (step->kind != srf_twin::GuideStep::Kind::BoxPlace || known.placed));
-    if (by_hand) confirm->setText(step->kind == srf_twin::GuideStep::Kind::BoxMake ? QStringLiteral("만들었어요") : step->kind == srf_twin::GuideStep::Kind::BoxAway ? QStringLiteral("치웠어요") : QStringLiteral("놓았어요"));
-    go_button->setVisible(step != nullptr && !by_hand && !step->handheld && !moving.moving), stop_button->setVisible(moving.moving);
+    thought->setText(QString::fromStdString(say.thought));
+    QString text = QString::fromStdString(say.order).toHtmlEscaped();
+    if (say.start) text += QStringLiteral(". 둘레를 비우고 \"움직여 봐\" 를 누르세요");
+    if (guide && step == nullptr && !simulator.empty()) text += QStringLiteral(". 오른쪽 \"이 세상으로 시뮬레이터 띄우기\" 로 열어 볼 수 있어요");
+    if (!say.stopped.empty()) text = QStringLiteral("<b style='color:#ff8d82'>%1</b><br>").arg(QString::fromStdString(say.stopped).toHtmlEscaped()) + text;
+    order->setText(text);
+    QString feels = QStringLiteral("<span style='color:%1'>%2</span>").arg(kMood[static_cast<int>(say.mood)], QString::fromStdString(say.feeling).toHtmlEscaped());
+    if (mapping && !step->handheld) feels += QStringLiteral("<br><b>W A S D</b> 나 <b>화살표</b> 로 몹니다. 안 되면 가운데 화면을 한 번 누르세요");
+    felt->setText(feels);
+    confirm->setVisible(!say.answer.empty()), confirm->setEnabled(say.ready), confirm->setText(QString::fromStdString(say.answer));
+    go_button->setVisible(say.start), stop_button->setVisible(moving.moving);
     skip->setEnabled(step != nullptr), progress->setVisible(step != nullptr && !by_hand);
-    picture->setVisible(by_hand && step->kind != srf_twin::GuideStep::Kind::BoxAway);
-    if (picture->isVisible() && pictured != 2 * guide->current() + tight) picture->setPixmap(box_picture(*step, tight)), pictured = 2 * guide->current() + tight;
+    picture->setVisible(by_hand && !mapping && step->kind != srf_twin::GuideStep::Kind::BoxAway);
+    if (picture->isVisible() && pictured != 2 * guide->current() + say.move_away) picture->setPixmap(box_picture(*step, say.move_away)), pictured = 2 * guide->current() + say.move_away;
     progress->setValue(guide ? static_cast<int>(guide->progress() * 100.0) : 0);
     picture_of_me->set(known.values);
-    if (const QString text_now = facts_html(known, world_now.area); facts->text() != text_now) facts->setText(text_now);  // 같은 글을 다시 넣으면 누르던 링크가 끊긴다
+    facts->set(known, guide ? &*guide : nullptr, world_now.area);
     use->setVisible(world_now.area > 0.0);
     dark->setVisible(world_now.area <= 0.0), dark->resize(window.view().size());
     table->setVisible(details->isChecked());
@@ -639,22 +577,28 @@ int run(int argc, char** argv) {
     const auto guide = twin.guide();
     std::printf("[twin-meter] %s %s", now.connected ? "연결" : "끊김", now.name.c_str());
     if (now.body) std::printf(" · 몸 %.2f %.2f %.0f°", now.body->translation.x, now.body->translation.y, srf_engine::math::yaw_of(now.body->rotation) / kDegree);
+    if (world_now.lost) std::printf(" · 자리를 놓쳤다");
     std::printf(" · 세상 %.1f m² (구름 %llu, 갱신 %llu)", world_now.area, static_cast<unsigned long long>(world_now.clouds), static_cast<unsigned long long>(world_now.updates));
+    if (const auto splats = live.splats(); splats.photos > 0 || !splats.error.empty()) std::printf(" · 스플랫 사진 %zu · 걸음 %d/%d%s", splats.photos, static_cast<int>(splats.steps), static_cast<int>(splats.steps_total), splats.error.c_str());
     if (guide && !guide->finished()) std::printf(" · 지침 %zu/%zu %s %.0f%%", guide->current() + 1, guide->steps().size(), srf_twin::name(guide->steps()[guide->current()].kind), guide->progress() * 100.0);
     for (const auto& [name, one] : twin.measured().values) std::printf(" · %s %.4f±%.4f", name.c_str(), one.value, one.sigma);
-    if (const auto moving = twin.moving(); !moving.stopped.empty()) std::printf(" · %s", moving.stopped.c_str());
+    for (const auto& [said, found] : twin.measured().moved) std::printf(" · 상자 %.1f 은 사실 %.3f", said, found);
+    if (const auto say = twin.guidance(); !say.stopped.empty()) std::printf(" · %s", say.stopped.c_str());
     std::printf("\n");
     std::fflush(stdout);
   });
-  if (headless || go) log.start(2000);
+  log.start(2000);
   QTimer hands;  // --go: 사람 대신 누른다. 상자를 옮기고 로봇을 기울이는 것은 남이 한다 (시뮬 창의 "손으로 하기")
   QObject::connect(&hands, &QTimer::timeout, &window, [&] {
     const auto guide = twin.guide();
     if (!guide || guide->finished()) return;
+    if (guide->steps()[guide->current()].kind == srf_twin::GuideStep::Kind::LookAround && guide->steps()[guide->current()].began && *real.state().time - *guide->steps()[guide->current()].began < 60.0) return;  // 돌아다녀 본다 (spin)
     if (!guide->steps()[guide->current()].by_hand()) { if (!twin.moving().moving) twin.go(); }
-    else if (twin.confirm()) std::printf("[twin-meter] 넘어감 %s\n", srf_twin::name(guide->steps()[guide->current()].kind));
+    else if (finish()) std::printf("[twin-meter] 넘어감 %s\n", srf_twin::name(guide->steps()[guide->current()].kind));
   });
-  if (go) hands.start(5000);
+  QTimer spin;
+  QObject::connect(&spin, &QTimer::timeout, &window, [&] { twin.steer({{0.2, 0.0, 0.0}, {0.0, 0.0, 0.25}}); });  // 지도를 만들 때만 듣는다
+  if (go) hands.start(5000), spin.start(100);
 
   std::thread([&stop] {
     int signal = 0;
@@ -669,11 +613,12 @@ int run(int argc, char** argv) {
   window.resize(1600, 1000);
   window.show();
   QApplication::exec();
-  draw.stop(), text.stop(), log.stop();
+  draw.stop(), text.stop(), log.stop(), hands.stop(), spin.stop();
+  node.shutdown();
   data.shutdown();
   if (recorder) recorder->shutdown();
   if (live.state().area <= 0.0) return 0;  // 본 것이 없으면 빈 폴더를 남기지 않는다
-  if (headless) std::printf("[twin-meter] 지도: %s\n", twin.save_map("twin").c_str());  // 창이 없으면 단추 대신
+  if (!saved && !twin.save_map().empty()) std::fprintf(stderr, "[twin-meter] 지도를 저장하지 못했습니다\n");  // 끝내지 않고 닫아도 남긴다
   build();
   return 0;
 }

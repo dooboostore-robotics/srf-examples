@@ -174,7 +174,7 @@ cmake --build build -j 4
   **위치 + yaw**를 저장하고, 구간별 경로를 하나로 이어 `follow_path` 한 번으로 보낸다. 마지막
   웨이포인트의 yaw까지 controller의 goal checker가 맞춘다.
 - 취소: 현재 goal의 `cancel_goal` 서비스(액션 취소)로 처리한다.
-- `global_costmap/costmap`: static_layer + inflation_layer (2D/3D Viz에 표시)
+- `global_costmap/costmap`: static_layer(2D 지도) + obstacle_layer(라이다) + voxel_layer(불러온 3D 지도) + inflation_layer (2D/3D Viz에 표시). 3D Viz에는 `global_costmap/costmap_voxels`가 입체로 보인다
 - `local_costmap/costmap`: 로봇 주변 4m rolling window, obstacle_layer + inflation_layer (2D/3D Viz에 표시)
 - 색은 RViz `costmap` 스킴: 1~98 blue→red, 99 cyan(inscribed), 100 purple(lethal), -1 blue-green-gray
 - 플러그인은 nav2와 같은 이름으로 고른다: `nav2_navfn_planner::NavfnPlanner`,

@@ -15,7 +15,7 @@ set(SRF_BUILD_EXAMPLES OFF)
 set(SRF_BUILD_VIZ OFF)      # 웹 뷰어만 쓴다
 set(SRF_BUILD_VIZ_TUI OFF)
 set(SRF_BUILD_TOOLS OFF)    # srf::bag 만
-foreach(lib srf-engine srf-mux srf-control srf-tf srf-viz srf-teleop srf-map srf-localization srf-point-cloud-reconstruction srf-cartographer opencr-srf lds03-srf realsense-srf)
+foreach(lib srf-engine srf-mux srf-control srf-tf srf-viz srf-teleop srf-map srf-localization srf-point-cloud-reconstruction srf-cartographer srf-nav opencr-srf lds03-srf realsense-srf)
   add_subdirectory(${_libs}/${lib} ${CMAKE_CURRENT_BINARY_DIR}/${lib})
 endforeach()
 
@@ -23,7 +23,7 @@ endforeach()
 add_library(twin_engine STATIC engine/engine.cpp)
 target_include_directories(twin_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(twin_engine PUBLIC srf_engine::srf_engine srf_control::srf_control opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf
-  PRIVATE srf_mux::srf_mux srf_tf::srf_tf srf_map::srf_map srf_localization::srf_localization srf_cartographer::srf_cartographer)
+  PRIVATE srf_mux::srf_mux srf_tf::srf_tf srf_map::srf_map srf_localization::srf_localization srf_cartographer::srf_cartographer srf_nav::srf_nav srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
 target_compile_options(twin_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(real real/main.cpp)
@@ -65,9 +65,9 @@ target_link_libraries(twin_meter PRIVATE srf_twin::srf_twin srf_simulator::scene
 target_compile_options(twin_meter PRIVATE -Wall -Wextra -Wpedantic)
 
 # 웹 viz: 일반 뷰어. 로봇 · twin-meter 어느 App 에나 붙는다
-foreach(lib srf-teleop srf-map srf-tf srf-localization realsense-srf lds03-srf opencr-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
+foreach(lib srf-teleop srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf opencr-srf)  # 라이브러리마다의 viz/ (두 번 더해도 된다)
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 add_executable(viz_web viz/web/main.cpp)
-target_link_libraries(viz_web PRIVATE srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
+target_link_libraries(viz_web PRIVATE srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web)
 target_compile_options(viz_web PRIVATE -Wall -Wextra -Wpedantic)

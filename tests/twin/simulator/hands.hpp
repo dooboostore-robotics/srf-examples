@@ -45,6 +45,7 @@ class Hands final : public QObject, public srf_simulator::SimUiPlugin {
     for (std::size_t i = 0; i < objects.size(); ++i) {
       if (objects[i].get() == &robot_) robot_id_ = static_cast<int>(i) + 1;
       else if (objects[i]->name == "a4_box") box_id_ = static_cast<int>(i) + 1;
+      if (const auto& at = objects[i]->pose; objects[i]->is_static) inside_ = {std::min(inside_[0], at.x + kWall), std::max(inside_[1], at.x - kWall), std::min(inside_[2], at.y + kWall), std::max(inside_[3], at.y - kWall)};
     }
   }
 
@@ -118,6 +119,7 @@ class Hands final : public QObject, public srf_simulator::SimUiPlugin {
     edits.move = [this](int id, double x, double y) {
       const auto from = grabbed(id);
       if (!from) return;
+      if (inside_[1] > inside_[0] && inside_[3] > inside_[2]) x = std::clamp(x, inside_[0], inside_[1]), y = std::clamp(y, inside_[2], inside_[3]);
       srf_engine::msgs::Pose2D at{x, y, from->pose.theta};
       if (std::lock_guard<std::mutex> lock(mutex_); id == box_id_ && tape_) {  // 앞면을 줄자 끝에 맞춘다
         const srf_engine::msgs::Pose2D end{tape_->x + std::cos(tape_->yaw) * tape_->length, tape_->y + std::sin(tape_->yaw) * tape_->length, tape_->yaw};
@@ -212,6 +214,7 @@ class Hands final : public QObject, public srf_simulator::SimUiPlugin {
 
  private:
   static constexpr double kLean = 17.0 * std::numbers::pi / 180.0, kRise = 2.0, kStay = 1.0;  // rad · s. 사람처럼 15° 를 조금 넘긴다
+  static constexpr double kWall = 0.25;    // m, 벽의 가운데에서 이만큼 안쪽까지
   static constexpr double kHandles = 0.3;  // m, 로봇의 손잡이는 위에 떠 있다: 몸통은 바로 끌리게
   static constexpr double kAbove = 0.012, kOutside = -3.0;                                      // m. 물결치는 바닥 위로 · 방 밖 (x)
   struct Tape {
@@ -282,6 +285,7 @@ class Hands final : public QObject, public srf_simulator::SimUiPlugin {
   std::string now_;
   std::function<void(const std::string&)> open_;
   srf_engine::msgs::Pose2D start_;
+  std::array<double, 4> inside_{1e9, -1e9, 1e9, -1e9};  // 끌어서 갈 수 있는 곳 (x 작은 · 큰, y 작은 · 큰): 벽들의 안쪽. 벽이 따로 없는 세상 (잰 것) 은 안 막는다
   int robot_id_ = 0, box_id_ = 0, selected_ = 0;
   QPointer<QPushButton> tape_button_;  // 창이 만들어지고 사라지는 동안에는 없다
   bool measuring_ = false, from_lens_ = false;

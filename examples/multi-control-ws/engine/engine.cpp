@@ -202,7 +202,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
                 // 드론의 2D 지도는 클라우드 (points) 만으로 만들어 막힌 칸만 안다 — 모르는 칸을 빈 칸으로 본다
                 {"track_unknown_space", !o.flies},
                 {"plugins", o.flies ? std::vector<std::string>{"static_layer", "voxel_layer", "keepout_filter", "inflation_layer", "speed_filter"}
-                                    : std::vector<std::string>{"static_layer", "keepout_filter", "inflation_layer", "speed_filter"}}};
+                                    : std::vector<std::string>{"static_layer", "obstacle_layer", "voxel_layer", "keepout_filter", "inflation_layer", "speed_filter"}}};
   Params local{{"global_frame", std::string("odom")}, {"robot_base_frame", base}, {"rolling_window", true}, {"resolution", 0.05}, {"update_frequency", 10.0},
                {"robot_radius", radius}, {"footprint", footprint}, {"cost_scaling_factor", 1.0},
                {"width", o.flies ? 3.0 : 1.0}, {"height", o.flies ? 3.0 : 1.0}, {"inflation_radius", o.flies ? 0.3 : 0.1},
@@ -211,7 +211,11 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice* opencr, l
                {"plugins", o.flies || lidar_ == nullptr ? std::vector<std::string>{"voxel_layer", "inflation_layer"} : std::vector<std::string>{"inflation_layer"}}};
   if (o.flies) {
     global.insert(voxels.begin(), voxels.end()), local.insert(voxels.begin(), voxels.end());
-  } else if (lidar_ == nullptr) {  // 카메라만인 바퀴 로봇의 local (recycling-ws 와 같다): 지금 보는 뎁스 구름 — 매 장 바꿔 넣어 지금 보이는 것만 남는다 (2D)
+  } else {  // 바퀴 로봇의 global: 지도에 없는 물체도 안다 (모르면 다시 계획해도 같은 길이 나온다) — 라이다 (제 높이 한 줄) + 뎁스로 쌓은 3D 지도 (불러온 지도 포함), 2D 길에는 몸 높이 (0.5 m) 까지만, 높이 층은 3 m 까지 10 cm 씩
+    global.insert({{"scan.topic", o.scan_topic}, {"point_cloud_sources", std::vector<std::string>{srf_engine::MAP_SURFACE_TOPIC_NAME}},
+                   {"min_obstacle_height", o.points_min_height}, {"max_obstacle_height", 0.5}, {"z_voxels", std::int64_t{30}}, {"z_resolution", 0.1}});
+  }
+  if (!o.flies && lidar_ == nullptr) {  // 카메라만인 바퀴 로봇의 local (recycling-ws 와 같다): 지금 보는 뎁스 구름 — 매 장 바꿔 넣어 지금 보이는 것만 남는다 (2D)
     local.insert({{"point_cloud_sources", std::vector<std::string>{"camera_points"}}, {"camera_points.topic", o.camera_points_topic},
                   {"cloud_min_range", 0.3}, {"min_obstacle_height", 0.05}, {"max_obstacle_height", 0.5}, {"z_voxels", std::int64_t{0}}});
   }

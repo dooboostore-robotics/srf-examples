@@ -4,6 +4,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 "$here/build.sh" simulator
 "$here/build.sh" twin-meter
+export TWIN_BUILT=1
 mkdir -p "$here/artifacts"
 PORT="${PORT:-9000}" "$here/run-simulator.sh" > "$here/artifacts/simulator.log" 2>&1 & simulator=$!
 PORT= "$here/run-twin-meter.sh" simulator --server "127.0.0.1:${PORT:-9000}" > "$here/artifacts/twin-meter.log" 2>&1 & twin=$!

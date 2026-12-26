@@ -398,7 +398,13 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
           {"global_frame", std::string("map")},
           {"robot_base_frame", std::string("base_footprint")},
           // keepout_filter·speed_filter: 지도 마커의 keepout·speed 구역 (Nav2 costmap filter 대응)
-          {"plugins", std::vector<std::string>{"static_layer", "keepout_filter", "inflation_layer", "speed_filter"}},
+          // obstacle_layer (라이다) · voxel_layer (불러온 3D 지도): 2D 지도에 없는 물체를 모르면 다시 계획해도 같은 길이 나온다
+          {"plugins", std::vector<std::string>{"static_layer", "obstacle_layer", "voxel_layer", "keepout_filter", "inflation_layer", "speed_filter"}},
+          {"scan.topic", options_.scan_topic},
+          {"point_cloud_sources", std::vector<std::string>{srf_engine::MAP_SURFACE_LOADED_TOPIC_NAME}},
+          {"max_obstacle_height", 0.5},  // 2D 길에는 몸 높이까지만, 높이 층은 3 m 까지 10 cm 씩
+          {"z_voxels", std::int64_t{30}},
+          {"z_resolution", 0.1},
           {"resolution", 0.05},
           {"robot_radius", 0.22},
           {"inflation_radius", 0.55},
@@ -425,6 +431,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrDevice& opencr, l
   planner_ = std::make_unique<srf_nav::PlannerServerNode>(
       context_, *global_costmap_, "planner_server",
       std::map<std::string, srf_engine::ParamValue>{
+          {"plan_3d", false},  // 바퀴 로봇: costmap 에 높이 층이 있어도 2D 로 찾는다 (높이 층은 2D 지도의 벽을 모른다)
           {"planner_plugins", std::vector<std::string>{"GridBased", "Theta", "Smac2D",
                                                        "SmacHybrid"}},
           {"GridBased.plugin", std::string("nav2_navfn_planner::NavfnPlanner")},

@@ -36,6 +36,7 @@ class Engine {
   void stop();
 
  private:
+  void add_navigation(bool depth);
   srf_engine::Context& context_;
   srf_control::ControlManager controls_;  // 노드보다 먼저 만든다 (노드가 소멸할 때 떼어 낸다)
   std::vector<std::unique_ptr<srf_engine::Node>> nodes_;
