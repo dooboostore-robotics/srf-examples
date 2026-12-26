@@ -17,6 +17,44 @@ Four programs. `twin-meter` attaches over the network to a running robot, real o
 
 Tab "손으로 하기": draw a tape measure on the floor (`M`), drag the box to its end, drag the robot, tilt it with the four buttons or the rings. Before tilting, move the robot to a flat place with 1 m free on every side: the lidar must see the floor.
 
+## With a real robot (not tried yet)
+
+Everything below was tried only against the simulator. What is untested on a robot is listed at the end: write down here what you find.
+
+**Bring:** a TurtleBot3 Waffle Pi (OpenCR, LDS-03, RealSense D435), a computer in the same network, a tape measure, a box of A4 paper, one sheet of A4, a black marker, tape. A flat floor with more than 1 m free on every side.
+
+**On the robot, once**
+
+1. Get the code: `git clone --recurse-submodules https://github.com/dooboostore-robotics/srf-examples.git`, later `git pull && git submodule update --init --recursive`.
+2. Fixed device names, so that OpenCR is `/dev/opencr` and the lidar `/dev/tb3_lidar`: install the udev rules of [opencr-srf](../../libs/opencr-srf/README.md#stable-device-name-udev) and [lds03-srf](../../libs/lds03-srf/README.md#stable-device-name-udev). Without them give the ports yourself: `--opencr /dev/ttyACM0 --lidar /dev/ttyUSB0`.
+3. Install `librealsense2` before the first build ([realsense-srf](../../libs/realsense-srf/README.md)). If the program prints "RealSense 없이 빌드됨", it was built without it and cannot make the world.
+
+**Every time**
+
+1. On the robot: `cd tests/twin && ./run-real.sh`. It is ready when it prints `[real] 0.0.0.0:9000`. The first build takes long. On a Raspberry Pi only this program is built, without Qt and the simulator. If it runs out of memory: `JOBS=1 ./run-real.sh`.
+2. On the computer: `cd tests/twin && ./run-twin-meter.sh real ROBOT_IP:9000`.
+3. Follow the 16 steps in the window. "움직여 봐" starts the driving: **the robot really moves**. `Space` stops it. Keep a hand near the power switch the first time.
+
+| Steps | What happens | You |
+|---|---|---|
+| 1–4 | camera | draw the sheet, stick it on the box, put the box 0.5, 1.5 and 1.0 m from the lens |
+| 5 | stands still | do not touch it |
+| 6–9 | drives forward and back, turns left and right | keep the way clear |
+| 10–13 | tilting: height of the lidar | lift one side slowly, then set it down |
+| 14 | turns as fast as it can | stay more than 1 m away |
+| 15 | the box goes | take it away |
+| 16 | the map | drive with `W A S D`, then "지도 완성" |
+
+4. Then, on the computer, `./run-simulator.sh --measured last` runs what was measured.
+
+**Look at these first on a real robot**
+
+- **Direction of the wheels.** At step 6 it must go forward. If it goes back or turns, press `Space`: the signs are the two `-1.0` of `OpenCrSerial` in `real/main.cpp`.
+- **Load of the robot's computer.** The robot stacks the depth camera into a 3D map for its costmap (`PointCloudReconstructionNode` in `engine/engine.cpp`). This ran on the GPU of a Mac and was never measured on a Raspberry Pi. If the robot stutters, start with a larger `voxel_size` there.
+- **Wheel separation.** While driving, twin-meter found 298.5 mm in the simulator where 287 mm is configured, and we do not know why. Measure it with a tape and compare.
+- **Lidar height.** In the simulator it came out about 4 mm too low (128 instead of 132 mm).
+- **Network.** There is no password (`security: false`). Use only a network you trust.
+
 ## If the box is not where you were told to put it
 
 The box has to stand still for a second before it counts. From the second place on, twin-meter compares how much smaller the sheet looks with how much farther the lidar feels it. A box more than about 2 to 4 cm off (the farther, the coarser) is reported, and the distance found is used instead of the tape. This needs a lidar that sees the box.
