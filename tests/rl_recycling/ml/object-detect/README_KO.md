@@ -29,6 +29,20 @@ PYTHON_SERVER=<서버의 파이썬> object-detect/run-all.sh v1 <견줄 모델 �
 | `evaluate.py` | 채점. 서버와 같은 `detector.py` 로 돌린다 |
 | `real/labels_bins.jsonl` | 진짜 손목 사진 64 장의 정답 (사진은 git 에 없다) |
 
+## 어떻게 배우나
+
+학습을 돌리는 일 (에폭 · 이동 평균 · 체크포인트 · 이어 배우기 · 기록) 은 [`srf_gym.supervised`](../../../../libs/srf-gym/README_KO.md#그림을-보고-배우기) 가 한다. `train.py` 의 `DetectorTrainer` 는 물체 찾기에만 있는 것을 채운다:
+
+| 함수 | 여기서 하는 일 |
+|---|---|
+| `make_net` | 물체의 가운데 점을 찾는 망을 만든다 (`model.py`) |
+| `batches` | 정답이 있는 그림은 모두, 빈 그림은 40 % 만 뽑아 섞는다. 몇은 좌우로 뒤집는다 |
+| `loss` | 밝기와 색을 조금 흔들고, 가운데 · 크기 · 자리 · 각도가 틀린 만큼을 더한다 |
+| `evaluate` | 검증 그림에서 물체를 찾아 채점한다. 17 종류의 mAP50-95 로 `best.pt` 를 고른다 |
+| `saved` | 에폭마다 `report.html` 을 쓴다 |
+
+끝나면 `export.py` 가 `best.pt` 를 `detector.onnx` 와 `classes.json` 으로 바꾼다. ONNX 의 답이 망과 다르면 멈춘다.
+
 ## 망
 
 물체의 가운데를 점으로 찾는 CenterNet 식. 옛 우리 망 (recycling-ws/ml/detector) 에서 바꾼 것:

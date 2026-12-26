@@ -29,6 +29,20 @@ Each run leaves in `runs/<time>/`: `params/detector.yaml` (the merged values) ·
 | `evaluate.py` | Scoring. Runs with the same `detector.py` as the server |
 | `real/labels_bins.jsonl` | Ground truth of 64 real wrist photos (the photos are not in git) |
 
+## How it learns
+
+[`srf_gym.supervised`](../../../../libs/srf-gym/README.md#learning-from-pictures) runs the training: epochs, moving average, checkpoints, going on after a stop, the log. `DetectorTrainer` in `train.py` fills in what is special to finding objects:
+
+| Function | Here |
+|---|---|
+| `make_net` | A network that finds the middle point of each object (`model.py`) |
+| `batches` | Every picture with labels, 40 % of the empty ones, shuffled; some are mirrored |
+| `loss` | Changes brightness and color a little, then adds up how far off the middle, size, place and angle are |
+| `evaluate` | Finds objects in the validation pictures and scores them. mAP50-95 over all 17 classes picks `best.pt` |
+| `saved` | Writes `report.html` after every epoch |
+
+At the end `export.py` turns `best.pt` into `detector.onnx` and `classes.json`, and stops if the ONNX file answers differently from the network.
+
 ## Network
 
 CenterNet style: it finds the center of an object as a point. What changed from our old network (recycling-ws/ml/detector):
