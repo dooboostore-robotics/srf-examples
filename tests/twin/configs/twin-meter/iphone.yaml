@@ -1,0 +1,9 @@
+# twin-meter 가 손에 든 아이폰에 붙는다: tests/iphone-slam 의 ./run.sh 가 "로봇" 이다. 바퀴도 URDF 도 없다
+configs:
+  robot: phone.yaml
+  world: world.yaml
+  slam: ../../../iphone-slam/configs/cartographer_node.yaml
+network:
+  security: false
+  servers:
+    - {host: 127.0.0.1, port: 9010}

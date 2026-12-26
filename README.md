@@ -76,7 +76,7 @@ examples/recycling-ws/      example: recycling-sorting robot
 examples/default-ws/        example: base TurtleBot3 workspace
 examples/multi-control-ws/  example: several robots, one web viewer
 examples/physical-ai-ws/    example: leader and follower robot, digital twin
-tests/                    test apps and scenarios that use several libraries (rgbd-slam, rl_recycling, points-map-surface, simulator)
+tests/                    test apps and scenarios that use several libraries (rgbd-slam, rl_recycling, points-map-surface, simulator, twin)
 templates/my-robot/       starting point for your own robot — see "Start your own robot project"
 ```
 

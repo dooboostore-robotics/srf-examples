@@ -1,0 +1,11 @@
+# twin-meter 가 시뮬레이터 app 에 붙는다 (./run-simulator.sh)
+configs:
+  robot: turtlebot.yaml
+  world: world.yaml
+  slam: slam.yaml
+packages:  # 로봇이 보낸 URDF 의 메시를 이 PC 에서 찾는 곳
+  multi_control_description: ../../../../examples/multi-control-ws/engine/description/multi_control_description
+network:
+  security: false
+  servers:
+    - {host: 127.0.0.1, port: 9000}

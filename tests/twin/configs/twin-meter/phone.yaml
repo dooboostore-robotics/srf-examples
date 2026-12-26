@@ -1,0 +1,5 @@
+# 이 로봇의 토픽 · 좌표계 이름
+cloud_topic: pointcloud
+image_topic: phone_camera/color/image_raw
+depth_topic: phone_camera/depth/image_rect_raw
+base_frame: base_footprint

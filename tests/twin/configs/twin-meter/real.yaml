@@ -1,0 +1,9 @@
+# twin-meter 가 실기 app 에 붙는다. 로봇의 주소는 켤 때 준다: ./run-twin-meter.sh real 로봇:9000
+configs:
+  robot: turtlebot.yaml
+  world: world.yaml
+  slam: slam.yaml
+packages:
+  multi_control_description: ../../../../examples/multi-control-ws/engine/description/multi_control_description
+network:
+  security: false

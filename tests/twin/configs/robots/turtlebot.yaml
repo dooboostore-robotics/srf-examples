@@ -1,0 +1,2 @@
+# 터틀봇의 몸 (실기 · 시뮬 · 월드의 objects 가 읽는다): 몸 앞 RealSense
+urdf: package://multi_control_description/urdf/turtlebot3_waffle_pi.urdf

@@ -1,0 +1,5 @@
+# 웹을 로봇과 twin-meter 에 같이 붙인다 (./run-viz-web.sh --config configs/web-both.yaml): twin-meter 가 저장한 지도를 로봇에 복사할 때
+extends: app.yaml
+network:
+  servers:
+    - {host: 127.0.0.1, port: 9300}   # twin-meter. 로봇은 --server 로

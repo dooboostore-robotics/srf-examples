@@ -1,0 +1,5 @@
+# 이 로봇의 감각이 오는 토픽과, 속도를 보낼 토픽
+scan_topic: scan
+image_topic: camera/color/image_raw
+depth_topic: camera/depth/image_rect_raw
+drive_topic: cmd_vel_teleop

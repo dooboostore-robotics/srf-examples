@@ -1,0 +1,7 @@
+# 시뮬레이터의 방 (벽돌 방 5 × 4 m) 과 로봇. twin-meter 는 이 파일을 모른다: 센서로 본 것만으로 다시 만든다
+extends: package://srf_simulator/worlds/brick-room.yaml
+objects:
+  a4_box: {extends: package://srf_simulator/objects/a4_box.yaml, pose: {x: 0.9, y: 0.9}}  # twin-meter 가 재는 데 쓰는 상자. 창에서 끌어 카메라 앞에 놓는다
+  turtlebot: {extends: ../robots/turtlebot.yaml, pose: {x: 0.02, y: 0.02}}
+robots:
+  turtlebot: {extends: ../robots/turtlebot_robot.yaml, object: turtlebot}

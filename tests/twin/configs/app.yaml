@@ -1,0 +1,7 @@
+# 이 ws 의 공통 설정: 로봇 (real · simulator) 과 웹이 그대로 읽고, twin-meter 의 설정 (twin-meter/*.yaml) 이 이어받는다. 상대 경로는 불러온 파일 기준
+configs:
+  robot: robots/turtlebot.yaml
+packages:  # 로봇의 몸 (URDF · 메시) 은 multi-control-ws 의 것이다: 여기에 베끼지 않는다
+  multi_control_description: ../../../examples/multi-control-ws/engine/description/multi_control_description
+network:
+  security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 key_file · clients (srf-engine 의 docs/peer-network.md §5)

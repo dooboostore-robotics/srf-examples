@@ -1,0 +1,12 @@
+# 재기를 해 보는 방: 벽돌 방의 벽과 바닥만 있고, A4 붙인 상자가 카메라 앞 0.5 m 에 있다. 창에서 줄자 (M) 로 재고 끌어서 1.5 m · 1.0 m 로 옮긴다
+objects:
+  wavy_floor_1: {extends: package://srf_simulator/worlds/brick-room/wavy_floor_1.yaml, pose: {x: 0.25, y: 0.5}}
+  wavy_floor_2: {extends: package://srf_simulator/worlds/brick-room/wavy_floor_2.yaml, pose: {x: 2.75, y: 0.5}}
+  brick_wall_1: {extends: package://srf_simulator/worlds/brick-room/brick_wall_1.yaml, pose: {x: 1.5, y: -1.525}}
+  brick_wall_2: {extends: package://srf_simulator/worlds/brick-room/brick_wall_1.yaml, pose: {x: 1.5, y: 2.525}}
+  brick_wall_3: {extends: package://srf_simulator/worlds/brick-room/brick_wall_2.yaml, pose: {x: -1.025, y: 0.5, yaw: 1.5708}}
+  brick_wall_4: {extends: package://srf_simulator/worlds/brick-room/brick_wall_2.yaml, pose: {x: 4.025, y: 0.5, yaw: 1.5708}}
+  a4_box: {extends: package://srf_simulator/objects/a4_box.yaml, pose: {x: 0.576}}
+  turtlebot: {extends: ../robots/turtlebot.yaml}
+robots:
+  turtlebot: {extends: ../robots/turtlebot_robot.yaml, object: turtlebot}

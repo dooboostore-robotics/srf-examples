@@ -1,0 +1,7 @@
+# 세상을 만드는 값 (srf-point-cloud-reconstruction 의 파라미터 그대로)
+voxel_size: 0.03
+truncation: 0.09
+max_range_m: 4.0
+integrate_period: 0.05  # s, 구름을 쌓는 간격. 카메라 (10 Hz) 보다 짧게: 같으면 시각이 조금만 흔들려도 한 장씩 거른다
+mesh_period: 0.05       # s, 화면의 세상을 새로 만드는 간격. 앞의 것을 아직 만들고 있으면 거른다 (방 하나에 0.07–0.16 s)
+fill_holes: full      # 못 본 구멍은 짐작해서 옅게 채운다. 카메라 · 라이다에는 안 보이고, 부딪히지도 않는다
