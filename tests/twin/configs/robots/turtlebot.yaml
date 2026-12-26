@@ -1,2 +1,5 @@
 # 터틀봇의 몸 (실기 · 시뮬 · 월드의 objects 가 읽는다): 몸 앞 RealSense
 urdf: package://multi_control_description/urdf/turtlebot3_waffle_pi.urdf
+objects:   # 고무 바퀴는 가운데 한 줄로 딛는다. URDF 의 넓적한 원통은 돌 때 안팎이 서로 끌려 3 ~ 8 % 미끄러진다
+  wheel_left_link: {shape: ellipsoid}
+  wheel_right_link: {shape: ellipsoid}

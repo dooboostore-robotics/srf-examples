@@ -45,14 +45,14 @@ Everything below was tried only against the simulator. What is untested on a rob
 | 15 | the box goes | take it away |
 | 16 | the map | drive with `W A S D`, then "지도 완성" |
 
-4. Then, on the computer, `./run-simulator.sh --measured last` runs what was measured.
+4. Then, on the computer, `./run-simulator.sh --measured last` runs what was measured: the world, the body, and also the delay and the top speed. Delays up to 35 ms count as none, because twin-meter measures that much in a simulator without any delay.
 
 **Look at these first on a real robot**
 
 - **Direction of the wheels.** At step 6 it must go forward. If it goes back or turns, press `Space`: the signs are the two `-1.0` of `OpenCrSerial` in `real/main.cpp`.
 - **Load of the robot's computer.** The robot stacks the depth camera into a 3D map for its costmap (`PointCloudReconstructionNode` in `engine/engine.cpp`). This ran on the GPU of a Mac and was never measured on a Raspberry Pi. If the robot stutters, start with a larger `voxel_size` there.
-- **Wheel separation.** While driving, twin-meter found 298.5 mm in the simulator where 287 mm is configured, and we do not know why. Measure it with a tape and compare.
-- **Lidar height.** In the simulator it came out about 4 mm too low (128 instead of 132 mm).
+- **Wheel separation.** twin-meter finds the distance the robot turns by, not the one a tape shows: a wide or slipping tire makes it larger. The simulator had the same fault (298.5 mm for 288 mm, its flat wheels rubbed while turning) until its wheels were made to roll on the middle of the tire; now it comes out as 290 ± 3 mm. A few millimetres more than the tape is normal, 2 cm is not.
+- **Lidar height.** In the simulator it came out about 3 mm too low (128 – 129 instead of 132 mm), which is inside its own ± 6 mm.
 - **Network.** There is no password (`security: false`). Use only a network you trust.
 
 ## If the box is not where you were told to put it
@@ -61,7 +61,7 @@ The box has to stand still for a second before it counts. From the second place 
 
 ## The last step is yours
 
-After the box is gone you drive the robot from the twin-meter window (`W A S D` or the arrow keys) and it makes the map. It refuses to go where something is closer than 35 cm. While you drive it also keeps correcting the wheels and the depth camera, so drive both straight and in curves. If you carry the robot, it says that it lost its place, adds nothing to the map, and finds itself again when it stands still within 3 m of where it was. "지도 완성" saves the map, the world and the body, and ends. Closing the window earlier also keeps what was seen.
+After the box is gone you drive the robot from the twin-meter window (`W A S D` or the arrow keys) and it makes the map. It refuses to go where something is closer than 35 cm. While you drive it also keeps correcting the wheels and the depth camera, so drive both straight and in curves. The color camera stays as the box gave it: correcting it while driving was tried and made it worse (points 1 – 3 m away were 1.4 – 1.6 px off without, 2.1 – 3.2 px with), because the place the robot knows itself to be wobbles by about 14 mm and 0.3°. If you carry the robot, it says that it lost its place, adds nothing to the map, and finds itself again when it stands still within 3 m of where it was. "지도 완성" saves the map, the world and the body, and ends. Closing the window earlier also keeps what was seen.
 
 ## Measure one step again
 

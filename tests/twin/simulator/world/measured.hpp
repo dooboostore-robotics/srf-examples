@@ -51,6 +51,10 @@ class MeasuredBody {
 
   [[nodiscard]] double wheel_radius() const { return 0.5 * (value("wheel_left") + value("wheel_right")); }
   [[nodiscard]] double wheel_separation() const { return value("separation"); }
+  // 바퀴가 낸 가장 빠른 속도 (rad/s). 재지 않았으면 0. twin 이 시켜 본 만큼까지만 안다 (0.6 m/s)
+  [[nodiscard]] double wheel_speed() const { return measured("speed_max") / wheel_radius(); }
+  // 시뮬에 넣을 늦음 (s). 늦음이 없는 이 시뮬레이터에서도 twin 은 0.035 로 잰다 (메시지가 오는 틈 · 바퀴가 돌기 시작하는 때, 27 번의 가운데): 그만큼은 이미 들어 있다
+  [[nodiscard]] double command_delay() const { return std::max(0.0, measured("delay") - 0.035); }
 
   // 설정의 로봇 (urdf) 에 잰 것을 넣은 URDF 를 file 에 적는다. lens = 카메라 렌즈의 link (z 가 앞)
   void write(const std::string& urdf, const srf_simulator::RobotConfig& robot, const std::string& lens, const std::string& file) const {
@@ -102,6 +106,7 @@ class MeasuredBody {
   }
 
  private:
+  [[nodiscard]] double measured(const char* name) const { return values_.contains(name) ? values_.at(name) : 0.0; }
   [[nodiscard]] double value(const char* name) const {
     const auto found = values_.find(name);
     if (found == values_.end()) throw std::runtime_error(std::string("잰 몸에 ") + name + " 이 없다");

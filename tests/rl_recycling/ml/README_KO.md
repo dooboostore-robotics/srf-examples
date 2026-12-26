@@ -20,7 +20,7 @@ flowchart LR
 |---|---|
 | [rl_nav](rl_nav) | 주행 정책 (강화학습) |
 | [rl_pick](rl_pick) | 집기 정책 (강화학습). 아직 안 배움 |
-| object-detect | 물건 찾기 (이미지 학습). 자기 train.py · evaluate.py · export.py 를 가진다 |
+| object-detect | 물건 찾기 (이미지 학습). 배우기는 `srf_gym.supervised` 가 하고, 망 · 데이터 · 채점이 자기 것이다 |
 | [robot_cfg.py](robot_cfg.py) | 두 강화학습 과제가 같이 쓰는 로봇의 숫자 (몸 · 바퀴 · 팔 모터). 관절 한계는 모델에서 읽는다 |
 
 ```bash

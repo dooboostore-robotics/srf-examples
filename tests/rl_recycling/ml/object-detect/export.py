@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-import numpy as np
 import torch
+from srf_gym.supervised import export_onnx, load_checkpoint
 
 from data import CLASSES
 from detector_cfg import load_cfg
@@ -13,22 +13,13 @@ from model import Net
 
 def export(run, checkpoint="best.pt"):
     """→ (모델 폴더, torch 와 onnx 출력의 가장 큰 차이)"""
-    import onnxruntime as ort
     cfg = load_cfg(run=run)
     net = Net(len(CLASSES), cfg.channels, cfg.deep)
-    saved = torch.load(Path(run) / "checkpoints" / checkpoint, map_location="cpu", weights_only=True)
-    net.load_state_dict({k.removeprefix("module."): v for k, v in saved["ema"].items() if k.startswith("module.")})
-    net.eval()
+    saved = load_checkpoint(net, Path(run) / "checkpoints" / checkpoint)
     folder = Path(run) / "models" / cfg.name
     folder.mkdir(parents=True, exist_ok=True)
-    x = torch.rand(1, 3, cfg.height, cfg.width)
-    torch.onnx.export(net, x, folder / "detector.onnx", input_names=["image"], output_names=["heat", "size", "offset", "angle"], opset_version=17, dynamo=False)
+    difference = export_onnx(net, torch.rand(1, 3, cfg.height, cfg.width), folder / "detector.onnx", "image", ["heat", "size", "offset", "angle"])
     (folder / "classes.json").write_text(json.dumps({"classes": CLASSES, "width": cfg.width, "height": cfg.height, "format": "centernet", "description": f"우리 망 (CenterNet 식), {Path(run).resolve().name} 의 {saved['epoch']} 에폭, val mAP50-95 {saved['best']:.3f}"}, ensure_ascii=False), encoding="utf-8")
-    session = ort.InferenceSession(str(folder / "detector.onnx"), providers=["CPUExecutionProvider"])
-    with torch.no_grad():
-        difference = max(float(np.abs(a.numpy() - b).max()) for a, b in zip(net(x), session.run(None, {"image": x.numpy()})))
-    if difference > 1e-3:
-        raise RuntimeError(f"onnx 가 torch 와 다르다: {difference}")
     return folder, difference
 
 

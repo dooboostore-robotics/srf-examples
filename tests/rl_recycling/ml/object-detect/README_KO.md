@@ -25,7 +25,7 @@ PYTHON_SERVER=<서버의 파이썬> object-detect/run-all.sh v1 <견줄 모델 �
 | `detector_cfg.py` | 값과 그 까닭 |
 | `model.py` | 망 · 손실 |
 | `data.py` | 정답 읽기 (종류 17, 긴 축의 투영) |
-| `train.py` · `export.py` · `report.py` | 학습 · 내보내기 · 보고서 |
+| `train.py` · `export.py` · `report.py` | 공통 학습기 (`srf_gym.supervised`) 에 넣을 이 과제의 것 (묶음 · 손실 · 채점) · 내보내기 · 보고서 |
 | `evaluate.py` | 채점. 서버와 같은 `detector.py` 로 돌린다 |
 | `real/labels_bins.jsonl` | 진짜 손목 사진 64 장의 정답 (사진은 git 에 없다) |
 

@@ -25,7 +25,7 @@ Each run leaves in `runs/<time>/`: `params/detector.yaml` (the merged values) ·
 | `detector_cfg.py` | The values and the reasons for them |
 | `model.py` | Network · loss |
 | `data.py` | Reading the ground truth (17 classes, projection of the long axis) |
-| `train.py` · `export.py` · `report.py` | Training · exporting · report |
+| `train.py` · `export.py` · `report.py` | What the shared trainer (`srf_gym.supervised`) needs from this task: batches, loss, score · exporting · report |
 | `evaluate.py` | Scoring. Runs with the same `detector.py` as the server |
 | `real/labels_bins.jsonl` | Ground truth of 64 real wrist photos (the photos are not in git) |
 

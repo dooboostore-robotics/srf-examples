@@ -7,6 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import torch
+from srf_gym.supervised import moving_average
 
 torch.set_num_threads(2)
 
@@ -14,7 +15,7 @@ from data import CLASSES, image_axis
 from detector_cfg import ObjectDetectCfg, load_cfg
 from evaluate import average_precision, corners, fair, gripper_mask, score, score_items
 from model import Net, loss
-from train import Images, moving_average
+from train import Images
 
 from detector import decode_centernet
 

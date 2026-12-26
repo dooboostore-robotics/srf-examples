@@ -79,7 +79,8 @@ std::optional<std::string> run_simulator(int argc, char** argv, const srf_engine
     urdf = read_file(file.string());
     body_object->urdf = file.string(), body_object->pose = body_known->start();
     robot_config.drive->wheel_radius = body_known->wheel_radius(), robot_config.drive->wheel_separation = body_known->wheel_separation();
-    std::printf("[simulator] 잰 몸: 바퀴 %.1f mm · 바퀴 사이 %.0f mm\n", 1e3 * body_known->wheel_radius(), 1e3 * body_known->wheel_separation());
+    robot_config.drive->motor.max_speed = body_known->wheel_speed(), robot_config.physics.command_delay = body_known->command_delay();
+    std::printf("[simulator] 잰 몸: 바퀴 %.1f mm · 바퀴 사이 %.0f mm · 가장 빠른 속도 %.2f m/s · 늦음 %.0f ms\n", 1e3 * body_known->wheel_radius(), 1e3 * body_known->wheel_separation(), body_known->wheel_speed() * body_known->wheel_radius(), 1e3 * body_known->command_delay());
   } else if (!measured.empty()) std::printf("[simulator] %s 에는 잰 몸이 없다: 세상만 불러온다\n", measured.c_str());
   twin_test::TwinWorld world(world_config, [noisy](const srf_simulator::ObjectConfig& body, const srf_simulator::RobotConfig& robot) { return std::make_unique<srf_simulator::robots::WheeledRobot>(body, robot, noisy, 42U); });
   auto& body = dynamic_cast<srf_simulator::robots::WheeledRobot&>(*world.find(robot_config.object));

@@ -20,7 +20,7 @@ flowchart LR
 |---|---|
 | [rl_nav](rl_nav) | Driving policy (reinforcement learning) |
 | [rl_pick](rl_pick) | Picking policy (reinforcement learning). Not trained yet |
-| object-detect | Finding objects (learning from images). Has its own train.py · evaluate.py · export.py |
+| object-detect | Finding objects (learning from images). Learns with `srf_gym.supervised`; its own part is the network, the data and the score |
 | [robot_cfg.py](robot_cfg.py) | The robot's numbers shared by the two reinforcement learning tasks (body · wheels · arm motors). Joint limits are read from the model |
 
 ```bash
