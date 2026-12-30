@@ -1,6 +1,6 @@
 """RlPickEnv — 벨트 옆 왼팔 하나가 준 자리의 물건으로 가서 쥐고 든다. teacher 의 환경: 정책이 시뮬의 정답을 본다.
 
-행동 여덟: joint_delta 일곱 (관절 목표에 더할 rad), grip (0 보다 크면 벌리고, 아니면 닫는다). 빠르기 · 한계는 벨트 줄의 제어기와 같다.
+행동 여덟: joint_rate 일곱 (관절 목표의 빠르기, 이 판의 한계에 대한 비), grip (0 보다 크면 벌리고, 아니면 닫는다). 한계 (limit) 는 판마다 다르고 정책이 본다: 진짜 팔의 느린 한계로도 같은 정책이 돈다.
 """
 from pathlib import Path
 
@@ -18,6 +18,7 @@ from .command import RlPickCommand
 from .item import ItemBody
 from .kinematics import ArmKinematics, matrix
 from .pick_items import PickItems
+from .pregrasp import PreGrasp
 from .reward import reached, reward_terms
 from .touch import ContactForce
 
@@ -63,6 +64,7 @@ class RlPickEnv(BaseEnv):
         limits = torch.tensor(np.array([model.joint(name).range for name in ARM]).T, dtype=torch.float, device=device)
         self.lower, self.upper = limits[0] + cfg.robot.margin, limits[1] - cfg.robot.margin
         self.upper[5] = limits[1, 5] - cfg.robot.wrist
+        self.pregrasp = PreGrasp(cfg.start.near, self.tip_of, self.qpos0, self.arm_q, self.lower, self.upper, cfg.start.pose, self.random) if cfg.start.near.share > 0 else None
         geoms = lambda test: torch.tensor([test(g) for g in range(model.ngeom)], device=device)
         solid = [bool(model.geom_contype[g] or model.geom_conaffinity[g]) for g in range(model.ngeom)]
         of = lambda names: {model.body(name).id for name in names}
@@ -83,14 +85,14 @@ class RlPickEnv(BaseEnv):
         self.bins = torch.tensor(cfg.carry.bins, device=device)
         self.carrying, self.picked, self.dropped = (zeros(dtype=torch.bool) for _ in range(3))
         self.carried_for, self.inside, self.swing, self.bin, self.passed = zeros(), zeros(), zeros(7), zeros(7), 0.0
-        self.speed, self.at, self.start_z, self.hold = zeros(), zeros(2), zeros(), zeros()
+        self.speed, self.at, self.start_z, self.start_yaw, self.hold = zeros(), zeros(2), zeros(), zeros(), zeros()
         self.held_for, self.level, self.progress = zeros(), zeros(), zeros()
         self.held = self.bumped = self.scraped = self.lifted = self.lost = zeros(dtype=torch.bool)
         self.touch, self.hardest, self.first_at = zeros(2), zeros(), zeros(3)
-        delta = cfg.action.joint_delta
+        self.limit = torch.ones(n, 1, device=device)  # rad/s: 이 판의 관절 빠르기 한계
         term = ObservationTerm
         self.set_terms(
-            actions=[ActionTerm("joint_delta", "rad", -delta, delta, 7), ActionTerm("grip", "", -1.0, 1.0)],
+            actions=[ActionTerm("joint_rate", "", -1.0, 1.0, 7), ActionTerm("grip", "", -1.0, 1.0)],
             observations={"policy": [
                 term("joint_position", 7, "rad", lambda e: e.joints),
                 term("joint_velocity", 7, "rad/s", lambda e: e.world.qvel[:, e.arm_v]),
@@ -101,6 +103,7 @@ class RlPickEnv(BaseEnv):
                 term("tip", 3, "m", lambda e: e.tip),
                 term("tip_frame", 6, "", lambda e: e.tip_frame[:, :, 1:].reshape(-1, 6)),
                 term("belt_speed", 1, "m/s", lambda e: e.speed[:, None]),
+                term("speed_limit", 1, "rad/s", lambda e: e.limit),
                 # 여기부터 정답: student 는 못 본다
                 term("item_from_tip", 3, "m", lambda e: e.item_in_hand),
                 term("item_axes", 6, "", lambda e: e.axes_in_hand),
@@ -131,23 +134,44 @@ class RlPickEnv(BaseEnv):
         n, items = self.num_envs, self.items
         want = self.command.sample(n, self.random)
         items.draw(mask, self.random)
-        yaw, speed = want["yaw"], want["speed"]
-        height, quat, axis = items.resting(yaw)
-        belt = torch.stack([0 * speed, speed], 1)
-        rolls = ~items.standing & ~items.boxy
-        slip = torch.where(rolls[:, None], (belt - (belt * axis).sum(1, keepdim=True) * axis) * 2 / 3, 0.0)  # 속이 찬 원기둥은 벨트보다 이만큼 느리게 구른다
-        velocity = belt - slip
-        at = want["at"] - velocity * want["when"][:, None]
-        room = (0.165 - items.reach_across(yaw)).clamp(min=0)
-        at[:, 0] = torch.minimum(torch.maximum(at[:, 0], 0.30 - room), 0.30 + room)
-        height = height + 0.44 + 0.0005  # 벨트의 윗면은 몸에서 0.44 m 위
+        speed, resting = want["speed"], items.resting
+        self.near = torch.zeros(n, dtype=torch.bool, device=self.device)
+        if self.pregrasp is not None:  # 몇은 물건이 손가락 사이에서 시작한다
+            self.near_joints, there, yaw, fits = self.pregrasp.sample(resting, self.random)
+            self.near = fits & ~items.beside & (self.uniform(0, 1) < torch.where(resting.oblong(), self.cfg.start.near.oblong, self.cfg.start.near.share))
+            want["at"], want["yaw"] = torch.where(self.near[:, None], there, want["at"]), torch.where(self.near, yaw, want["yaw"])
+            want["when"] = torch.where(self.near, 0.0, want["when"])
         self.new_qpos = self.qpos0.repeat(n, 1)
         self.new_qvel = torch.zeros_like(self.world.qvel)
-        spin = torch.stack([slip[:, 1], -slip[:, 0], 0 * speed], 1) / items.half[:, :1]  # 로봇 좌표. 닿은 자리가 벨트와 같이 간다
-        spin = (matrix(quat).transpose(1, 2) @ spin[:, :, None])[:, :, 0]  # 자유 관절의 도는 빠르기는 물건 좌표다
-        items.put(self.new_qpos, self.new_qvel, torch.cat([at, height[:, None]], 1) @ self.base_frame.T + self.base_at, self._to_world(quat), torch.cat([velocity, 0 * speed[:, None]], 1) @ self.base_frame.T, spin)
-        for value, new in ((self.speed, speed), (self.at, want["at"]), (self.start_z, height), (self.hold, self.uniform(*self.cfg.hold_s))):
+        velocity = self._drift(resting, want["yaw"], speed)
+        at = want["at"] - velocity * want["when"][:, None]
+        height = self._lay(resting, want["yaw"], at, speed)
+        # 옆의 것: 벨트를 따라 앞이나 뒤에, 손가락이 겨우 들어가는 틈부터
+        yaw, ahead = self.uniform(-torch.pi, torch.pi), torch.where(self.uniform(0, 1) < 0.5, -1.0, 1.0)
+        gap = resting.extent(want["yaw"])[:, 1] + items.other.extent(yaw)[:, 1] + self.uniform(*self.cfg.item.gap)
+        self._lay(items.other, yaw, torch.stack([self.uniform(0.15, 0.45), at[:, 1] + ahead * gap], 1), speed, other=True)
+        for value, new in ((self.speed, speed), (self.at, want["at"]), (self.start_yaw, want["yaw"]), (self.start_z, height), (self.hold, self.uniform(*self.cfg.hold_s))):
             value[mask] = new[mask]
+
+    @staticmethod
+    def _drift(resting, yaw, speed):
+        """벨트 위에서 흘러가는 빠르기 (로봇 좌표 x · y). 누운 둥근 것은 구르느라 느리다: 속이 찬 원기둥은 폭의 방향으로 2/3 를 잃는다"""
+        belt, axis = torch.stack([0 * speed, speed], 1), torch.stack([torch.cos(yaw), torch.sin(yaw)], 1)
+        return belt - torch.where(resting.rolls[:, None], (belt - (belt * axis).sum(1, keepdim=True) * axis) * 2 / 3, 0.0)
+
+    def _lay(self, resting, yaw, at, speed, other=False):
+        """at (로봇의 x · y) 에 놓는다. 난간에 걸리면 안으로. 돌려주는 것: 가운데의 높이"""
+        height, quat, _ = resting.resting(yaw)
+        velocity = self._drift(resting, yaw, speed)
+        slip = torch.stack([0 * speed, speed], 1) - velocity
+        room = (0.165 - resting.extent(yaw)[:, 0]).clamp(min=0)
+        across = torch.minimum(torch.maximum(at[:, 0], 0.30 - room), 0.30 + room)
+        height = height + 0.44 + 0.0005  # 벨트의 윗면은 몸에서 0.44 m 위
+        spin = torch.stack([slip[:, 1], -slip[:, 0], 0 * speed], 1) / resting.half[:, :1]  # 로봇 좌표. 닿은 자리가 벨트와 같이 간다
+        spin = (matrix(quat).transpose(1, 2) @ spin[:, :, None])[:, :, 0]  # 자유 관절의 도는 빠르기는 물건 좌표다
+        place = torch.stack([across, at[:, 1], height], 1) @ self.base_frame.T + self.base_at
+        self.items.put(self.new_qpos, self.new_qvel, place, self._to_world(quat), torch.cat([velocity, 0 * speed[:, None]], 1) @ self.base_frame.T, spin, other)
+        return height
 
     def _to_world(self, quat):
         w, z = torch.sqrt((1 + self.base_frame[0, 0]) / 2), torch.sqrt((1 - self.base_frame[0, 0]) / 2)  # 로봇은 위를 축으로만 돌아 서 있다 (+)
@@ -156,7 +180,14 @@ class RlPickEnv(BaseEnv):
 
     def place_arm(self, mask):
         cfg = self.cfg.start
-        joints = (torch.tensor(cfg.pose, device=self.device) + self.uniform(-cfg.spread, cfg.spread, 7)).clamp(self.lower, self.upper)
+        joints = torch.tensor(cfg.pose, device=self.device) + self.uniform(-cfg.spread, cfg.spread, 7)
+        joints[:, 6] = torch.where(self.uniform(0, 1) < cfg.turned, self.lower[6] + (self.upper[6] - self.lower[6]) * self.uniform(0, 1), joints[:, 6])  # 한계 안에서 고르게: 자르면 반이 한계에 붙어 시작한다
+        joints = joints.clamp(self.lower, self.upper)
+        if self.pregrasp is not None:
+            joints = torch.where(self.near[:, None], self.near_joints, joints)
+        (low, high), ends = self.cfg.action.limit, self.uniform(0, 1)
+        limit = torch.where(ends < 0.25, low, torch.where(ends > 0.6, high, self.uniform(low, high)))
+        self.limit[mask] = limit[mask, None]
         self.new_qpos[:, self.arm_q] = joints
         self.new_qpos[:, self.finger_q] = self.cfg.robot.finger_open
         self.world.set_state(mask, self.new_qpos, self.new_qvel)
@@ -180,14 +211,20 @@ class RlPickEnv(BaseEnv):
 
     # ── 한 걸음 ───────────────────────────────────────────────
 
+    @property
+    def acceleration(self):
+        """rad/s²: 이 판의 한계에 맞는 가속"""
+        (low, high), (slow, quick) = self.cfg.action.limit, self.cfg.action.acceleration
+        return slow + (quick - slow) * (self.limit - low) / (high - low)
+
     def step(self, raw):
         cfg, action = self.cfg.action, self.actions(raw)
         self.told, self.passed = self.target.clone(), self.dt
         self.carrying |= self.held_for >= self.hold
-        want = torch.where(self.carrying[:, None], self._carry_rate(), action[:, :7] / self.dt)
-        stop = lambda room: torch.sqrt(2 * cfg.acceleration * room.clamp(min=0))  # 이 빠르기면 한계에서 딱 선다
+        want = torch.where(self.carrying[:, None], self._carry_rate(), action[:, :7] * cfg.speed * self.limit)
+        stop = lambda room: torch.sqrt(2 * self.acceleration * room.clamp(min=0))  # 이 빠르기면 한계에서 딱 선다
         want = torch.minimum(torch.maximum(want, -stop(self.target - self.lower)), stop(self.upper - self.target))
-        self.rate = approach(self.rate, want, cfg.acceleration * self.dt)
+        self.rate = approach(self.rate, want, self.acceleration * self.dt)
         ahead = (self.target + self.rate * self.dt).clamp(self.lower, self.upper)
         self.target = torch.minimum(torch.maximum(ahead, self.joints - cfg.max_lead), self.joints + cfg.max_lead)
         self.goals = torch.cat([self.target[:, None], self.goals[:, :-1]], 1)
@@ -199,7 +236,7 @@ class RlPickEnv(BaseEnv):
         """규칙 집기가 통으로 갈 때의 빠르기"""
         cfg = self.cfg.carry
         left = torch.where((self.carried_for < cfg.turn)[:, None], self.swing, self.bin) - self.target
-        return left.sign() * torch.sqrt(2 * self.cfg.action.acceleration * left.abs()).clamp(max=cfg.speed)
+        return left.sign() * torch.minimum(torch.sqrt(2 * self.acceleration * left.abs()), cfg.speed * self.limit)
 
     def _send(self, tick):
         """제어기가 이 틱에 시키는 자리. 새 목표는 늦게 닿고, 거기까지 곧게 간다 (ArmGoals::step · JointTrajectoryController)"""
@@ -208,7 +245,7 @@ class RlPickEnv(BaseEnv):
         age = (behind.clamp(min=0) + ticks - 1) // ticks
         goal, fresh = self.goals[torch.arange(self.num_envs, device=self.device), age], (behind % ticks == 0)[:, None]
         joints = self.world.qpos[:, self.arm_q]
-        seconds = ((goal - joints).abs().amax(1, keepdim=True) / cfg.goal_speed).clamp(min=self.dt)
+        seconds = ((goal - joints).abs().amax(1, keepdim=True) / (cfg.goal_speed * self.limit)).clamp(min=self.dt)
         self.slope = torch.where(fresh, (goal - self.sent) / seconds, self.slope)
         step, left = self.slope * self.tick_dt, goal - self.sent
         sent = self.sent + torch.where(left.abs() < step.abs(), left, step)
@@ -263,7 +300,8 @@ class RlPickEnv(BaseEnv):
         self.rise = torch.where(fresh, 0.0, self.item_at[:, 2] - self.start_z)
         self.touch = torch.stack([sensor.read().float() for sensor in self.on_finger], 1) * ~fresh[:, None]
         self.outside = torch.maximum(self.cfg.side[0] - self.tip[:, 1], self.tip[:, 1] - self.cfg.side[1]).clamp(min=0)  # 제 자리 밖으로 나간 만큼
-        self.held = (self.touch.sum(1) == 2) & (self.distance < 0.05)
+        # 쥔 것: 두 손가락이 닿고, 물건이 그 사이에 있다. 손끝 둘을 물건 위에 얹은 것이나 비스듬히 낀 것은 아니다
+        self.held = (self.touch.sum(1) == 2) & (self.distance < 0.05) & (self.inside > self.cfg.shallowest) & (self.crossing < self.cfg.crooked)
         self.bumped, self.scraped = self.wrist_on.read() & ~fresh, self.finger_on.read() & ~fresh
         passed, self.passed = self.passed, 0.0  # 되돌린 판이 있으면 한 걸음에 두 번 불린다: 시간은 한 번만 간다
         before = self.held_for

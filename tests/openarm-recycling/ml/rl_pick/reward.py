@@ -5,10 +5,10 @@ from srf_gym.terms import RewardTerm
 
 
 def reached(env):
-    """얼마나 왔나 (0 – 16). 가까이 · 손을 맞춰 · 쥐고 · 든다. 놓치거나 물러나면 줄어든다."""
+    """얼마나 왔나 (0 – 18). 가까이 · 손을 맞춰 · 쥐고 · 든다. 놓치거나 물러나면 줄어든다."""
     near, close = 1 - torch.tanh(env.distance / 0.15), 1 - torch.tanh(env.distance / 0.03)
     held = env.held.float()
-    return 2 * near + near * (1 - env.crossing) + 0.5 * near * env.down + 2 * close * (1 - env.crossing) + 3 * held + 7.5 * held * (env.rise / env.cfg.lift).clamp(0, 1)
+    return 2 * near + 2.5 * near * (1 - env.crossing) + 0.5 * near * env.down + 2 * close * (1 - env.crossing) + 3 * held + 7.5 * held * (env.rise / env.cfg.lift).clamp(0, 1)
 
 
 def progress(env):

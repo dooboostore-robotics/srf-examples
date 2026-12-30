@@ -1,10 +1,12 @@
-"""PickItems — 벨트에 나오는 물건들 (world/out/items.txt: 벨트 줄의 물건 가게가 뽑은 크기 · 무게) 에서 세상마다 하나. 둥근 것과 네모난 것, 몸 둘을 두고 안 쓰는 쪽은 띄워 둔다."""
+"""PickItems — 벨트에 나오는 물건들 (world/out/items.txt: 벨트 줄의 물건 가게가 뽑은 크기 · 무게) 에서 세상마다 집을 것 하나.
+둥근 것과 네모난 것, 몸 둘을 두고 안 쓰는 쪽은 띄워 두거나, 집을 것 옆에 같이 흘러오는 물건으로 쓴다."""
 from pathlib import Path
 
 import torch
 
 from .item import ItemBody
 from .kinematics import matrix
+from .resting_item import RestingItem
 
 ROUND, BOX = "round", "box"
 
@@ -31,6 +33,18 @@ class PickItems:
         self.half, self.mass, self.friction = torch.zeros(n, 3, device=device), torch.zeros(n, device=device), torch.zeros(n, device=device)
         self.boxy, self.standing, self.kind = torch.zeros(n, dtype=torch.bool, device=device), torch.zeros(n, dtype=torch.bool, device=device), torch.zeros(n, dtype=torch.long, device=device)
 
+        self.beside = torch.zeros(n, dtype=torch.bool, device=device)  # 옆에 다른 물건이 있다
+        self.other_half, self.other_mass, self.other_standing = torch.full((n, 3), 0.03, device=device), torch.full((n,), 0.02, device=device), torch.zeros(n, dtype=torch.bool, device=device)
+        self.mixed = [bool((self.table["boxy"][self.poses[:, 0]] == value).any()) for value in (False, True)]  # 둥근 것 · 네모난 것이 있나
+
+    @property
+    def resting(self):
+        return RestingItem(self.half, self.boxy, self.standing)
+
+    @property
+    def other(self):
+        return RestingItem(self.other_half, ~self.boxy, self.other_standing)
+
     @property
     def geoms(self):
         return [body.geom for body in self.bodies]
@@ -44,35 +58,27 @@ class PickItems:
         pick = torch.where(upright, self._any(0, random), self._any(1, random))
         for value, new in ((self.half, self.table["half"][pick]), (self.mass, self.table["mass"][pick]), (self.boxy, self.table["boxy"][pick]), (self.kind, self.table["kind"][pick]), (self.standing, upright), (self.friction, uniform(self.cfg.friction))):
             value[mask] = new[mask]
+        if all(self.mixed):  # 옆의 것은 다른 모양이다: 몸이 하나씩뿐이라
+            other = torch.where(self.boxy, self._shaped(False, random), self._shaped(True, random))
+            beside, lies = torch.rand(n, generator=random, device=self.device) < self.cfg.beside, self.poses[other, 1] == 0
+            for value, new in ((self.beside, beside), (self.other_half, self.table["half"][self.poses[other, 0]]), (self.other_mass, self.table["mass"][self.poses[other, 0]]), (self.other_standing, lies)):
+                value[mask] = new[mask]
         for body, mine in zip(self.bodies, (~self.boxy, self.boxy)):
-            body.shape(mask, self.half, self.mass, self.friction)
-            body.weigh(mask, mine)
+            body.shape(mask, torch.where(mine[:, None], self.half, self.other_half), torch.where(mine, self.mass, self.other_mass), self.friction)
+            body.weigh(mask, mine | self.beside)
 
     def _any(self, pose, random):
         rows = self.poses[self.poses[:, 1] == pose, 0]
         return rows[torch.randint(len(rows), (len(self.rows),), generator=random, device=self.device)]
 
-    def resting(self, yaw):
-        """벨트에 놓인 모습 (로봇 좌표): 가운데의 높이, 방향 (w x y z), 누운 것의 긴 축"""
-        x, y, z = self.half.unbind(1)
-        c, s, r = torch.cos(yaw / 2), torch.sin(yaw / 2), 0.5 ** 0.5
-        lying = torch.stack([c * r, -s * r, c * r, s * r], 1)  # z 가 옆으로, x 가 아래로
-        w, i, j, k = lying.unbind(1)
-        turned = torch.stack([w - k, i + j, j - i, k + w], 1) * r  # 제 z 로 반의 반 바퀴 더: y 가 아래로
-        lying = torch.where((y < x)[:, None], turned, lying)
-        height = torch.where(self.standing, z, torch.minimum(x, y))
-        return height, torch.where(self.standing[:, None], torch.stack([c, 0 * c, 0 * c, s], 1), lying), torch.stack([torch.cos(yaw), torch.sin(yaw)], 1)
+    def _shaped(self, boxy, random):
+        """그 모양의 (줄, 놓인 모습) 을 세상마다 하나: poses 의 칸"""
+        places = (self.table["boxy"][self.poses[:, 0]] == boxy).nonzero()[:, 0]
+        return places[torch.randint(len(places), (len(self.rows),), generator=random, device=self.device)]
 
-    def reach_across(self, yaw):
-        """벨트의 폭으로 차지하는 반폭"""
-        x, y, z = self.half.unbind(1)
-        c, s = torch.cos(yaw).abs(), torch.sin(yaw).abs()
-        lying = z * c + torch.maximum(x, y) * s
-        return torch.where(self.standing, torch.where(self.boxy, x * c + y * s, x), lying)
-
-    def put(self, qpos, qvel, at, quat, velocity, spin):
-        """월드의 자리 · 방향 · 빠르기 (도는 것은 물건 좌표). 안 쓰는 몸은 qpos 에 있던 대로"""
-        for body, mine in zip(self.bodies, (~self.boxy, self.boxy)):
+    def put(self, qpos, qvel, at, quat, velocity, spin, other=False):
+        """월드의 자리 · 방향 · 빠르기 (도는 것은 물건 좌표). other: 집을 것이 아니라 옆의 것을. 안 쓰는 몸은 qpos 에 있던 대로"""
+        for body, mine in zip(self.bodies, (self.boxy & self.beside, ~self.boxy & self.beside) if other else (~self.boxy, self.boxy)):
             qpos[mine, body.q : body.q + 7] = torch.cat([at, quat], 1)[mine]
             qvel[mine, body.v : body.v + 6] = torch.cat([velocity, spin], 1)[mine]
 

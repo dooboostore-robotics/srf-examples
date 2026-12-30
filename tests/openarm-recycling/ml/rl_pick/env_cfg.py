@@ -16,8 +16,8 @@ class ArmCfg:
 @configclass
 class CommandCfg:
     """어디를 집으라고 하나 (command.py). 물건은 when 초 뒤에 이 자리를 지난다."""
-    along = [0.14, 0.52]        # y: 팔이 닿는 데 (벨트를 따라)
-    across = [0.20, 0.40]       # x: 벨트의 폭 (가운데가 0.30)
+    along = [0.10, 0.58]        # y: 팔이 닿는 데 (벨트를 따라). 끝은 팔이 겨우 닿는다
+    across = [0.12, 0.48]       # x: 벨트의 폭 (가운데가 0.30). 벨트보다 넓게 뽑아 난간에 붙은 것이 많다
     when = [1.5, 3.0]
     speed = 0.10                # m/s: 벨트 줄의 빠르기
     other_speeds = [0.0, 0.15]  # 이 사이도 섞는다
@@ -30,8 +30,10 @@ class ItemCfg:
     """벨트 줄에 나오는 물건 (world/out/items.txt). kinds · variants 를 적으면 그것만"""
     kinds = []
     variants = []
-    widest = 0.08               # m: 손은 0.088 까지 벌어진다
-    thinnest = 0.012            # m: 이보다 납작한 것은 위에서 못 쥔다
+    widest = 0.084              # m: 손은 0.088 까지 벌어진다
+    thinnest = 0.006            # m: 이보다 납작한 것은 위에서 못 쥔다
+    beside = 0.35               # 바로 옆에 다른 물건이 같이 흘러오는 몫. 보여 주지 않는다: 무엇을 고를지는 이 정책의 일이 아니다
+    gap = [0.005, 0.06]         # m: 그 틈
     standing = 0.4              # 세워진 몫
     friction = [0.7, 1.1]       # 손가락과의 마찰 (벨트 줄은 0.9: 손가락의 값이 이긴다)
     grip_stiffness = 30000.0
@@ -40,10 +42,11 @@ class ItemCfg:
 @configclass
 class ActionCfg:
     """로봇에 걸린 한계와 같다: 폰 텔레옵과 규칙 집기의 가속, 장치의 빠르기와 앞서는 만큼. 보내는 법은 ArmGoals.step (폰과 같은 길)"""
-    joint_delta = 0.018         # 한 걸음에 관절 목표를 옮기는 가장 큰 양: 0.9 rad/s (제어기의 한계 1.0)
-    acceleration = 3.0          # rad/s²: 목표의 빠르기가 바뀌는 만큼
+    limit = [1.0, 2.0]          # rad/s: 제어기의 빠르기 한계. 판마다 이 사이에서 뽑고 정책이 본다. 1.0 은 진짜 팔, 2.0 은 시뮬
+    acceleration = [3.0, 10.0]  # rad/s²: 그 양 끝에서 목표의 빠르기가 바뀌는 만큼
+    speed = 0.9                 # 목표가 가는 가장 큰 빠르기: 한계의 이만큼
     max_lead = 0.3              # 목표는 잰 관절에서 이보다 멀어지지 않는다 (무게에 0.2 rad 까지 처진다)
-    goal_speed = 0.85           # rad/s: 제어기는 잰 자리에서 목표까지를 이 빠르기로 잰 시간에 걸쳐 곧게 간다
+    goal_speed = 0.85           # 한계의 이만큼: 제어기는 잰 자리에서 목표까지를 이 빠르기로 잰 시간에 걸쳐 곧게 간다
     delay = [1, 5]              # 목표를 보내고 제어기가 받을 때까지 (10 ms 의 수)
     gain = [0.9, 1.1]           # 모터의 단단함이 다른 만큼
 
@@ -54,7 +57,7 @@ class CarryCfg:
     seconds = 1.5
     turn = 0.5                  # s: 처음 이만큼은 아무 데로나, 그다음 통 위로 (멈췄다 돌아가는 흔들림)
     swing = 0.4                 # rad
-    speed = 0.8                 # rad/s. 가속은 ActionCfg 의 것
+    speed = 0.8                 # 한계의 이만큼. 가속은 ActionCfg 의 것
     bins = [                    # 규칙 집기가 통 위에서 놓은 자세들 (왼팔로 고친 것)
         [-1.77, -2.41, 1.10, 0.11, 1.30, -0.14, -1.13], [-1.62, -2.25, -1.47, 1.36, -1.45, 0.49, -1.23],
         [-1.73, -3.16, 1.36, 0.27, 1.27, 0.08, -1.49], [-1.80, -2.48, 1.47, 0.66, 1.25, -0.51, -1.16],
@@ -63,9 +66,22 @@ class CarryCfg:
 
 
 @configclass
+class NearCfg:
+    """물건이 벌린 손가락 사이나 바로 아래에 있는 시작 (pregrasp.py)"""
+    share = 0.45                # 옆에 다른 물건이 없고 맞는 자세가 있는 판에서 이만큼
+    oblong = 0.8                # 긴 상자는 더 많이, 손을 많이 돌린 자세에서만. 합쳐 모두의 30 % 쯤이 된다
+    above = 0.10                # m: 반은 이만큼까지 위에서
+    down = 0.95                 # 손이 아래를 보는 만큼
+    turn = 1.5                  # rad: 기다리는 자세에서 관절마다 이 안
+    poses = 400000
+
+
+@configclass
 class StartCfg:
+    near = NearCfg()
     pose = [0.365, -2.053, -0.972, 1.396, 1.299, -0.226, -1.471]  # 기다리는 자세
     spread = 0.15               # 관절마다 ±
+    turned = 0.4                # 손목 (일곱째 관절) 이 아무 데로나 돌아간 채 시작하는 몫: 돌려 쥐는 것이 나은 네모난 물건을 겪게
 
 
 @configclass
@@ -91,7 +107,7 @@ class RlPickEnvCfg(BaseEnvCfg):
     decimation = 10             # 행동 50 Hz
     ticks = 2                   # 제어기 100 Hz
     episode_length_s = 8.0
-    scene = SceneCfg(num_envs=4096, contacts=40, constraints=200)
+    scene = SceneCfg(num_envs=4096, contacts=64, constraints=320)
     eval_num_envs = 1024
     sample_every = 10
     robot = ArmCfg()
@@ -105,4 +121,12 @@ class RlPickEnvCfg(BaseEnvCfg):
     lift = 0.10                 # 이만큼 올라가
     hold_s = [0.3, 0.9]         # 이 사이의 어느 동안 쥐고 있으면 든 것: 그때부터 흔든다. 로봇은 손만 보고 넘겨받아 때가 조금씩 다르다
     side = [0.10, 0.62]         # m: 손끝이 다녀도 되는 y. 안쪽은 다른 팔의 자리다
+    shallowest = -0.005         # m: 손끝에서 물건의 축까지 이보다 안쪽이어야 쥔 것
+    crooked = 0.3               # 닫는 방향이 물건의 폭과 어긋난 만큼 (0 – 1). 이보다 작아야 쥔 것
     deep = 0.012                # m: 두 손가락 끝에서 물건의 축까지 이만큼 더 안쪽을 노린다
+
+    def play(self):
+        """채점은 로봇이 늘 하는 시작에서만: 돌아간 손목도, 가까운 시작도 없이"""
+        cfg = super().play()
+        cfg.start.turned = cfg.start.near.share = 0.0
+        return cfg
