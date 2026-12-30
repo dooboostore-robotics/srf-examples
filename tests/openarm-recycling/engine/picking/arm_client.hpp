@@ -17,7 +17,8 @@ namespace openarm_recycling {
 
 class ArmClient {
  public:
-  static constexpr double kOpen = 0.044;  // m: 손가락 하나가 다 벌린 자리
+  static constexpr double kOpen = 0.044;    // m: 손가락 하나가 다 벌린 자리
+  static constexpr double kEmpty = 0.0005;  // m: 이보다 더 닫혔으면 쥔 것이 없다. 빈손은 0.0001 안, 찌그러진 병의 접힌 데는 0.0014 부터 (시뮬레이터에서 잰 값)
 
   using Sag = std::function<srf_manipulation::Joints(const srf_manipulation::Joints&)>;
   // side: left · right, sag: 그 자세에서 무게에 처지는 만큼 (rad). 비면 잰 것만 쓴다

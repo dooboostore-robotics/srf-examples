@@ -13,7 +13,8 @@ Now: the simulator of the belt with both robots, items that come at random, a co
 | `engine/picking/` | the picking of one arm: which item, the way there and to the bin, sending it to the controller, stopping |
 | `configs/` | `line.yaml` (belt, bins, views, cameras), `items.yaml` (the items), `worlds/line.yaml` (belt, stands, bins, robots), `objects/` (open bins, items) |
 | `data-make/` | training pictures of the belt |
-| `ml/` | training of the detector |
+| `engine/policy/` | the learned pick (`--policy`): what it sees, its steps to the controller |
+| `ml/` | training of the detector, and of the learned pick ([rl_pick](ml/rl_pick/README.md)) |
 
 Items come in at one end of the 4 m belt. Robot 1 stands on one side, robot 2 is 1.9 m further on the other side, each with its four bins beside and behind it; seen from above, those of robot 2 are turned by half a turn. They stand opposite because a hand cannot take what lies right at the rail of its own side: what robot 1 cannot reach there is on the far side of robot 2. `--layout one_side` puts both on one side.
 
@@ -28,6 +29,8 @@ At the end it prints for every kind how many went into the right bin, into a wro
 `picking` in `configs/line.yaml` says how much an arm dares; the collision checks, limits and automatic stops are the same in all three. `careful` keeps each arm on its own half. `bold` (the default) lends the middle in front of the robot to one arm at a time, holds on to a way it found (and checks it again with the present scene before it leaves), and also goes for items up to 86 mm wide and for faster rolling ones. `eager` also leaves at once and, with no sure grasp left, tries flat items, high spots of film and what it missed. In 32 untouched seeds (201-232, 240 s each, 12 side by side, kind and position from the simulator) they brought 28.8 %, 31.5 % and 28.2 % of the items that have a bin: bold +2.6 points over careful (95 % range +1.1 to +4.3), eager no better than careful with 1.7 times as many tries. The arms of bold and eager come closer to each other, 75 and 78 mm instead of 144 mm at the nearest; no contact and no automatic stop in any.
 
 With `--detector http://127.0.0.1:8771/detect/belt_v5` the chest camera of each robot is drawn 5 times a second and sent to a running [object-detector-server](../../examples/rl_recycling/object-detector-server). An arm then knows only the items its camera has seen, and takes the class the server says (`detector:` in `configs/line.yaml`: an answer counts from a score of 0.4, and the arm goes for the item once its class was heard with 0.55). Robot 2 is also told what robot 1 saw and left alone: that item moves on with the speed it had, until it comes to where the own camera of robot 2 looks. **Place, size and pose still come from the simulator**: this measures what the camera view and the class cost, not errors in position.
+
+With `--policy policy.onnx` a learned policy reaches, closes and lifts in place of the rules; what to pick and the way to the bin stay with the rules, and without it the rules do everything. It sees the truth of the simulator, so it is for the simulator only. [ml/rl_pick](ml/rl_pick/README.md) has how it is learned and what is not solved yet. `--record FILE` writes the arms and the items of every step to `FILE.bin` and `FILE.json`.
 
 Each robot is its own App and runs the nodes of [examples/openarm](../../examples/openarm) (controllers, limits, collision check, E-STOP), compiled from there.
 

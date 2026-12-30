@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/picking/arm_client.hpp"
 
 namespace openarm_recycling {
 
@@ -7,13 +8,12 @@ class LiftWatch {
  public:
   static constexpr double kLift = 0.11;      // m: 닫은 자리에서 손이 이만큼 올라와
   static constexpr double kHold = 0.45;      // s: 이 동안 쥐고 있으면 든 것 (배울 때는 0.3 – 0.9)
-  static constexpr double kEmpty = 0.0005;   // m: 이보다 더 닫혔으면 빈손 (ArmPicker 와 같다)
   static constexpr double kSqueeze = 0.002;  // m: 시킨 것보다 이만큼 덜 닫혀야 무엇을 누르고 있는 것
 
   void closing(double height) { closed_at_ = height; }  // 벌린 손이 닫기 시작했다
   // told: 손가락에 시킨 자리 · finger: 잰 자리 · height: 손끝의 높이
   [[nodiscard]] bool lifted(double now, double told, double finger, double height) {
-    const bool up = finger > kEmpty && finger - told > kSqueeze && height > closed_at_ + kLift;
+    const bool up = finger > ArmClient::kEmpty && finger - told > kSqueeze && height > closed_at_ + kLift;
     if (!up) since_ = -1.0;
     else if (since_ < 0.0) since_ = now;
     return up && now - since_ >= kHold;

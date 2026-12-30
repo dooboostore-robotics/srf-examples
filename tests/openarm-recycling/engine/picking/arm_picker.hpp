@@ -48,7 +48,8 @@ class ArmPicker {
   [[nodiscard]] const PickPlanner& here() const { return middle_.held_by(this) ? *whole_ : planner_; }
   void leave_middle();  // 가운데 밖에 서 있으면 돌려준다
   void carry_out(const Pick& pick, const std::stop_token& stop);
-  void rise(const std::stop_token& stop);  // 물건들 사이에 내려가 있는 손을 곧게 들어 올려, 규칙이 이어 갈 수 있는 자리로
+  void rise(const std::stop_token& stop);  // 물건들 사이에 내려가 있는 손을 곧게 들어 올려, 규칙이 이어 갈 수 있는 자리로. 끝내 못 가면 던진다: 이 팔은 끝난다
+  void let_go(const std::stop_token& stop);  // 손을 벌리고 물건이 빠질 때까지
   void reach_out(Pick pick, const std::stop_token& stop);  // carry_out 을 정책으로
   void bring(const Pick& pick, std::optional<Motion> way, PickCount& count, const std::stop_token& stop);  // 쥔 것을 통 위에서 놓는다. way 가 비었으면 길이 날 때까지 기다린다
   bool wait_until(double time, const std::stop_token& stop) const;  // false: 그만두라거나 가던 길이 끊겼다

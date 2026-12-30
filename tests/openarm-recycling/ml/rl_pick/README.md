@@ -26,7 +26,7 @@ python -m srf_gym.export rl_pick/runs/<run>/checkpoints/model_N.pt
 build/simulator --config artifacts/app.yaml --world configs/worlds/line.yaml --pick --policy policy.onnx
 ```
 
-The policy moves a joint target 50 times a second. Every step goes through the controller of the arm: speed and acceleration limits, the check of the two arms against each other, stopping by itself and E-STOP work as with the rules. The policy learned speed limits of 1.0 to 2.0 rad/s and reads the one in `arms.yaml`.
+The policy moves a joint target 50 times a second. Every step goes through the controller of the arm: the speed limits, the check of the two arms against each other, stopping by itself and E-STOP work as with the rules. The acceleration is limited by the policy side alone (`PolicyReach`): the controller does not check it. The policy learned speed limits of 1.0 to 2.0 rad/s and reads the one in `arms.yaml`.
 
 ## Known limits
 
@@ -35,4 +35,4 @@ The policy moves a joint target 50 times a second. Every step goes through the c
 - The age of what the policy sees is not checked.
 - Items collide as cylinders, boxes or, when scanned, convex pieces. They do not bend.
 
-The first two have to be solved before the policy becomes the default. Without `--policy` nothing changes: the rules pick.
+The first two have to be solved before the policy becomes the default. Without `--policy` the rules pick. Three things around them changed with this work: after a refused path the arm first stands still and then plans again, an arm that ended gives the middle back once it stands outside, and a hand waits over the bin until its fingers have opened, not for a fixed time.
