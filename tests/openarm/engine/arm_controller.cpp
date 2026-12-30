@@ -7,12 +7,16 @@
 
 namespace openarm {
 
-std::string ArmController::refusal(const srf_engine::msgs::control::FollowJointTrajectoryGoal& goal) const {
+std::string ArmController::refusal(const srf_engine::msgs::control::FollowJointTrajectoryGoal& goal, const std::vector<double>& start) const {
   const auto now = device_.state();
   if (auto why = openarm_srf::check_trajectory(goal, joints(), device_.joints(), now); !why.empty()) return why;
   srf_manipulation::Pose at;
   for (std::size_t i = 0; i < now.size(); ++i) at[device_.joints()[i].name] = now[i].position;
   std::vector<std::vector<double>> points;
+  if (!start.empty()) {  // 가던 팔은 앞의 길 위의 이 자리까지 더 간 다음 떠난다
+    auto& from = points.emplace_back();
+    for (const auto& name : goal.trajectory.joint_names) from.push_back(start.at(static_cast<std::size_t>(std::find(joints().begin(), joints().end(), name) - joints().begin())));  // check_trajectory 가 이름을 다 봤다
+  }
   for (const auto& point : goal.trajectory.points) points.push_back(point.positions);
   return check_.path(goal.trajectory.joint_names, points, at);
 }

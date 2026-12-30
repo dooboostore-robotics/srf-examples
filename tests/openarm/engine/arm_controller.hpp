@@ -15,7 +15,7 @@ class ArmController final : public srf_control::JointTrajectoryController {
   ArmController(const openarm_srf::OpenArmBaseHardware& device, const ArmCheck& check) : device_(device), check_(check) {}  // 둘이 이것보다 오래 산다
 
  protected:
-  [[nodiscard]] std::string refusal(const srf_engine::msgs::control::FollowJointTrajectoryGoal& goal) const override;
+  [[nodiscard]] std::string refusal(const srf_engine::msgs::control::FollowJointTrajectoryGoal& goal, const std::vector<double>& start) const override;
   [[nodiscard]] std::string stopped() const override;
   [[nodiscard]] std::vector<double> held(const std::vector<double>& measured) const override;
   [[nodiscard]] bool newest_only() const override { return true; }
