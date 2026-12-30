@@ -9,11 +9,15 @@ namespace openarm {
 
 std::string ArmController::refusal(const srf_engine::msgs::control::FollowJointTrajectoryGoal& goal, const std::vector<double>& start) const {
   const auto now = device_.state();
-  if (auto why = openarm_srf::check_trajectory(goal, joints(), device_.joints(), now); !why.empty()) return why;
+  auto leaves = now;  // 가던 팔은 잰 자리가 아니라 앞의 길 위의 start 에서 떠난다: 한계 · 빠르기 · 0 초의 점은 거기서부터 본다
+  for (std::size_t i = 0; i < start.size() && i < joints().size(); ++i)
+    for (std::size_t k = 0; k < leaves.size(); ++k)
+      if (device_.joints()[k].name == joints()[i] && std::isfinite(leaves[k].position)) leaves[k].position = start[i];  // 모르는 관절은 모르는 대로 거절된다
+  if (auto why = openarm_srf::check_trajectory(goal, joints(), device_.joints(), leaves); !why.empty()) return why;
   srf_manipulation::Pose at;
   for (std::size_t i = 0; i < now.size(); ++i) at[device_.joints()[i].name] = now[i].position;
   std::vector<std::vector<double>> points;
-  if (!start.empty()) {  // 가던 팔은 앞의 길 위의 이 자리까지 더 간 다음 떠난다
+  if (!start.empty()) {  // 충돌은 잰 자리에서 start 까지 가는 것도 본다
     auto& from = points.emplace_back();
     for (const auto& name : goal.trajectory.joint_names) from.push_back(start.at(static_cast<std::size_t>(std::find(joints().begin(), joints().end(), name) - joints().begin())));  // check_trajectory 가 이름을 다 봤다
   }
