@@ -55,6 +55,12 @@ std::map<std::string, double> ArmClient::velocity() const {
   return velocity_;
 }
 
+bool ArmClient::still() const {
+  constexpr double kStill = 0.03;  // rad/s: 무게에 흔들리는 만큼은 봐준다
+  const std::lock_guard lock(mutex_);
+  return std::all_of(joints_.begin(), joints_.end(), [&](const auto& joint) { const auto found = velocity_.find(joint); return found == velocity_.end() || std::abs(found->second) < kStill; });
+}
+
 Joints ArmClient::begin() {
   const std::lock_guard lock(mutex_);
   Joints out{state_.desired.positions.begin(), state_.desired.positions.end()};

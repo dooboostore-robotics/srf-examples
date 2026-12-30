@@ -27,6 +27,7 @@ class ArmClient {
   [[nodiscard]] bool ready() const;                          // 두 제어기와 모든 관절의 소식이 왔다
   [[nodiscard]] std::map<std::string, double> pose() const;  // 로봇의 모든 관절 (잰 것)
   [[nodiscard]] std::map<std::string, double> velocity() const;  // rad/s (잰 것)
+  [[nodiscard]] bool still() const;                                 // 이 팔이 서 있다 (잰 빠르기)
   srf_manipulation::Joints begin();                          // 제어기가 지금 시키는 자리: 여기서부터 이 클라이언트가 시킨다. 처짐은 여기서 0 부터 더해 간다
   [[nodiscard]] double finger() const;                       // m: 손가락이 있는 자리 (잰 것)
 

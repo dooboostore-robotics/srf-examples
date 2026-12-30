@@ -49,7 +49,8 @@ bool ArmPicker::move(const Motion& motion, const std::stop_token& stop) {
 void ArmPicker::refuse(const std::string& why, const std::stop_token& stop) {
   ++refused_;
   std::printf("[%s] refused: %s\n", name_.c_str(), why.c_str()), std::fflush(stdout);
-  for (const double end = arm_.now() + 1.0; !stop.stop_requested() && !arm_.stopped() && arm_.now() < end;) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  arm_.halt();  // 새 길이 거절돼도 제어기는 앞의 길을 끝까지 간다: 세우고, 선 것을 본 다음 거기서 다시 계획한다
+  for (const double end = arm_.now() + 1.0; !stop.stop_requested() && !arm_.stopped() && (arm_.now() < end || !arm_.still());) std::this_thread::sleep_for(std::chrono::milliseconds(2));
   if (!arm_.stopped()) at_ = arm_.resume();
 }
 

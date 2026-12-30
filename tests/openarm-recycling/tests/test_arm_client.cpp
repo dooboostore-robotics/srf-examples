@@ -56,6 +56,10 @@ int main() {
   now.desired.positions = {0.0};
   wait("the client hears the arm", [&] { return context.topics().publish("joint_states", measured), context.topics().publish("left_joint_trajectory_controller/state", now), arm.ready(); });
 
+  measured.velocity = {0.5, 0.0};
+  wait("a moving arm is not still", [&] { return context.topics().publish("joint_states", measured), !arm.still(); });
+  measured.velocity = {0.0, 0.5};
+  wait("an arm is still while only the finger moves", [&] { return context.topics().publish("joint_states", measured), arm.still(); });
   check(arm.trouble().empty(), "no path, no trouble");
   check(arm.move(Motion::straight({0.0}, {10.0})) == "too far", "a refusal comes back at once");
   check(arm.trouble().empty(), "a refused path is not a stopped one");
