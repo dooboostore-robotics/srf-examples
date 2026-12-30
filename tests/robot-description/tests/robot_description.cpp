@@ -21,10 +21,10 @@ const App kApps[] = {
     {"examples/recycling-ws/engine/description/srf_recycling_ws_description", "examples/recycling-ws/configs/app.yaml"},
     {"examples/multi-control-ws/engine/description/srf_recycling_ws_description", "examples/multi-control-ws/artifacts/viz/configs/app.yaml"},  // 실기 로봇 (recycling-ws 엔진)
     {"examples/physical-ai-ws/engine/description/physical_ai_description", "examples/physical-ai-ws/configs/app.yaml"},
-    {"tests/twin/engine/description/twin_description", "tests/twin/configs/app.yaml"},
-    {"tests/rl_recycling/engine/description/rl_recycling_description", "tests/rl_recycling/configs/app.yaml"},
-    {"tests/points-map-surface/engine/description/points_map_surface_description", "tests/points-map-surface/configs/app.yaml"},
-    {"tests/rgbd-slam/engine/description/rgbd_slam_description", "tests/rgbd-slam/configs/app.yaml"},
+    {"examples/twin/engine/description/twin_description", "examples/twin/configs/app.yaml"},
+    {"examples/rl_recycling/engine/description/rl_recycling_description", "examples/rl_recycling/configs/app.yaml"},
+    {"examples/points-map-surface/engine/description/points_map_surface_description", "examples/points-map-surface/configs/app.yaml"},
+    {"examples/rgbd-slam/engine/description/rgbd_slam_description", "examples/rgbd-slam/configs/app.yaml"},
 };
 }  // namespace
 

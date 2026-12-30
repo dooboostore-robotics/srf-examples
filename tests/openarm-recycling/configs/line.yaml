@@ -12,7 +12,7 @@ feed:                      # 벨트 앞 끝에 하나씩 떨어뜨린다
   grip_stiffness: 30000    # N/m, 손가락에 눌릴 때 (srf-simulator 의 물성): 끝까지 닫으라는 손 (손가락마다 46 N 쯤) 에 상자는 0.75 mm, 캔은 0.44 mm 들어간다. 진짜 캔과 병이 1 mm 안쪽이라고 보고 그 깊이에서 고른 값이다 (점수에서가 아니다). 없으면 15 g 짜리에 13 – 19 mm 가 파고들어 물건이 빠져나간다
   necks: []                # 이 종류의 물건은 위의 좁은 데 (병의 목) 를 따로 부딪히게 한다. 물건의 굵기 · 키 · 무게는 그대로이고, 손보다 굵은 병도 목을 쥔다
   keep: 8                  # 끝난 물건은 새것부터 이만큼만 남기고 치운다 (세기는 남는다): 통에 쌓인 것은 서로 닿아 물리가 점점 느려진다
-middle: 0.0                # m: 로봇의 앞 가운데에서 양쪽으로 이만큼은 두 팔이 번갈아 빌려 쓴다. 0 = 안 빌려준다: 저마다 제 반쪽에만
+picking: bold              # careful: 제 반쪽에서 될 것만 · bold: 앞 가운데를 번갈아 빌리고 더 넓고 빠른 것도 · eager: 바쁘게, 많이 뻗고 많이 놓친다 (engine/picking/pick_style.hpp)
 bins:                      # 종류 → 통 → 팔. 로봇마다 한 벌: 월드에서의 이름은 뒤에 _1 (첫 로봇) · _2. inside = 안쪽 크기
   metal_bin: {kinds: [metal], arm: left, inside: [0.35, 0.35]}
   paper_bin: {kinds: [paper, carton], arm: left, inside: [0.35, 0.35]}
@@ -20,11 +20,12 @@ bins:                      # 종류 → 통 → 팔. 로봇마다 한 벌: 월�
   film_bin: {kinds: [film], arm: right, inside: [0.35, 0.35]}
   rest_bin: {kinds: [glass, styrofoam, other], inside: [0.47, 0.41]}   # 집지 않는다: 벨트 끝에서 떨어진다
 bin_top: 0.6
+detector: {look: 0.4, grip: 0.55}   # --detector 의 답: look 보다 낮으면 버리고, 한 번은 grip 보다 높게 들은 종류여야 집는다
 items: package://openarm_recycling/configs/items.yaml   # 검출기가 배우는 것과 같은 물건
 views:                     # 그림: 보는 자리 · 바라볼 점 · 가로 화각 (도)
   whole: {from: [-3.2, -3.9, 3.0], to: [0.15, -0.15, 0.62], fov: 52}
   above: {from: [0.15, -0.01, 5.9], to: [0.15, 0.0, 0.0], fov: 50}
-  pick: {from: [-0.2, 0.75, 1.45], to: [-0.68, 0.0, 0.95], fov: 42}   # 첫 로봇의 PET 쪽 손
+  pick: {from: [-0.2, 0.75, 1.45], to: [-0.68, 0.0, 0.95], fov: 42}   # 첫 로봇의 플라스틱 쪽 손
   near: {from: [-2.0, 1.3, 1.75], to: [-0.95, -0.25, 0.95], fov: 50}
 cameras:                   # 로봇의 카메라. 렌즈 값은 640x360 (px). color_y = 링크에서 색 센서까지 (왼쪽 +). tilt_deg = URDF 의 숙임에 더하는 각: 늘 0. 카메라는 로봇이 만들어진 그대로 둔다
   chest: {link: openarm_chest_camera_link, color_y: -0.059, tilt_deg: 0, width: 640, height: 360, fx: 323.2, fy: 322.6, cx: 317.1, cy: 184.9}

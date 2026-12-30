@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(_libs ${CMAKE_CURRENT_SOURCE_DIR}/../../libs)
-set(_openarm ${CMAKE_CURRENT_SOURCE_DIR}/../openarm)
+set(_openarm ${CMAKE_CURRENT_SOURCE_DIR}/../../examples/openarm)
 
 foreach(option SRF_BUILD_TESTS SRF_BUILD_BENCH SRF_BUILD_EXAMPLES SRF_BUILD_VIZ SRF_BUILD_VIZ_TUI SRF_BUILD_TOOLS BUILD_TESTING SRF_SIMULATOR_USD OPENARM_SRF_BUILD_HARDWARE)
   set(${option} OFF)
@@ -17,18 +17,18 @@ foreach(lib srf-engine srf-tf srf-control srf-manipulation opencr-srf openarm-sr
 endforeach()
 add_subdirectory(${_libs}/openarm-srf/simulator ${CMAKE_CURRENT_BINARY_DIR}/openarm-srf_simulator)
 
-# 팔 하나의 노드들과 충돌 검사: tests/openarm 의 것을 그대로
-add_library(openarm_engine STATIC ${_openarm}/engine/arm_check.cpp ${_openarm}/engine/arm_walk.cpp ${_openarm}/engine/arm_controller.cpp ${_openarm}/engine/arm_goals.cpp ${_openarm}/engine/robot.cpp)
+# 팔 하나의 노드들과 충돌 검사: examples/openarm 의 것을 그대로
+add_library(openarm_engine STATIC ${_openarm}/engine/arm_controller.cpp ${_openarm}/engine/robot.cpp)
 target_include_directories(openarm_engine PUBLIC ${_openarm})
-target_link_libraries(openarm_engine PUBLIC openarm_srf::openarm_srf srf_control::srf_control srf_manipulation::srf_manipulation PRIVATE opencr_srf::opencr_srf srf_tf::srf_tf)
+target_link_libraries(openarm_engine PUBLIC openarm_srf::arms srf_control::srf_control PRIVATE opencr_srf::opencr_srf srf_tf::srf_tf)
 
 add_subdirectory(simulator belt_world)  # belt_world (폴더 이름은 실행 파일 build/simulator 와 겹치지 않게): 물건 · 월드 · 그리기 (data-make 도 쓴다)
-# 배운 정책을 돌리는 것: tests/rl_recycling 의 것을 그대로. ONNX Runtime 이 없으면 --policy 만 안 된다
+# 배운 정책을 돌리는 것: examples/rl_recycling 의 것을 그대로. ONNX Runtime 이 없으면 --policy 만 안 된다
 set(OPENARM_RECYCLING_ONNXRUNTIME_ROOT "$ENV{HOME}/opt/onnxruntime-gpu/1.26.0" CACHE PATH "ONNX Runtime (include/, lib/)")
 find_path(OPENARM_RECYCLING_ORT_INCLUDE onnxruntime_cxx_api.h HINTS "${OPENARM_RECYCLING_ONNXRUNTIME_ROOT}/include")
 find_library(OPENARM_RECYCLING_ORT_LIBRARY onnxruntime HINTS "${OPENARM_RECYCLING_ONNXRUNTIME_ROOT}/lib")
-add_library(onnx_policy STATIC ${CMAKE_CURRENT_SOURCE_DIR}/../rl_recycling/engine/policy/onnx_policy.cpp)
-target_include_directories(onnx_policy PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../rl_recycling/engine)
+add_library(onnx_policy STATIC ${CMAKE_CURRENT_SOURCE_DIR}/../../examples/rl_recycling/engine/policy/onnx_policy.cpp)
+target_include_directories(onnx_policy PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../examples/rl_recycling/engine)
 if(OPENARM_RECYCLING_ORT_INCLUDE AND OPENARM_RECYCLING_ORT_LIBRARY)
   target_include_directories(onnx_policy PRIVATE ${OPENARM_RECYCLING_ORT_INCLUDE})
   target_link_libraries(onnx_policy PUBLIC ${OPENARM_RECYCLING_ORT_LIBRARY})

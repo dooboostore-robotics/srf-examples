@@ -1,5 +1,5 @@
 #pragma once
-// 맞춘 값을 학습의 흔들기 (가운데 · 폭) 에 넘기는 파일, fit.json. 읽는 쪽 = tests/rl_recycling/ml/robot_cfg.py: 이름 · 칸은 둘이 맞춘 것이다
+// 맞춘 값을 학습의 흔들기 (가운데 · 폭) 에 넘기는 파일, fit.json. 읽는 쪽 = examples/rl_recycling/ml/robot_cfg.py: 이름 · 칸은 둘이 맞춘 것이다
 //   {"robot": 잰 로봇, "source": [녹화 파일 이름], "fit": {이름: {"value", "sigma", "typical", "unit", "seen"}}}
 //   이름 = found.yaml 의 것 + round_trip_delay. seen = 거짓이면 녹화로 가릴 수 없는 값
 #include <cstddef>

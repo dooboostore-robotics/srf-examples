@@ -10,7 +10,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 build="${BUILD:-$here/../build/smoke}"
 port="${PORT:-9500}"
-bag="${BAG:-$root/tests/rgbd-slam/artifacts/real/20261223-134922-G.mcap}"
+bag="${BAG:-$root/examples/rgbd-slam/artifacts/real/20261223-134922-G.mcap}"
 keep="${OUT:-}"
 out="${OUT:-$(mktemp -d)}"
 mkdir -p "$build" "$out"
@@ -39,8 +39,8 @@ compile_app() {
     multi-control-ws) compile multi-control-ws "$root/examples/multi-control-ws" multi_control_simulator ;;
     physical-ai-ws) compile physical-ai-ws "$root/examples/physical-ai-ws" physical_ai_truth physical_ai_twin ;;
     recycling-ws) compile recycling-ws "$root/examples/recycling-ws" srf_recycling_ws_simulator ;;
-    rl_recycling-*) compile tests "$root/tests" rl_recycling rl_recycling_object_detector rl_recycling_trial ;;
-    rgbd-slam) compile tests "$root/tests" rgbd_slam_real ;;
+    rl_recycling-*) compile rl_recycling "$root/examples/rl_recycling" rl_recycling rl_recycling_object_detector rl_recycling_trial ;;
+    rgbd-slam) compile rgbd-slam "$root/examples/rgbd-slam" rgbd_slam_real ;;
   esac
 }
 
@@ -142,11 +142,11 @@ run_rl_recycling-lidar() { recycle lidar; }
 run_rl_recycling-lidar+camera() { recycle lidar+camera; }
 recycle() {
   mkdir -p "$dir/build/rl_recycling"
-  ln -s "$build"/tests/rl_recycling/* "$dir/build/rl_recycling/"
+  ln -s "$build"/rl_recycling/* "$dir/build/rl_recycling/"
   rm "$dir/build/rl_recycling/rl_recycling"
-  printf '#!/bin/bash\nexec %q %q "$@"\n' "$here/with-stacks.sh" "$build/tests/rl_recycling/rl_recycling" > "$dir/build/rl_recycling/rl_recycling"
+  printf '#!/bin/bash\nexec %q %q "$@"\n' "$here/with-stacks.sh" "$build/rl_recycling/rl_recycling" > "$dir/build/rl_recycling/rl_recycling"
   chmod +x "$dir/build/rl_recycling/rl_recycling"
-  start app "$port" env BUILD="$dir/build" RL_RECYCLING_SLAM_SENSORS="$1" LC_ALL=C.UTF-8 bash "$root/tests/rl_recycling/trial.sh" rl "$port" "$dir/trial" --mission --from 3000 --count 1
+  start app "$port" env BUILD="$dir/build/rl_recycling" RL_RECYCLING_SLAM_SENSORS="$1" LC_ALL=C.UTF-8 bash "$root/examples/rl_recycling/tools/trial.sh" rl "$port" "$dir/trial" --mission --from 3000 --count 1
   ask moved --server "127.0.0.1:$port" --topic recycling/truth_pose --distance 0.5 --seconds 180
   finish 1  # trial.sh 는 도중에 끄면 1 로 끝난다: 그 자식이 죽었는지는 로그에서 본다
   ! grep -ahE -m 1 'terminate called|Aborted|Segmentation fault|received signal SIG(SEGV|ABRT)|안 꺼져서 스택을 남긴다' "$dir/app.log" "$dir"/trial/*.log || fail "끄다가 죽었다"
@@ -154,8 +154,8 @@ recycle() {
 run_rl_recycling-stop() {  # 미션 없이 앱만: YOLO · GPU 를 안 쓴다
   local bad=0
   mkdir -p "$dir/artifacts"
-  cp -r "$root/tests/rl_recycling/artifacts/rl_recycling" "$dir/artifacts/"
-  start app "$port" env -C "$dir" RL_RECYCLING_SLAM_SENSORS=lidar RL_RECYCLING_ARTIFACTS_DIR="$dir/artifacts" RL_RECYCLING_CONFIG_DIR="$dir/artifacts/rl_recycling/configs" "$build/tests/rl_recycling/rl_recycling" --port "$port" --items 0 --obstacles 0 --artifacts "$dir/artifacts"
+  cp -r "$root/examples/rl_recycling/artifacts/rl_recycling" "$dir/artifacts/"
+  start app "$port" env -C "$dir" RL_RECYCLING_SLAM_SENSORS=lidar RL_RECYCLING_ARTIFACTS_DIR="$dir/artifacts" RL_RECYCLING_CONFIG_DIR="$dir/artifacts/rl_recycling/configs" "$build/rl_recycling/rl_recycling" --port "$port" --items 0 --obstacles 0 --artifacts "$dir/artifacts"
   wait_log app 'localized=yes' 60
   stops "$port" "cancel 1.35 0.55" "e_stop 1.35 0.55" silence arm_stop arm_e_stop \
     "held cmd_vel_teleop slow" "held arm_joint_command slow" "held arm_joint_command nudge" "held arm_servo/joint_target nudge" || bad=1  # 고치기 전에 풀자 저절로 움직이던 넷
@@ -164,7 +164,7 @@ run_rl_recycling-stop() {  # 미션 없이 앱만: YOLO · GPU 를 안 쓴다
 }
 run_rgbd-slam() {
   [ -f "$bag" ] || fail "녹화가 없다: $bag (BAG=)"
-  start app "$port" "$build/tests/rgbd-slam/rgbd_slam_real" --replay "$bag" --config "$root/tests/rgbd-slam/configs/real.yaml" --maps "$dir/maps" --records "$dir/records" --port "$port"
+  start app "$port" "$build/rgbd-slam/rgbd_slam_real" --replay "$bag" --config "$root/examples/rgbd-slam/configs/real.yaml" --maps "$dir/maps" --records "$dir/records" --port "$port"
   wait_log app '다시 돌리기 끝' 240
   grep -aoE '넣은 장 [1-9][0-9]*' "$dir/app.log" || fail "녹화에서 구름이 하나도 안 나왔다"
   ask save --server "127.0.0.1:$port" --seconds 90

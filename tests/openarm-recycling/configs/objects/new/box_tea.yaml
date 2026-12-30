@@ -3,4 +3,7 @@ body_type: dynamic
 mass: 0.03
 parts:
   skin: {shape: mesh, mesh: ./meshes/box_tea_skin.obj, color: [1, 1, 1], texture: ./prints/letters.png, gloss: 1, roughness: 0.35}
+  hollow: {shape: mesh, mesh: ./meshes/box_tea_hollow.obj, color: [0.15, 0.14, 0.13]}
+  flap_1: {shape: mesh, mesh: ./meshes/box_tea_flap_1.obj, color: [0.6, 0.58, 0.54], gloss: 0, roughness: 0.9}
+  flap_2: {shape: mesh, mesh: ./meshes/box_tea_flap_2.obj, color: [0.6, 0.58, 0.54], gloss: 0, roughness: 0.9}
   solid: {shape: box, size: [0.1200, 0.0650, 0.0800], visible: false}

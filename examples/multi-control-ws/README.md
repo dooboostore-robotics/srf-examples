@@ -104,7 +104,7 @@ The robots that receive commands are chosen in one place, **Targets** at the top
 | **Map** panel | Load · unload · save · delete maps. Map list of the reference robot (`name · origin/id`). `Copy a map from another robot` → a popup |
 | **Map markers · zones** panel | Markers · zones of the reference robot (place · edit · save). In 2D · 3D each robot's own are drawn |
 | **Teleop** panel | The same command to all targets. The stop-all button goes to every connected robot |
-| **Fleet · mission** panel | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |
+| **Fleet · mission** panel (web · Qt) | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |
 
 ![3D map: the same mission, the 3D surface and the path each robot built up](docs/images/multi-3d.png)
 
@@ -148,6 +148,7 @@ sequenceDiagram
 ```
 
 - E-STOP on one robot of the mission ends the whole mission, and also the way to the start positions: the other robots stop driving too (they are not locked), and the reset starts nothing. Start it again yourself.
+- There is one dispatcher, in viz-web. The panel in Qt calls its services (`dispatcher/status` · `plan` · `run` · `go_home` · `stop`), so attach Qt to viz-web too: `SERVERS="127.0.0.1:9000 127.0.0.1:9001 127.0.0.1:9002 127.0.0.1:9003 127.0.0.1:9100" ./run-viz-qt.sh`. A mission started in one shows in the other. Any App attached to viz-web can call these services: switch security on to prevent it.
 - Dispatch (`viz/nodes/dispatcher`): `keep` = the first owner stays, `reassign` = J17 goes to the robot that finishes earliest.
 - Traffic (`viz/nodes/traffic_scheduler`): vertices and shared sections (C · E · D · W) are used by one robot at a time.
 - Simulation: start `./run-viz-web.sh`, then `./run-mission.sh` puts four robots at their start positions with the names in `mission.json` (`pak` · `pa23` · `sikpi` · `turtle11`). With other names the dispatcher does not recognize the robots.
@@ -166,7 +167,7 @@ Simulation on a laptop, 2026-12-24, once each, on a computer that was also doing
 
 - The origin of each robot's SLAM `map` is where it started, so the maps of **robots that are doing SLAM** differ and do not line up when overlaid. Positions agree only between robots that loaded the same map and localize in it (markers too).
 - A saved map that was fetched is drawn in 2D only (no 3D surface). Whether localization continues from `slam_state.bin` after copying was seen only in the simulator.
-- The Qt · terminal viz can also choose several robots, and Qt can copy maps. Choosing the base map and the Fleet panel are in the web only.
+- The Qt · terminal viz can also choose several robots, and Qt can copy maps. The Fleet panel is in the web and in Qt, not in the terminal viz.
 
 ## Progress
 - [x] Workspace skeleton: build · 2 simulated robots · app names
@@ -174,6 +175,6 @@ Simulation on a laptop, 2026-12-24, once each, on a computer that was also doing
 - [x] viz-web: finding robots · connecting while running · state per robot · choosing robots (targets) · initialpose
 - [x] 2D map · 3D map: robot table (overlays per robot) · base map · common map
 - [x] Map copy · map origin / id · markers per robot
-- [x] Qt · terminal viz (choosing the base map · Fleet are web only)
+- [x] Qt · terminal viz (the Fleet panel is in the web · Qt)
 - [x] Dispatch · traffic (simulator)
 - [ ] Check the new engine (marker node) on the real robots (pak · pa23)

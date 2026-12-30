@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/ 의 테스트 프로젝트를 빌드하고 돌린다.   ./run.sh          전부      ./run.sh points   이름에 points 가 든 것만
+# tests/ 의 테스트 프로젝트를 빌드하고 돌린다.   ./run.sh          전부      ./run.sh robot   이름에 robot 이 든 것만
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cmake -S "$here" -B "$here/build" -DCMAKE_BUILD_TYPE=Release > /dev/null

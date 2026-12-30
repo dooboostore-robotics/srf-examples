@@ -20,8 +20,17 @@ Complete robot applications built on [srf](https://github.com/dooboostore-roboti
 |---|---|
 | [recycling-ws](examples/recycling-ws/README.md) | Recycling-sorting robot: a TurtleBot3 Manipulation (Waffle Pi + OpenMANIPULATOR-X) with a wrist RealSense D435 finds cans, PET bottles and paper cartons in a maze, picks them up and drops each into the right bin. Mission skills, object detection, web viewer, MuJoCo simulator, ML tooling. |
 | [default-ws](examples/default-ws/README.md) | Base TurtleBot3 workspace: OpenCR + LDS-03 on the Pi, SLAM, navigation, arm control, Qt and web viewers. A starting point for your own robot. |
+| [multi-snake-formation-driving](examples/multi-snake-formation-driving/README.md) | Several robots in one line: number n follows number n−1. When one leaves to charge the others close the gap, and it comes back at the end. One control room on the PC gives the order, goals and chargers. |
 | [multi-control-ws](examples/multi-control-ws/README.md) | Several real robots (two Raspberry Pi TurtleBots) driven from one PC web viewer: robots connect out to the PC, each keeps its own state; 2D / 3D map views draw them over one floor map with a per-robot table of displays, maps (with origin · id) can be copied between robots, markers are per robot. Simulators run several on one PC. |
 | [physical-ai-ws](examples/physical-ai-ws/README.md) | Leader and follower: a person moves one TurtleBot with an arm by hand, a second one does the same, and it is recorded. Also a digital twin of the robot (srf-twin). Simulator only so far, not yet run on the real robots. |
+| [swarm](examples/swarm/README.md) | 48 drones, two leaders, one operator: when a leader dies its drones move to the other one and the show goes on. Simulator only, no real drone has flown it. |
+| [rgbd-slam](examples/rgbd-slam/README.md) | Walk with a depth camera (RealSense) in the hand and get a map: no wheels, no lidar. Real camera, simulator or a recording. |
+| [iphone-slam](examples/iphone-slam/README.md) | SLAM with nothing but an iPhone: position, 2D map and colored 3D map in the browser. |
+| [openarm](examples/openarm/README.md) | The two arms of OpenArm: looked at and moved by hand, or followed from two phones. In the simulator; the real arms have not been run yet. |
+| [manipulator](examples/manipulator/README.md) | One arm on a bench with a wrist camera: compares planners, swaps learned policies while running, finds the physical values of the arm. Simulator only so far. |
+| [twin](examples/twin/README.md) | Digital twin: measures a robot and its world, then runs them in the simulator. |
+| [rl_recycling](examples/rl_recycling/README.md) | The recycling robot with driving it learned, compared with the original controller. Simulator only. |
+| [points-map-surface](examples/points-map-surface/README.md) | 2D and 3D maps from lidar scans and point clouds, and driving on them. Simulator only. |
 
 ## Flow
 
@@ -67,22 +76,32 @@ libs/                     the libraries and tools these examples use, as git sub
   srf-gym/                Python tools for learning in the simulator (reinforcement learning)
   opencr-srf/             ROBOTIS OpenCR driver (wheels, arm, IMU) + board firmware
   lds03-srf/              ROBOTIS LDS-03 lidar driver
-  openarm-srf/            OpenArm driver (two arms, in the simulator so far)
+  openarm-srf/            OpenArm driver (two arms): simulator and CAN, not on the real arms yet
   realsense-srf/          Intel RealSense D400 camera driver
-  iphone-srf/             iPhone on USB: IMU, camera, depth (SensorStream app)
+  iphone-srf/             iPhone on USB or Wi-Fi: IMU, camera, depth (SensorStream app)
   android-srf/            Android phone over USB or Wi-Fi: IMU (SensorServer app)
   picam-srf/              Raspberry Pi camera (CSI, libcamera)
+  ros2-bridge-srf/        the ROS 2 bridge. The examples do not need it
   data-studio/            robot learning data: detection labels (the labeler), recordings cut into episodes (the editor)
   dooboostore-develop/packages/  web component framework (SWC): only needed to rebuild a web page that is built with it
 examples/recycling-ws/      example: recycling-sorting robot
 examples/default-ws/        example: base TurtleBot3 workspace
 examples/multi-control-ws/  example: several robots, one web viewer
+examples/multi-snake-formation-driving/  example: robots driving in one line
 examples/physical-ai-ws/    example: leader and follower robot, digital twin
-tests/                    test apps and scenarios that use several libraries (rgbd-slam, rl_recycling, points-map-surface, simulator, twin, manipulator, swarm, openarm, openarm-recycling)
+examples/swarm/             example: 48 drones flying together
+examples/rgbd-slam/         example: SLAM with a depth camera in the hand
+examples/iphone-slam/       example: SLAM with an iPhone
+examples/openarm/           example: the two arms of OpenArm
+examples/manipulator/       example: one arm on a bench
+examples/twin/              example: digital twin
+examples/rl_recycling/      example: the recycling robot with learned driving
+examples/points-map-surface/example: 2D and 3D maps, and driving on them
+tests/                    test apps and scenarios that use several libraries (simulator, arm-planning, robot-cameras, robot-description, service-events, smoke, openarm-recycling)
 templates/my-app/         starting point for your own app — see "Start your own robot project"
 ```
 
-Not a submodule: the [ROS 2 bridge](https://github.com/dooboostore-robotics/ros2-bridge-srf) — the examples don't need it. To build an example with `-D<APP>_WITH_ROS2=ON`, clone it next to srf-examples (`../ros2-bridge-srf`).
+The examples do not need the [ROS 2 bridge](https://github.com/dooboostore-robotics/ros2-bridge-srf). Only a build with `-D<APP>_WITH_ROS2=ON` uses it. Say where it is too: `-D<APP>_ROS2_BRIDGE_DIR=<this repository>/libs/ros2-bridge-srf`.
 
 The examples find the libraries at `../../libs/<name>`; each library also builds on its own (see its README).
 
@@ -92,7 +111,7 @@ The apps in `examples/`, `tests/` and `templates/` all have the same shape. A fo
 
 ```
 <app>/
-  build.sh  run-real.sh  run-simulator.sh  run-viz-web.sh  run-tests.sh  stop-*.sh
+  build.sh  run-real.sh  run-simulator.sh  run-viz-web.sh  run-viz-qt.sh  run-viz-tui.sh  run-tests.sh  stop-*.sh
   configs/     app.yaml · robots/ (one file per robot) · worlds/
   engine/      the nodes, the same for real and simulator · nodes/ · description/ (URDF + meshes)
   real/        the program on the robot
@@ -237,10 +256,10 @@ Add a library in `CMakeLists.txt` and its nodes in `engine/engine.cpp`:
 | [srf-twin](https://github.com/dooboostore-robotics/srf-twin) | Digital twin on top of srf-simulator: calibration, live mirror, a sensed map as the world (Qt6). Not yet used with a real robot | `srf_twin::srf_twin` |
 | [srf-gym](https://github.com/dooboostore-robotics/srf-gym) | Reinforcement learning in the simulator, laid out like Isaac Lab, exported to ONNX | Python package `srf_gym` |
 | [srf](https://github.com/dooboostore-robotics/srf) | The `srf` command (topic · service · bag · discover) and in-process recording | `srf::bag` |
-| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | An iPhone on USB as an IMU, camera and depth sensor (SensorStream app). IMU and GPS work on a real iPhone; its camera did not arrive | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | An iPhone on USB or Wi-Fi as an IMU, camera and depth sensor (SensorStream app). From a real iPhone come the IMU and GPS, and over Wi-Fi depth and the colored point cloud | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [android-srf](https://github.com/dooboostore-robotics/android-srf) | An Android phone as an IMU (SensorServer app). Not yet tried with a real phone | `android_srf::android_srf` · `android_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [picam-srf](https://github.com/dooboostore-robotics/picam-srf) | The Raspberry Pi camera (CSI, libcamera) as a color camera. Not yet tried with a real Raspberry Pi | `picam_srf::picam_srf` · `picam_srf::hardware` · `picam_srf::viz_web` / `viz_qt` / `viz_tui` |
-| [openarm-srf](https://github.com/dooboostore-robotics/openarm-srf) | OpenArm, two arms with grippers: E-STOP, limits, srf-control hardware interface. In the simulator so far, not on the real arms | `openarm_srf::openarm_srf` · `openarm_srf::simulator` |
+| [openarm-srf](https://github.com/dooboostore-robotics/openarm-srf) | OpenArm, two arms with grippers: E-STOP, limits, srf-control hardware interface. The arms of the simulator and real ones on CAN. It has not run on real arms yet | `openarm_srf::openarm_srf` · `openarm_srf::hardware` (CAN, Linux) · `openarm_srf::simulator` |
 | [opencr-srf](https://github.com/dooboostore-robotics/opencr-srf) · [lds03-srf](https://github.com/dooboostore-robotics/lds03-srf) · [realsense-srf](https://github.com/dooboostore-robotics/realsense-srf) | Hardware drivers: ROBOTIS OpenCR board (wheels, arm, IMU), LDS-03 lidar, RealSense D400 camera (libjpeg; librealsense2 for the real camera) | `opencr_srf::opencr_srf` · `lds03_srf::lds03_srf` · `realsense_srf::realsense_srf` |
 
 ### 5. Where to go next

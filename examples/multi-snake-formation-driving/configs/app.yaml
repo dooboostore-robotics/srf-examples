@@ -1,0 +1,6 @@
+# The settings of the App: the control room (run-viz-web.sh) and the simulated robots (run-simulator.sh)
+packages:  # package://<name>/… is looked up here, in the robot description and in the world. Paths are relative to this file
+  snake_formation_description: ../engine/description/snake_formation_description
+  srf_simulator: ../../../libs/srf-simulator/data  # walls, chairs, textures
+network:
+  security: false  # while developing: anybody may connect. For true: secret_key_file and clients (docs/peer-network.md of srf-engine)

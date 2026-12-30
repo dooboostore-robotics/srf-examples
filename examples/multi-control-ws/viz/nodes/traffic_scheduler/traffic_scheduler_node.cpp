@@ -47,18 +47,24 @@ bool TrafficSchedulerNode::assign(const std::string& name, const std::string& go
   return true;
 }
 
-void TrafficSchedulerNode::cancel_all() {
+std::string TrafficSchedulerNode::cancel_all() {
   std::lock_guard<std::mutex> lock(mutex_);
+  std::string failed;
   for (auto& [name, robot] : robots_) {
     robot.path.clear(), robot.done = nullptr, robot.order.clear(), robot.goal.clear(), robot.waiting.clear();
-    if (robot.handle) {
+    if (robot.handle || robot.unsure) {
       srf_engine::net::detail::PublishTargetScope scope(srf_engine::net::app_named(name));  // 그 로봇의 bt_navigator 에게만 (ActionClient 에 받을 App 인자가 없다 — srf-viz web_rpc 와 같은 방법)
       try {
-        nav_.cancel(robot.handle->goal_id());
-      } catch (const std::exception&) {
+        if (robot.handle) nav_.cancel(robot.handle->goal_id());
+        else nav_.cancel_all_goals();  // 번호를 모른다
+        robot.unsure = false;
+      } catch (const std::exception& error) {
+        failed += (failed.empty() ? "" : ", ") + name;
+        std::fprintf(stderr, "[traffic_scheduler] %s: the cancel was not answered: %s\n", name.c_str(), error.what());
       }
     }
   }
+  return failed;
 }
 
 void TrafficSchedulerNode::remove(const std::string& name) {
@@ -99,8 +105,13 @@ bool TrafficSchedulerNode::send_segment(const std::string& name, Robot& robot, i
   try {
     srf_engine::net::detail::PublishTargetScope scope(srf_engine::net::app_named(name));  // 그 로봇의 bt_navigator 에게만 (ActionClient 에 받을 App 인자가 없다 — srf-viz web_rpc 와 같은 방법)
     robot.handle = nav_.send_goal(goal);
+    robot.unsure = false;
+  } catch (const srf_engine::ServiceNotFoundError&) {  // 받은 로봇이 없다
+    robot.handle.reset();
+    return false;
   } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", srf_engine::i18n::text("multi-control-ws.traffic_scheduler.traffic_scheduler_not_sent", name.c_str(), to.name.c_str(), error.what()).c_str());
+    robot.unsure = true;
     robot.handle.reset();
     return false;
   }
@@ -126,7 +137,8 @@ void TrafficSchedulerNode::step() {
       } else if (status == srf_engine::GoalStatus::Aborted || status == srf_engine::GoalStatus::Rejected || status == srf_engine::GoalStatus::Canceled ||
                  status == srf_engine::GoalStatus::Unknown) {
         robot.heading = -1, robot.handle.reset(), robot.retry_at = t + 1.0;  // 다시 보낸다 (잡은 것은 그대로)
-        robot.waiting = status == srf_engine::GoalStatus::Unknown ? srf_engine::i18n::english("multi-control-ws.traffic_scheduler.disconnected_sent_again_when_it") : srf_engine::i18n::tr_later("multi-control-ws.traffic_scheduler.the_drive_failed_sending_again");
+        if (!robot.path.empty())  // 비었으면 cancel_all 이 멈춘 것이다: 다시 보낼 것이 없다
+          robot.waiting = status == srf_engine::GoalStatus::Unknown ? srf_engine::i18n::english("multi-control-ws.traffic_scheduler.disconnected_sent_again_when_it") : srf_engine::i18n::english("multi-control-ws.traffic_scheduler.the_drive_failed_sending_again");
       }
       continue;
     }

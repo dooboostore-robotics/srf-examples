@@ -116,6 +116,7 @@ Mission Mission::load(const std::string& path) {
 
 Plan make_plan(const Mission& mission, const Graph& graph, const std::string& policy, double handoff) {
   if (policy != "keep" && policy != "reassign") throw std::runtime_error(std::string(srf_engine::i18n::english("multi-control-ws.fleet.unknown_policy_keep_reassign")) + ": " + policy);
+  if (!(handoff >= 0.0 && handoff <= 60.0)) throw std::runtime_error(srf_engine::i18n::english("multi-control-ws.fleet.the_handover_is_0_to"));  // NaN 도 여기서
   const auto travel = [&](const MissionRobot& robot, const std::string& goal) {  // 일방통행 거리 / 예측 속도 (0.1 초로 반올림 — mission.py 와 같다)
     const double d = graph.distance(graph.find(robot.home), graph.find(goal));
     if (!std::isfinite(d)) throw std::runtime_error(std::string(srf_engine::i18n::english("multi-control-ws.fleet.there_is_no_way_to")) + ": " + robot.name + " → " + goal);

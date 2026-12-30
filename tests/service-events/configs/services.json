@@ -188,6 +188,11 @@
    "action srf_nav::FOLLOW_PATH_ACTION": "a path on the map"
   }
  },
+ "libs/srf-nav/src/nodes/costmap_node.cpp": {
+  "shown": {
+   "this->name() + \"/clear_entirely_\" + this->name()": "nothing asked, done or not"
+  }
+ },
  "libs/srf-nav/src/nodes/planner_server_node.cpp": {
   "shown": {
    "srf_nav::IS_PATH_VALID_SERVICE": "a path on the map",
@@ -284,7 +289,7 @@
    "\"sim/edit\"": "objects of the simulated world"
   }
  },
- "tests/rgbd-slam/real/real_app.cpp": {
+ "examples/rgbd-slam/real/real_app.cpp": {
   "shown": {
    "\"planned_nodes\"": "names of topics and services",
    "\"handheld/start\"": "empty",
@@ -295,7 +300,7 @@
    "name": "stands in for parameter services: values"
   }
  },
- "tests/rl_recycling/engine/nodes/mission/mission_manager_node.cpp": {
+ "examples/rl_recycling/engine/nodes/mission/mission_manager_node.cpp": {
   "shown": {
    "\"recycle/stop\"": "which skill to stop",
    "\"skills/stop\"": "which skill to stop",
@@ -305,7 +310,7 @@
    "\"recycle/policies\"": "the server address may hold a key"
   }
  },
- "tests/rl_recycling/engine/nodes/nav/nav_cell_planner_node.cpp": {
+ "examples/rl_recycling/engine/nodes/nav/nav_cell_planner_node.cpp": {
   "shown": {
    "\"nav_cell/plan\"": "a place on the map",
    "\"nav_cell/goto\"": "a place on the map",
@@ -313,7 +318,16 @@
    "\"nav_cell/cancel\"": "a place on the map"
   }
  },
- "tests/rl_recycling/engine/nodes/status/robot_status_node.cpp": {
+ "examples/multi-control-ws/viz/nodes/dispatcher/dispatcher_node.cpp": {
+  "shown": {
+   "\"dispatcher/status\"": "names of apps, orders and places, times, the folder of the record",
+   "\"dispatcher/plan\"": "names of apps, orders and places, times",
+   "\"dispatcher/run\"": "how to share the orders and a time",
+   "\"dispatcher/go_home\"": "names of apps",
+   "\"dispatcher/stop\"": "empty"
+  }
+ },
+ "examples/rl_recycling/engine/nodes/status/robot_status_node.cpp": {
   "shown": {
    "\"arm/set_torque\"": "motor on or off",
    "\"arm/set_torque_joints\"": "motor on or off",
@@ -323,19 +337,19 @@
    "\"arm/reset\"": "no contents but which part to reset"
   }
  },
- "tests/rl_recycling/engine/nodes/vla/vla_pilot_node.cpp": {
+ "examples/rl_recycling/engine/nodes/vla/vla_pilot_node.cpp": {
   "withheld": {
    "\"vla_pilot/model\"": "the server address may hold a key",
    "action \"vla_pick\"": "the server address may hold a key"
   }
  },
- "tests/rl_recycling/simulator/main.cpp": {
+ "examples/rl_recycling/simulator/main.cpp": {
   "shown": {
    "\"recycling/reset\"": "no contents but which part to reset",
    "\"sim/edit\"": "objects of the simulated world"
   }
  },
- "tests/rl_recycling/object-detector/object_detector_node.cpp": {
+ "examples/rl_recycling/object-detector/object_detector_node.cpp": {
   "shown": {
    "\"object_detector/watch\"": "on or off",
    "\"object_detector/set_watch\"": "on or off",
@@ -377,7 +391,7 @@
    "action this->name()": "options of exploring"
   }
  },
- "tests/rl_recycling/engine/nodes/rl_pick/rl_pick_node.cpp": {
+ "examples/rl_recycling/engine/nodes/rl_pick/rl_pick_node.cpp": {
   "shown": {
    "action srf_manipulation::MOVE_ACTION": "a pose of the arm"
   }

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "engine/planning/gravity_load.hpp"
-#include "srf_engine/util/json.hpp"
+#include "openarm_srf/arms/arms_config.hpp"
 #include "srf_manipulation/arm_chain.hpp"
 #include "srf_manipulation/planning_scene.hpp"
 #include "srf_manipulation/self_collision.hpp"
@@ -16,8 +16,8 @@ namespace openarm_recycling {
 
 class ArmModel {
  public:
-  // arms: tests/openarm 의 configs/arms.yaml, side: left · right, world_from_robot: 로봇이 선 자리 (바닥)
-  ArmModel(const srf_engine::Json& arms, const std::string& side, const std::map<std::string, std::string>& packages, const srf_engine::msgs::Transform& world_from_robot);
+  // arms: examples/openarm 의 configs/arms.yaml, side: left · right, world_from_robot: 로봇이 선 자리 (바닥)
+  ArmModel(const openarm_srf::ArmsConfig& arms, const std::string& side, const srf_engine::msgs::Transform& world_from_robot);
 
   [[nodiscard]] const std::string& side() const { return side_; }
   [[nodiscard]] const std::vector<std::string>& joints() const { return chain_.joint_names; }

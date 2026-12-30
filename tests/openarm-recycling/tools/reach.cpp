@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");  // 창을 열지 않는다
     const QGuiApplication app(argc, argv);
     const auto config = srf_engine::AppConfig::load(std::filesystem::absolute(args.get("--config")).string());
-    const auto arms = config.config("arms").value();
+    const auto arms = openarm_srf::ArmsConfig::load(config);
     BeltLineOptions options;
     options.world_file = args.get("--world"), options.layout = args.get("--layout"), options.port = args.get("--port", options.port);
     BeltLine line(config, options);
@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
       const auto map = obstacle_map(line.world(), at);
       std::map<std::pair<double, double>, int> best;
       for (const char* side : {"left", "right"}) {
-        const ArmModel arm(arms, side, config.packages(), stands);
+        const ArmModel arm(arms, side, stands);
         const auto now = robot->body().joint_positions();
         const auto tip = arm.tip(arm.of(now)).translation;
         std::printf("%s %s: the hand waits at %.3f %.3f %.3f\n", robot->body().name.c_str(), side, tip.x, tip.y, tip.z);

@@ -19,7 +19,7 @@ cp "$urdf" "$out/openarm_v1.urdf"
 {
   echo "extends: ../configs/app.yaml"
   echo "configs:"  # 경로는 이 파일 기준으로 읽힌다
-  echo "  arms: ../../openarm/configs/arms.yaml"
+  echo "  arms: ../../../examples/openarm/configs/arms.yaml"
   echo "  line: ../configs/line.yaml"
   echo "packages:"
   for package in "${packages[@]}"; do echo "  ${package%%=*}: \"${package#*=}\""; done

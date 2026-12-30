@@ -10,6 +10,7 @@ class PackShape : public MadeShape {
 
  private:
   bool build(ShapeBuilder& out, Dice& dice) const override;
+  static void flaps(ShapeBuilder& pack, Dice& dice, double x, double y, double z);  // 반 가로 · 반 세로 · 높이
 };
 
 }  // namespace openarm_recycling

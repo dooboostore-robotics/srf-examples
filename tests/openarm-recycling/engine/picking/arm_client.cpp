@@ -69,7 +69,7 @@ std::string ArmClient::move(const Motion& motion) {
   constexpr double kBlend = 0.6;   // s: 새로 잰 처짐으로 옮겨 가는 시간
   constexpr double kSpeed = 0.9;   // rad/s: 제어기는 잰 자리에서 첫 점까지의 빠르기도 본다. 처진 만큼이 더 들어 있다
   const auto measured = pose();
-  openarm::ArmGoals::Goal goal;
+  openarm_srf::ArmGoals::Goal goal;
   goal.trajectory.joint_names = joints_;
   for (std::size_t k = 0; k < motion.points.size(); ++k) {
     const double t = motion.times[k];

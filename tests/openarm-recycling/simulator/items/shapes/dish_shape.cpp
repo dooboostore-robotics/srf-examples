@@ -14,7 +14,7 @@ bool DishShape::build(ShapeBuilder& out, Dice& dice) const {
   double wide = 0.0, h = 0.0;  // 바닥의 지름 · 높이
   do wide = dice.range(values()["diameter"]), h = wide * dice.range(values()["tall"]);
   while (ShapeBuilder::taken(values(), wide, h));
-  const double low = wide / 2.0, high = low * dice.range(values()["taper"]), rim = dice.range(values()["rim"]), wall = std::min(0.0015, h / 4.0);
+  const double low = wide / 2.0, high = low * dice.range(values()["taper"]), rim = dice.range(values()["rim"]), wall = std::min(values().contains("wall") ? dice.range(values()["wall"]) : 0.0015, h / 4.0);
   const double ribs = dice.chance(values()["ribs"]) ? dice.range(0.01, 0.03) : 0.0, count = 3.0 + static_cast<double>(dice.index(8));
   const double square = dice.chance(values()["square"]) ? dice.range(3.5, 7.0) : 2.0, oval = values().contains("oval") ? dice.range(values()["oval"]) : 1.0;
   const Coat outside = Look(values()["look"], prints()).next(dice);

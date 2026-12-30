@@ -13,11 +13,11 @@ ctest --test-dir build && python -m unittest discover -s tests
 
 The URDF and the meshes of the arm are not in this repository. As for the simulator of the belt line, `../make-config.sh` writes where they are into `artifacts/app.yaml`. Python needs numpy, opencv, pillow and PyYAML.
 
-What comes out: `out/v4/<set>/{images/*.jpg, masks/*.png, labels.jsonl}` and `sample_<set>.jpg` with the answers drawn in. A mask has the size of its picture: the value n is thing number n in `objects` (counted from 1), 0 is everything else. It is not put in git.
+What comes out: `out/v5/<set>/{images/*.jpg, masks/*.png, labels.jsonl}` and `sample_<set>.jpg` with the answers drawn in. A mask has the size of its picture: the value n is thing number n in `objects` (counted from 1), 0 is everything else. It is not put in git.
 
 | Set | Pictures | What it asks |
 |---|---|---|
-| `train` | 40 000 | to learn from |
+| `train` | 64 000 | to learn from |
 | `val` | 1 000 | to pick the best epoch: items that are in no other set |
 | `test` | 2 000 | new scenes, items drawn by the same rules |
 | `test_new` | 1 000 | items never seen, at least three of every class ([../configs/objects/new](../configs/objects/new)), made by another program (`make.py` there) with other prints |
@@ -38,10 +38,11 @@ The sets have different seeds, and `make.py` stops if they overlap or if an item
 
 - **Cameras**: 60 % chest (D455), 20 % each wrist (D405). One of the two robots on either side of the belt looks. All of them keep the angle of the URDF.
 - **Where the robot will stand is not decided yet**, so every scene draws it: stand height 0.42 to 0.82 m, up to 0.15 m nearer to the belt or further away than now, belt 0.3 to 0.6 m wide. The label says it (`scene.raised` m above 0.42, `scene.distance` m from the middle of the belt, `scene.belt_width`). Low and near a narrow belt the chest camera sees more of the frame than of the belt: such pictures stay in.
-- **Eight classes, about the same number of each.** Most items are shapes made up from numbers (`shapes` in `../configs/items.yaml`), new for every item; some are the object files of the simulator. See all of them, one row per class: `./build/item_lineup ../configs/items.yaml --config ../artifacts/app.yaml --out items.png` (`--items test_new` for the unseen ones).
+- **Eight classes. Cans and bottles come most often**: metal and plastic are drawn three times as often as each other class (`share`), and most of them are cans and bottles, because those are what the arms pick most. With a fifth of the cans and bottles the detector found clearly fewer of them. Most items are shapes made up from numbers (`shapes` in `../configs/items.yaml`), new for every item; some are the object files of the simulator. See all of them, one row per class: `./build/item_lineup ../configs/items.yaml --config ../artifacts/app.yaml --out items.png` (`--items test_new` for the unseen ones).
 - **Easily confused things lie side by side** in 35 % of the scenes (`drop.pairs`): a green soju bottle and a green PET bottle, a white bag and crumpled paper, a foam tray and a white plastic one.
 - **New shapes matter more than new prints.** The first network learned from 9 can and bottle files and 13 prints and found 99 % of the cans it knew but only 64 % of new ones in full view; most of the others it called PET.
 - **All classes get their prints from the same place**, so a print says nothing about the class. No brands.
+- **The material and the shape have to say the class**, so they must be visible: the metal shows a little through the print of a can (`sheen`; much of it looks like clear plastic), foam has thick walls and beads, paper is matt, film shines and wrinkles, many boxes have open flaps and many drink packs a cap or a straw.
 - **Crushed is not a class**, only a field of the label. How often a shape is crushed is written with the shape; glass and foam never are. Bottles get at most 35 % shorter: flatter ones look like a can.
 - **A class for the rest (`other`)**: gloves, rags, wooden chopsticks, batteries. Without it the network would have to call them something they are not.
 - **`visible_ratio` is the visible part of the whole thing**: what something else hides and what the edge of the picture cuts off both count. Below 0.3 a thing is not taught, and not called background either.

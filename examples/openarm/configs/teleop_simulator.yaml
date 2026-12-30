@@ -1,0 +1,3 @@
+# 폰으로 팔 움직이기, 시뮬레이터에서
+extends: ./teleop.yaml
+push: 1.0

@@ -2,5 +2,5 @@
 body_type: dynamic
 mass: 0.04
 parts:
-  cloth: {shape: mesh, mesh: ./meshes/cloth_cloth.obj, color: [0.45, 0.6, 0.75], texture: package://srf_simulator/textures/fabric_3.jpg, texture_size: 0.5, gloss: 0, roughness: 0.95}
+  cloth: {shape: mesh, mesh: ./meshes/cloth_cloth.obj, color: [0.45, 0.6, 0.75], texture: package://srf_simulator/textures/fabric_3.jpg, texture_size: 0.35, gloss: 0, roughness: 0.95}
   solid: {shape: box, size: [0.1600, 0.1900, 0.0350], visible: false}

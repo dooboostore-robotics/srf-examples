@@ -1,12 +1,12 @@
 #pragma once
-// 팔 하나와 그 그리퍼에게 시킨다: tests/openarm 의 궤적 제어기의 액션으로만 (한계 · 빠르기 · 충돌은 거기서 본다), 상태는 그 토픽으로
+// 팔 하나와 그 그리퍼에게 시킨다: examples/openarm 의 궤적 제어기의 액션으로만 (한계 · 빠르기 · 충돌은 거기서 본다), 상태는 그 토픽으로
 #include <functional>
 #include <map>
 #include <mutex>
 #include <string>
 #include <vector>
 
-#include "engine/arm_goals.hpp"
+#include "openarm_srf/arms/arm_goals.hpp"
 #include "engine/picking/motion.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs/control_msgs.hpp"
@@ -50,7 +50,7 @@ class ArmClient {
   srf_engine::Context& context_;
   const std::vector<std::string> joints_;
   const std::string finger_;
-  openarm::ArmGoals arm_, gripper_;
+  openarm_srf::ArmGoals arm_, gripper_;
   std::string trouble_;
   bool refused_late_ = false;  // trouble_ 이 거절이다
   mutable std::mutex mutex_;

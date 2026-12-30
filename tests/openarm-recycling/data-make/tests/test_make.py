@@ -34,7 +34,7 @@ class MakeTest(unittest.TestCase):
                 text = text.replace(f"{one}: ./", f"{one}: {HERE}/config/").replace(f"{one}: ../", f"{one}: {HERE}/config/../")
             wrong = folder / "data.yaml"
             wrong.write_text(text.replace("items: ../../configs/items.yaml", "items: ./items.yaml"), encoding="utf-8")
-            for i, (old, new) in enumerate((("./objects/new/tray.yaml", "./objects/wrapper.yaml"), ("[0.066, 0.122], ", ""))):  # 학습의 물건 · 피하지 않는 크기
+            for i, (old, new) in enumerate((("./objects/new/tray.yaml", "./objects/paper_cup.yaml"), ("[0.066, 0.122], ", ""))):  # 학습의 물건 · 피하지 않는 크기
                 self.assertIn(old, items)
                 (folder / "items.yaml").write_text(items.replace(old, new), encoding="utf-8")
                 with self.assertRaises(SystemExit) as stopped:

@@ -11,13 +11,14 @@ namespace {
 constexpr double kLook = 0.1;        // s: 내려가기 이만큼 앞에 물건을 다시 본다
 constexpr double kLead = 0.05;       // s: 목표를 보내고 팔이 따라 움직일 때까지
 constexpr double kPlanning = 0.35;   // s: 길을 찾는 시간. 이보다 늦으면 다시 고른다
-constexpr double kSoon = 1.0;        // s: 떠날 때가 이보다 멀면 아직 정하지 않는다: 그사이 물건은 구르고, 팔은 다른 것을 집을 수 있다. 만날 자리는 4 cm 걸음이라 느린 캔 (0.05 m/s) 의 한 걸음 0.8 s 보다 길어야 한다
+constexpr double kSoon = 1.0;        // s: 떠날 때가 이보다 멀면 아직 정하지 않고 잡아만 둔다: 그사이 물건은 구르고, 팔은 다른 것을 집을 수 있다. 만날 자리는 4 cm 걸음이라 느린 캔 (0.05 m/s) 의 한 걸음 0.8 s 보다 길어야 한다
+constexpr double kRecheck = 0.25;    // s: 잡아 둔 길을 떠나기 이만큼 앞에 다시 본다
 constexpr double kEmpty = 0.0005;    // m: 이보다 더 닫혔으면 쥔 것이 없다. 빈손은 0.0001 안, 찌그러진 병의 접힌 데는 0.0014 부터 (시뮬레이터에서 잰 값)
 constexpr double kPatience = 4.0;    // s: 통으로 가는 길이 막혔을 때 기다리는 시간
 constexpr double kLetGo = 0.35;      // s: 손을 벌리고 물건이 떨어질 때까지
 }  // namespace
 
-ArmPicker::ArmPicker(std::string name, ArmClient& arm, const PickPlanner& planner, ItemSource& source, SharedMiddle& middle, const PickPlanner* whole, PolicyReach* reach) : name_(std::move(name)), arm_(arm), planner_(planner), source_(source), middle_(middle), whole_(whole), reach_(reach) {}
+ArmPicker::ArmPicker(std::string name, ArmClient& arm, const PickPlanner& planner, ItemSource& source, SharedMiddle& middle, const PickPlanner* whole, const PickStyle& style, PolicyReach* reach) : name_(std::move(name)), arm_(arm), planner_(planner), source_(source), middle_(middle), whole_(whole), style_(style), reach_(reach) {}
 
 void ArmPicker::start() {
   thread_ = std::jthread([this](const std::stop_token& stop) { run(stop); });
@@ -62,11 +63,16 @@ void ArmPicker::run(const std::stop_token& stop) {
       refuse(why, stop);
     }
     leave_middle();  // 멈춘 팔은 여기까지 안 온다: 빌린 채로 끝난다
-    if (const auto pick = choose()) {
+    auto pick = depart(stop);
+    if (!pick) pick = choose();
+    if (pick) {
+      kept_.reset();
+      const double began = arm_.now();
       reach_ != nullptr ? reach_out(*pick, stop) : carry_out(*pick, stop);
+      worked_ += arm_.now() - began;
       continue;
     }
-    if (at_ != planner_.wait()) {
+    if (!kept_ && at_ != planner_.wait()) {
       const auto back = here().go(at_, planner_.wait(), arm_.pose());
       if (back && move(*back, stop)) wait_until(arm_.now() + back->end(), stop);
     }
@@ -80,19 +86,44 @@ void ArmPicker::leave_middle() {
   if (middle_.held_by(this) && arm_.now() > arrives_ + kArrived && planner_.allows(at_) && planner_.allows(planner_.of(arm_.pose()))) middle_.give_back(this);
 }
 
+std::optional<Pick> ArmPicker::depart(const std::stop_token& stop) {
+  if (!kept_ || arm_.now() < kept_->pick.start - kSoon) return std::nullopt;
+  const auto kept = *std::exchange(kept_, std::nullopt);
+  if (arm_.now() < kept.pick.start - kRecheck && !wait_until(kept.pick.start - kRecheck, stop)) return std::nullopt;
+  auto pick = at_ == kept.from ? kept.planner->still(kept.pick, source_.items(), at_, arm_.pose()) : std::nullopt;
+  if (!pick || arm_.now() >= pick->start || (kept.planner == whole_ && !middle_.borrow(this))) return ++dropped_, std::nullopt;
+  if (kept.planner == whole_) ++borrowed_;
+  return ++kept_picks_, pick;
+}
+
+std::vector<BeltItem> ArmPicker::wanted(std::vector<BeltItem> items) const {
+  std::erase_if(items, [&](const auto& item) { return !planner_.takes(item.kind) || !planner_.near(item) || (item.name == last_ && !style_.retry); });
+  std::sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.center.translation.x > b.center.translation.x; });
+  return items;
+}
+
 std::optional<Pick> ArmPicker::choose() {
-  auto items = source_.items();
-  std::sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.center.translation.x > b.center.translation.x; });  // 먼저 지나가 버릴 것부터
+  if (kept_) return std::nullopt;  // 정했다: 더 나은 것을 찾지 않는다
+  const auto items = source_.items();
   const auto pose = arm_.pose();
-  for (const auto& item : items) {
-    if (!planner_.takes(item.kind) || item.name == last_ || !planner_.near(item)) continue;
-    const auto soon = [&](const PickPlanner& planner) {
-      auto pick = planner.pick(item, items, at_, pose, arm_.now() + kPlanning);
-      return pick && arm_.now() < pick->start && pick->start < arm_.now() + kSoon ? std::move(pick) : std::nullopt;
-    };
-    if (auto pick = soon(here())) return pick;
-    if (!middle_.free()) continue;
-    if (auto pick = soon(*whole_); pick && middle_.borrow(this)) return ++borrowed_, pick;
+  const auto order = wanted(items);
+  for (const bool daring : {false, true}) {  // 제대로 쥘 길이 하나도 없을 때만 놓칠 만한 것으로 간다
+    if (daring && !style_.retry && !style_.thin && !style_.crests) break;
+    for (const auto& item : order) {
+      if (!daring && item.name == last_) continue;
+      const auto soon = [&](const PickPlanner& planner) {
+        auto pick = planner.pick(item, items, at_, pose, arm_.now() + kPlanning, style_.early && &planner == &planner_, daring);  // 가운데를 빌린 채로는 안 기다린다
+        if (!pick || arm_.now() >= pick->start) return std::optional<Pick>();
+        if (pick->start < arm_.now() + kSoon) return pick;
+        if (style_.keep && !daring && !middle_.held_by(this)) kept_ = {*pick, &planner, at_};
+        return std::optional<Pick>();
+      };
+      if (auto pick = soon(here())) return pick;
+      if (kept_) return std::nullopt;
+      if (!middle_.free()) continue;
+      if (auto pick = soon(*whole_); pick && middle_.borrow(this)) return ++borrowed_, pick;
+      if (kept_) return std::nullopt;
+    }
   }
   return std::nullopt;
 }

@@ -1,0 +1,9 @@
+# White desk on four square legs; the world file sets the size of the top and the places of the legs
+body_type: dynamic
+mass: 25
+parts:
+  top: {shape: box, size: [1.2, 0.8, 0.03], color: [0.93, 0.93, 0.92], texture: package://srf_simulator/textures/plastic_1.jpg, texture_size: 0.6, gloss: 0.4, pose: {z: 0.7}}
+  leg_1: {shape: box, size: [0.04, 0.04, 0.7], color: [0.75, 0.76, 0.78], gloss: 0.5}
+  leg_2: {shape: box, size: [0.04, 0.04, 0.7], color: [0.75, 0.76, 0.78], gloss: 0.5}
+  leg_3: {shape: box, size: [0.04, 0.04, 0.7], color: [0.75, 0.76, 0.78], gloss: 0.5}
+  leg_4: {shape: box, size: [0.04, 0.04, 0.7], color: [0.75, 0.76, 0.78], gloss: 0.5}

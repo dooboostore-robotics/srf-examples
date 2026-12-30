@@ -1,0 +1,5 @@
+# The settings of the App on a real robot. deploy.sh puts it there as configs/app.yaml
+packages:  # package://<name>/… Paths are relative to this file
+  snake_formation_description: ../engine/description/snake_formation_description
+network:
+  security: false  # while developing: anybody may connect. For true: secret_key_file and clients (docs/peer-network.md of srf-engine)

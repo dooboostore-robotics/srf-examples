@@ -7,7 +7,7 @@
 namespace openarm_recycling {
 
 std::string SeenItems::Seen::kind() const {
-  return std::max_element(votes.begin(), votes.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
+  return std::max_element(votes.begin(), votes.end(), [](const auto& a, const auto& b) { return a.second.sum < b.second.sum; })->first;
 }
 
 bool SeenItems::named(const std::string& name) const {
@@ -27,7 +27,9 @@ void SeenItems::add(const BeltItem& item, const std::string& said, double score)
     if (name != item.name) ++matched_, mixed_up_ += !name.ends_with("/" + item.name);
     seen.name = name, seen.truth = item.kind, seen.first = item;
   }
-  seen.last = item, seen.votes[said] += score;
+  seen.last = item;
+  auto& vote = seen.votes[said];
+  vote.sum += score, vote.best = std::max(vote.best, score);
 }
 
 void SeenItems::in_picture(const std::string& name) {
@@ -45,7 +47,7 @@ std::vector<BeltItem> SeenItems::items(std::vector<BeltItem> known, double now) 
   const std::lock_guard lock(mutex_);
   for (auto& item : known) {
     const auto seen = seen_.find(item.name);
-    if (seen == seen_.end()) continue;
+    if (seen == seen_.end() || seen->second.score() < sure_) continue;
     item.kind = seen->second.kind(), item.name = seen->second.name;
     out.push_back(std::move(item));
   }
@@ -58,7 +60,7 @@ std::vector<BeltItem> SeenItems::passed_on(double now) const {
   const std::lock_guard lock(mutex_);
   for (const auto& [truth, seen] : seen_) {
     const double watched = seen.last.time - seen.first.time;
-    if (seen.tried || watched < kWatched) continue;
+    if (seen.tried || watched < kWatched || seen.score() < sure_) continue;
     auto item = seen.last;
     item.velocity = {(item.center.translation.x - seen.first.center.translation.x) / watched, 0.0, 0.0};  // 옆으로 구르던 것은 난간에서 멎는다
     item.center.translation.x += item.velocity.x * (now - item.time), item.time = now;

@@ -20,8 +20,17 @@ ROS 2식 C++ 로봇 framework인 [srf](https://github.com/dooboostore-robotics/s
 |---|---|
 | [recycling-ws](examples/recycling-ws/README_KO.md) | 분리수거 로봇: 손목에 RealSense D435를 단 TurtleBot3 Manipulation(Waffle Pi + OpenMANIPULATOR-X)이 미로에서 캔, 페트병, 종이팩을 찾아 집고 맞는 통에 넣는다. 임무 skill, 물체 검출, 웹 뷰어, MuJoCo 시뮬레이터, ML 도구. |
 | [default-ws](examples/default-ws/README.md) | 기본 TurtleBot3 workspace: Pi에 OpenCR + LDS-03, SLAM, 내비게이션, 팔 제어, Qt와 웹 뷰어. 내 로봇의 출발점. |
+| [multi-snake-formation-driving](examples/multi-snake-formation-driving/README_KO.md) | 로봇 여러 대가 한 줄로: n번은 n−1번을 따라간다. 충전하러 빠지면 뒤가 당겨 오고, 복귀는 맨 뒤. 순서 · 목표 · 충전소는 PC 의 통제실 하나가 정한다. |
 | [multi-control-ws](examples/multi-control-ws/README_KO.md) | 진짜 로봇 여러 대(Raspberry Pi TurtleBot 두 대)를 PC의 웹 뷰어 하나로 몬다: 로봇이 PC로 붙어 오고, 저마다 자기 상태를 갖는다. 2D / 3D 지도 화면은 바닥 지도 하나 위에 로봇들을 그리고 로봇마다 표시를 켜고 끄는 표가 있다. 지도(origin · id 있음)를 로봇끼리 복사할 수 있고, 마커는 로봇마다 있다. 시뮬레이터로는 PC 한 대에서 여러 대를 돌린다. |
 | [physical-ai-ws](examples/physical-ai-ws/README_KO.md) | 리더와 팔로워: 사람이 팔 달린 TurtleBot 한 대를 손으로 움직이면 둘째 로봇이 똑같이 하고, 그것을 녹화한다. 로봇의 디지털 트윈(srf-twin)도 있다. 아직 시뮬레이터에서만 돌렸고 진짜 로봇에서는 돌려 보지 않았다. |
+| [swarm](examples/swarm/README_KO.md) | 드론 48대, 조장 둘, 조작하는 사람 하나: 조장이 죽으면 그 드론들이 다른 조장에게 옮겨 가고 공연이 이어진다. 시뮬레이터에서만 돌렸고 실물 드론은 날려 보지 않았다. |
+| [rgbd-slam](examples/rgbd-slam/README_KO.md) | 손에 든 깊이 카메라(RealSense)로 걸으면 지도가 나온다: 바퀴도 라이다도 없다. 진짜 카메라, 시뮬레이터, 녹화로 돈다. |
+| [iphone-slam](examples/iphone-slam/README_KO.md) | 아이폰 하나만으로 SLAM: 위치, 2D 지도, 색 있는 3D 지도를 브라우저에서 본다. |
+| [openarm](examples/openarm/README_KO.md) | OpenArm의 두 팔: 화면에서 보고 손으로 움직이거나, 휴대폰 두 대를 따라 움직인다. 시뮬레이터에서 돌고, 진짜 팔은 아직 돌려 보지 않았다. |
+| [manipulator](examples/manipulator/README_KO.md) | 작업대에 고정된 팔 하나와 손목 카메라: 계획기를 견주고, 배운 정책을 도는 중에 바꿔 끼우고, 팔의 물리값을 찾는다. 아직 시뮬레이터에서만 돌렸다. |
+| [twin](examples/twin/README_KO.md) | 디지털 트윈: 로봇과 그 세상을 재고 시뮬레이터에서 돌린다. |
+| [rl_recycling](examples/rl_recycling/README_KO.md) | 분리수거 로봇에 배운 주행을 꽂아 원래 제어기와 견준다. 시뮬레이터에서만 돈다. |
+| [points-map-surface](examples/points-map-surface/README_KO.md) | 라이다 스캔과 점구름으로 2D, 3D 지도를 만들고 그 위에서 주행한다. 시뮬레이터에서만 돈다. |
 
 ## 흐름
 
@@ -67,22 +76,32 @@ libs/                     이 예제들이 쓰는 라이브러리와 도구, git
   srf-gym/                시뮬레이터에서 배우는 Python 도구 (강화 학습)
   opencr-srf/             ROBOTIS OpenCR 드라이버 (바퀴, 팔, IMU) + 보드 펌웨어
   lds03-srf/              ROBOTIS LDS-03 라이다 드라이버
-  openarm-srf/            OpenArm 드라이버 (두 팔. 지금은 시뮬레이터만)
+  openarm-srf/            OpenArm 드라이버 (두 팔): 시뮬레이터와 CAN. 진짜 팔에서는 아직
   realsense-srf/          Intel RealSense D400 카메라 드라이버
-  iphone-srf/             USB로 꽂은 iPhone: IMU, 카메라, 깊이 (SensorStream 앱)
+  iphone-srf/             USB나 Wi-Fi의 iPhone: IMU, 카메라, 깊이 (SensorStream 앱)
   android-srf/            USB나 Wi-Fi의 Android 폰: IMU (SensorServer 앱)
   picam-srf/              Raspberry Pi 카메라 (CSI, libcamera)
+  ros2-bridge-srf/        ROS 2 다리. 예제에는 필요 없다
   data-studio/            로봇 학습 데이터: 검출 라벨 (라벨 도구), 녹화에서 자른 에피소드 (편집기)
   dooboostore-develop/packages/  웹 컴포넌트 틀 (SWC): 이것으로 만든 웹 화면을 다시 빌드할 때만 필요하다
 examples/recycling-ws/      예제: 분리수거 로봇
 examples/default-ws/        예제: 기본 TurtleBot3 workspace
 examples/multi-control-ws/  예제: 로봇 여러 대, 웹 뷰어 하나
+examples/multi-snake-formation-driving/  예제: 한 줄로 달리는 로봇들
 examples/physical-ai-ws/    예제: 리더와 팔로워 로봇, 디지털 트윈
-tests/                    라이브러리 여럿을 함께 쓰는 시험용 앱과 시나리오 (rgbd-slam, rl_recycling, points-map-surface, simulator, twin, manipulator, swarm, openarm, openarm-recycling)
+examples/swarm/             예제: 함께 나는 드론 48대
+examples/rgbd-slam/         예제: 손에 든 깊이 카메라로 SLAM
+examples/iphone-slam/       예제: 아이폰으로 SLAM
+examples/openarm/           예제: OpenArm의 두 팔
+examples/manipulator/       예제: 작업대 위의 팔 하나
+examples/twin/              예제: 디지털 트윈
+examples/rl_recycling/      예제: 배운 주행을 꽂은 분리수거 로봇
+examples/points-map-surface/예제: 2D, 3D 지도와 그 위의 주행
+tests/                    라이브러리 여럿을 함께 쓰는 시험용 앱과 시나리오 (simulator, arm-planning, robot-cameras, robot-description, service-events, smoke, openarm-recycling)
 templates/my-app/         내 앱의 출발점 — "내 로봇 프로젝트 시작하기" 참고
 ```
 
-submodule이 아닌 것: [ROS 2 bridge](https://github.com/dooboostore-robotics/ros2-bridge-srf) — 예제에는 필요 없다. `-D<APP>_WITH_ROS2=ON`으로 예제를 빌드하려면 srf-examples 옆에 clone한다 (`../ros2-bridge-srf`).
+[ROS 2 다리](https://github.com/dooboostore-robotics/ros2-bridge-srf)는 예제에 필요 없다. `-D<APP>_WITH_ROS2=ON`으로 예제를 빌드할 때만 쓰고, 그때는 자리를 함께 준다: `-D<APP>_ROS2_BRIDGE_DIR=<이 저장소>/libs/ros2-bridge-srf`.
 
 예제들은 `../../libs/<name>`에서 라이브러리를 찾는다. 라이브러리마다 따로 빌드할 수도 있다(저마다의 README 참고).
 
@@ -92,7 +111,7 @@ submodule이 아닌 것: [ROS 2 bridge](https://github.com/dooboostore-robotics/
 
 ```
 <앱>/
-  build.sh  run-real.sh  run-simulator.sh  run-viz-web.sh  run-tests.sh  stop-*.sh
+  build.sh  run-real.sh  run-simulator.sh  run-viz-web.sh  run-viz-qt.sh  run-viz-tui.sh  run-tests.sh  stop-*.sh
   configs/     app.yaml · robots/ (로봇마다 파일 하나) · worlds/
   engine/      노드들. 실기와 시뮬이 같다 · nodes/ · description/ (URDF + 메시)
   real/        로봇에서 도는 프로그램
@@ -237,10 +256,10 @@ mv engine/description/my_app_description "engine/description/${name}_description
 | [srf-twin](https://github.com/dooboostore-robotics/srf-twin) | srf-simulator 위의 디지털 트윈: 보정, 실시간 따라 하기, 센서로 만든 지도를 세계로 (Qt6). 아직 진짜 로봇과 써 보지 않았다 | `srf_twin::srf_twin` |
 | [srf-gym](https://github.com/dooboostore-robotics/srf-gym) | 시뮬레이터에서 하는 강화 학습, Isaac Lab처럼 짰고 ONNX로 내보낸다 | Python 패키지 `srf_gym` |
 | [srf](https://github.com/dooboostore-robotics/srf) | `srf` 명령 (토픽 · 서비스 · bag · discover)과 프로세스 안에서 녹화하기 | `srf::bag` |
-| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | USB로 꽂은 iPhone을 IMU, 카메라, 깊이 센서로 (SensorStream 앱). 진짜 iPhone에서 IMU와 GPS는 된다. 카메라는 오지 않았다 | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | USB나 Wi-Fi의 iPhone을 IMU, 카메라, 깊이 센서로 (SensorStream 앱). 진짜 iPhone에서 IMU와 GPS, 그리고 Wi-Fi로 깊이와 색 있는 점구름이 온다 | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [android-srf](https://github.com/dooboostore-robotics/android-srf) | Android 폰을 IMU로 (SensorServer 앱). 아직 진짜 폰으로 해 보지 않았다 | `android_srf::android_srf` · `android_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [picam-srf](https://github.com/dooboostore-robotics/picam-srf) | Raspberry Pi 카메라 (CSI, libcamera)를 컬러 카메라로. 아직 진짜 Raspberry Pi로 해 보지 않았다 | `picam_srf::picam_srf` · `picam_srf::hardware` · `picam_srf::viz_web` / `viz_qt` / `viz_tui` |
-| [openarm-srf](https://github.com/dooboostore-robotics/openarm-srf) | OpenArm 두 팔과 그리퍼: E-STOP, 한계, srf-control 하드웨어 인터페이스. 지금은 시뮬레이터에서만, 진짜 팔은 아직 | `openarm_srf::openarm_srf` · `openarm_srf::simulator` |
+| [openarm-srf](https://github.com/dooboostore-robotics/openarm-srf) | OpenArm 두 팔과 그리퍼: E-STOP, 한계, srf-control 하드웨어 인터페이스. 시뮬레이터의 팔과 CAN으로 붙는 진짜 팔. 진짜 팔에서는 아직 돌려 보지 않았다 | `openarm_srf::openarm_srf` · `openarm_srf::hardware` (CAN, Linux) · `openarm_srf::simulator` |
 | [opencr-srf](https://github.com/dooboostore-robotics/opencr-srf) · [lds03-srf](https://github.com/dooboostore-robotics/lds03-srf) · [realsense-srf](https://github.com/dooboostore-robotics/realsense-srf) | 하드웨어 드라이버: ROBOTIS OpenCR 보드 (바퀴, 팔, IMU), LDS-03 라이다, RealSense D400 카메라 (libjpeg. 진짜 카메라에는 librealsense2) | `opencr_srf::opencr_srf` · `lds03_srf::lds03_srf` · `realsense_srf::realsense_srf` |
 
 ### 5. 다음에 볼 것

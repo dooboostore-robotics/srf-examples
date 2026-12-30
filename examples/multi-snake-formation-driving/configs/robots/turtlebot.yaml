@@ -1,0 +1,37 @@
+# 터틀봇 (라이다만): 모양은 URDF, 나머지는 바퀴 · 모터 · 센서의 값
+urdf: package://snake_formation_description/urdf/turtlebot3_waffle_pi.urdf
+objects:   # 고무 바퀴는 가운데 한 줄로 딛는다. URDF 의 넓적한 원통은 돌 때 안팎이 서로 끌려 미끄러진다
+  wheel_left_link: {shape: ellipsoid}
+  wheel_right_link: {shape: ellipsoid}
+body:
+  link: base_link
+  radius: 0.133                          # 차체 상자 (0.266 × 0.266) 의 내접원
+  height: 0.141
+  center_of_mass: [-0.064, 0, 0.047]     # URDF 는 바퀴 축에 적어 두어 앞으로 넘어진다: 차체 상자의 가운데로
+  friction: 0.6
+  joint_damping: 0.05
+  joint_armature: 0.01                   # 감속기를 거친 모터 회전자의 관성
+drive:
+  left: {link: wheel_left_link}
+  right: {link: wheel_right_link}
+  wheel_radius: 0.033
+  wheel_separation: 0.288
+  tire_friction: 1.0                     # 고무 바퀴
+  motor: {gain: 2.0, max_force: 3.0}     # Dynamixel XM430-W210, 정지 토크 3.0 N·m
+  casters:                               # 볼 캐스터: 미끄러지는 구 (URDF 는 작은 상자)
+    caster_back_right_link: {radius: 0.0049, friction: 0.001}
+    caster_back_left_link: {radius: 0.0049, friction: 0.001}
+lidar: {link: base_scan, beams: 360, period: 0.1, min_range: 0.12, max_range: 12.0}   # LDS-03
+imu: {link: imu_link, period: 0.01}
+noise:                                   # 로봇을 noisy 로 만들었을 때만. spread = 표준편차
+  wheel_spread: 0.05                     # 바퀴가 미끄러진다 (물리 없는 월드)
+  left_wheel_scale: -0.01
+  right_wheel_scale: 0.015
+  encoder_ticks: 4096
+  gyro_spread: 0.01
+  gyro_bias: 0.005
+  gyro_walk: 0.00002
+  accel_spread: 0.05
+  accel_bias: 0.02
+  lidar_spread: 0.01
+  lidar_dropout: 0.01

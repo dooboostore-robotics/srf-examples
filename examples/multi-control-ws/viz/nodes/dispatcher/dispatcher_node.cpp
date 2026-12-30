@@ -53,11 +53,37 @@ DispatcherNode::DispatcherNode(srf_engine::Context& context, TrafficSchedulerNod
     while (t > current && !robot_clock_.compare_exchange_weak(current, t)) {
     }
   });
-  thread_ = std::thread([this] { loop(); });
   // 교통 관제는 실패한 구간을 1 초 뒤 다시 보낸다. 로봇은 걸린 동안 0.5 초마다 알린다: 그때마다 버린다
   e_stop_sub_ = subscribe<srf_engine::msgs::Bool>("hardware/e_stop", [this](const srf_engine::msgs::Bool& message) {
     if (message.data && robots_.count(srf_engine::net::app_name(srf_engine::net::message_origin().id)) != 0) traffic_.halt();  // robots_ 의 이름은 만든 뒤 바뀌지 않는다
   }, srf_engine::QoS{32, srf_engine::Durability::TransientLocal});  // 로봇 모두가 한 토픽에 낸다
+  create_services();
+  thread_ = std::thread([this] { loop(); });  // 맨 끝: 위에서 예외가 나면 도는 스레드가 남지 않게
+}
+
+void DispatcherNode::create_services() {
+  namespace msgs = srf_engine::msgs;
+  using srf_engine::Json;
+  const auto read = [](const msgs::String& request) {
+    const auto parsed = Json::parse(request.data);
+    if (!parsed || !parsed->is_object()) throw std::invalid_argument(srf_engine::i18n::english("multi-control-ws.dispatcher.the_request_is_not_json"));  // 못 읽은 것으로 로봇을 보내지 않는다
+    const Json& params = *parsed;
+    return std::pair(params["policy"].as_string("reassign"), params["handoff"].as_double(3.0));
+  };
+  const auto told = [](const std::string& why) { return msgs::TriggerResponse{why.empty(), why}; };
+  // 교통 관제가 로봇의 답을 기다리는 동안 막힐 수 있다: 화면이 자주 묻는 것이 이 App 의 다른 서비스를 막지 않게 줄을 따로
+  create_service<msgs::TriggerRequest, msgs::String>("dispatcher/status", [this](const msgs::TriggerRequest&) { return msgs::String{status().dump()}; },
+                                                     srf_engine::ServiceIntrospection::Contents, srf_engine::CallbackGroup::Reentrant);
+  create_service<msgs::String, msgs::String>("dispatcher/plan", [this, read](const msgs::String& request) {
+    const auto [policy, handoff] = read(request);
+    return msgs::String{plan(policy, handoff).to_json().dump()};
+  });
+  create_service<msgs::String, msgs::TriggerResponse>("dispatcher/run", [this, read, told](const msgs::String& request) {
+    const auto [policy, handoff] = read(request);
+    return told(run(policy, handoff));
+  });
+  create_service<msgs::TriggerRequest, msgs::TriggerResponse>("dispatcher/go_home", [this, told](const msgs::TriggerRequest&) { return told(go_home()); });
+  create_service<msgs::TriggerRequest, msgs::TriggerResponse>("dispatcher/stop", [this, told](const msgs::TriggerRequest&) { return told(stop()); });
 }
 
 DispatcherNode::~DispatcherNode() {
@@ -84,6 +110,7 @@ fleet::Mission DispatcherNode::present_mission() const {
 fleet::Plan DispatcherNode::plan(const std::string& policy, double handoff) const { return fleet::make_plan(present_mission(), traffic_.graph(), policy, handoff); }
 
 std::string DispatcherNode::run(const std::string& policy, double handoff) {
+  std::lock_guard<std::mutex> command(commands_);
   fleet::Plan plan;
   try {
     plan = this->plan(policy, handoff);
@@ -116,6 +143,7 @@ std::string DispatcherNode::run(const std::string& policy, double handoff) {
 
 // 붙어 있는 로봇마다 자기 출발점으로 (교통 관제가 길 · 공용 구간을 나눈다). 미션 중에는 안 된다 — 먼저 정지
 std::string DispatcherNode::go_home() {
+  std::lock_guard<std::mutex> command(commands_);
   std::vector<std::pair<std::string, std::string>> targets;
   {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -133,12 +161,14 @@ std::string DispatcherNode::go_home() {
   return failed.empty() ? std::string{} : std::string(srf_engine::i18n::english("multi-control-ws.common.not_sent_home")) + ": " + failed;
 }
 
-void DispatcherNode::stop() {
+std::string DispatcherNode::stop() {
+  std::lock_guard<std::mutex> command(commands_);  // 보내던 것이 끝난 뒤에: 멈춘 다음 나머지 로봇이 떠나지 않게
   {
     std::lock_guard<std::mutex> lock(mutex_);
     if (run_ && !run_->finished) run_->finished = true;
   }
-  traffic_.cancel_all();
+  const std::string failed = traffic_.cancel_all();
+  return failed.empty() ? std::string{} : std::string(srf_engine::i18n::english("multi-control-ws.fleet.not_stopped")) + ": " + failed;
 }
 
 void DispatcherNode::reset_robot(const std::string& name) {
@@ -226,7 +256,6 @@ void DispatcherNode::loop() {
       for (const auto& peer : network->peers()) connected.push_back(peer.name);
     }
     std::vector<std::string> todo, gone;
-    std::vector<fleet::Job> due;
     {
       std::lock_guard<std::mutex> lock(mutex_);
       const double t = now_wall();
@@ -238,11 +267,18 @@ void DispatcherNode::loop() {
         }
         if ((robot.state == "waiting" || robot.state == "error") && t >= robot.next_try) robot.state = "map", todo.push_back(name);
       }
-      due = due_jobs_locked();
       if (!gone.empty() && run_ && !run_->finished) run_->finished = true;  // 미션 중에 로봇이 빠지면 멈춘다
     }
     for (const auto& name : gone) traffic_.remove(name);
-    for (const auto& job : due) release(job);
+    {
+      std::lock_guard<std::mutex> command(commands_);
+      std::vector<fleet::Job> due;
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        due = due_jobs_locked();
+      }
+      for (const auto& job : due) release(job);
+    }
     for (const auto& name : todo) {  // 지도 배포 · 불러오기 (잠금 밖 — 서비스 호출이 몇 초 걸린다)
       Robot copy;
       {

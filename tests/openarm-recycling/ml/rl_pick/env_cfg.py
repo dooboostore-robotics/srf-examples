@@ -5,7 +5,7 @@ from srf_gym.envs.base_env_cfg import BaseEnvCfg, SceneCfg
 
 @configclass
 class ArmCfg:
-    """벨트 줄과 같은 값: tests/openarm 의 arms.yaml · openarm_v1.yaml, engine/planning/arm_model"""
+    """벨트 줄과 같은 값: examples/openarm 의 arms.yaml · openarm_v1.yaml, engine/planning/arm_model"""
     margin = 0.1                # 관절 한계에서 비워 두는 만큼
     wrist = 0.23                # 여섯째 관절이 제 팔에 닿는 쪽 (왼팔은 +) 끝에서 비우는 만큼
     finger_open = 0.044

@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "engine/arm_check.hpp"
+#include "openarm_srf/arms/arm_check.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/urdf.hpp"
 
@@ -17,13 +17,12 @@ using srf_manipulation::Joints;
 using srf_manipulation::PlanningScene;
 using srf_manipulation::Pose;
 
-ArmModel::ArmModel(const srf_engine::Json& arms, const std::string& side, const std::map<std::string, std::string>& packages, const srf_engine::msgs::Transform& world_from_robot) : side_(side), world_from_robot_(world_from_robot) {
-  const auto robot = srf_engine::parse_urdf(openarm::text_of(arms, "urdf", packages));
+ArmModel::ArmModel(const openarm_srf::ArmsConfig& arms, const std::string& side, const srf_engine::msgs::Transform& world_from_robot) : side_(side), world_from_robot_(world_from_robot) {
+  const auto robot = srf_engine::parse_urdf(arms.urdf());
   const std::string controller = side + "_joint_trajectory_controller";
-  std::vector<std::string> joints;
-  for (const auto& joint : arms["controllers"][controller].as_array()) joints.push_back(joint.as_string());
+  const auto& joints = arms.controller(controller).joints;
   std::string error;
-  auto chain = srf_manipulation::ArmChain::from_urdf(robot, arms["root_frame"].as_string(), arms["tips"][controller].as_string(), joints, error);
+  auto chain = srf_manipulation::ArmChain::from_urdf(robot, arms.root_frame(), arms.controller(controller).tip, joints, error);
   if (!chain) throw std::runtime_error("no chain for the " + side + " arm: " + error);
   chain_ = std::move(*chain);
   gravity_.emplace(robot, chain_);
@@ -36,11 +35,11 @@ ArmModel::ArmModel(const srf_engine::Json& arms, const std::string& side, const 
     for (std::size_t k = 0; k < joints.size(); ++k) seed.push_back(std::uniform_real_distribution<>(chain_.lower[k], chain_.upper[k])(dice));
     seeds_.push_back(std::move(seed));
   }
-  // 제 몸은 겹치는 것만 본다: 틈까지 보는 것은 openarm::ArmCheck 다 (link5 와 link7 은 늘 4 mm 안에 붙어 있다). 다만 접은 팔꿈치의 두 링크는 그 4 mm 보다 넓게:
+  // 제 몸은 겹치는 것만 본다: 틈까지 보는 것은 openarm_srf::ArmCheck 다 (link5 와 link7 은 늘 4 mm 안에 붙어 있다). 다만 접은 팔꿈치의 두 링크는 그 4 mm 보다 넓게:
   //   팔은 처져서 시킨 자리에 꼭 있지 않아, 여기서 된다고 한 자세를 제어기가 거절하거나 로봇이 스스로 선다
   constexpr double kCamera = 0.03;  // m: 손목 카메라와 어깨. 물건에 걸린 손은 갈 길에서 몇 cm 벗어나고 로봇은 4 mm 에 스스로 선다. 이것이 없으면 8 mm 로 지나가는 길도 고른다
   const std::string arm = "openarm_" + side;
-  body_ = std::make_shared<const srf_manipulation::RobotBody>(robot, packages, openarm::text_of(arms, "srdf", packages), joints, error, srf_manipulation::SelfPadding{.all = 0.0, .pairs = {{{arm + "_link3", arm + "_link5"}, 0.008}, {{arm + "_link1", arm + "_camera_link"}, kCamera}, {{arm + "_link2", arm + "_camera_link"}, kCamera}}});
+  body_ = std::make_shared<const srf_manipulation::RobotBody>(robot, arms.packages(), arms.srdf(), joints, error, srf_manipulation::SelfPadding{.all = 0.0, .pairs = {{{arm + "_link3", arm + "_link5"}, 0.008}, {{arm + "_link1", arm + "_camera_link"}, kCamera}, {{arm + "_link2", arm + "_camera_link"}, kCamera}}});
   if (!error.empty()) throw std::runtime_error("the body of the arm is not complete: " + error);
 }
 

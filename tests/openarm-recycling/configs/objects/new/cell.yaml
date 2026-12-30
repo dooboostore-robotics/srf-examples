@@ -3,6 +3,6 @@ body_type: dynamic
 mass: 0.05
 parts:
   skin_cell: {shape: mesh, mesh: ./meshes/cell_skin_cell.obj, color: [1, 1, 1], texture: ./prints/letters.png, gloss: 1, roughness: 0.35}
-  ends: {shape: mesh, mesh: ./meshes/cell_ends.obj, color: [0.6, 0.61, 0.63], texture: package://srf_simulator/textures/brushed_metal.jpg, texture_size: 0.05, gloss: 0.75, metallic: 1}
-  foot: {shape: mesh, mesh: ./meshes/cell_foot.obj, color: [0.6, 0.61, 0.63], texture: package://srf_simulator/textures/brushed_metal.jpg, texture_size: 0.05, gloss: 0.75, metallic: 1}
+  ends: {shape: mesh, mesh: ./meshes/cell_ends.obj, color: [0.6, 0.61, 0.63], texture: package://srf_simulator/textures/brushed_metal.jpg, texture_size: 0.05, gloss: 0.75, metallic: 1, roughness: 0.2}
+  foot: {shape: mesh, mesh: ./meshes/cell_foot.obj, color: [0.6, 0.61, 0.63], texture: package://srf_simulator/textures/brushed_metal.jpg, texture_size: 0.05, gloss: 0.75, metallic: 1, roughness: 0.2}
   solid: {shape: cylinder, radius: 0.013, height: 0.05, visible: false}

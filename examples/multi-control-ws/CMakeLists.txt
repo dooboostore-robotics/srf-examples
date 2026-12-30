@@ -83,7 +83,7 @@ foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf open
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 # viz 중앙 서버 (관제): 배차 · 교통 관제 노드 (viz/nodes/ — 노드마다 폴더) + 웹. App 이름 viz, 파일 = artifacts/viz (공유 지도 · 그래프 · 미션)
-add_executable(multi_control_viz_web viz/web/main.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp)
+add_executable(multi_control_viz_web viz/web/main.cpp viz/web/fleet_web_plugin.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp)
 target_include_directories(multi_control_viz_web PRIVATE viz)
 target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web
   iphone_srf::viz_web android_srf::viz_web picam_srf::viz_web)
@@ -95,7 +95,7 @@ srf_viz_web_library(multi_control_viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/
 srf_engine_translations(multi_control_viz_web)  # artifacts/lang
 
 # 시험: 배차 · 교통 관제 (cmake --build build --target multi_control_tests && build/multi_control_tests)
-add_executable(multi_control_tests EXCLUDE_FROM_ALL tests/test_dispatcher.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp ${_libs}/srf-engine/tests/test_main.cpp)
+add_executable(multi_control_tests EXCLUDE_FROM_ALL tests/test_dispatcher.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp ${_libs}/srf-engine/tests/test_main.cpp)
 target_include_directories(multi_control_tests PRIVATE viz ${_libs}/srf-engine/tests)
 target_link_libraries(multi_control_tests PRIVATE srf_nav::srf_nav srf_map::srf_map)
 target_compile_definitions(multi_control_tests PRIVATE MULTI_CONTROL_VIZ_ARTIFACTS="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz")
@@ -104,11 +104,17 @@ srf_engine_translations(multi_control_tests)
 
 # Qt viz (./run-viz-qt.sh): srf-viz Qt 뷰어 + 라이브러리 패널. App 에 바로 붙는다 (--server 여러 번)
 if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
-  add_executable(multi_control_viz_qt viz/qt/main.cpp)
+  add_executable(multi_control_viz_qt viz/qt/main.cpp viz/qt/fleet/fleet_plugin.cpp viz/qt/fleet/fleet_panel.cpp viz/core/fleet_client.cpp)
+  target_include_directories(multi_control_viz_qt PRIVATE viz)
   target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_teleop::viz_qt srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt
     srf_system_agent::viz_qt opencr_srf::viz_qt lds03_srf::viz_qt realsense_srf::viz_qt iphone_srf::viz_qt android_srf::viz_qt picam_srf::viz_qt)
   srf_engine_translations(multi_control_viz_qt)
   target_compile_options(multi_control_viz_qt PRIVATE -Wall -Wextra -Wpedantic)
+  add_executable(multi_control_viz_qt_tests EXCLUDE_FROM_ALL tests/test_fleet_panel.cpp viz/qt/fleet/fleet_panel.cpp viz/core/fleet_client.cpp ${_libs}/srf-engine/tests/test_main.cpp)
+  target_include_directories(multi_control_viz_qt_tests PRIVATE viz ${_libs}/srf-engine/tests)
+  target_link_libraries(multi_control_viz_qt_tests PRIVATE srf_viz::qt)
+  target_compile_options(multi_control_viz_qt_tests PRIVATE -Wall -Wextra -Wpedantic)
+  srf_engine_translations(multi_control_viz_qt_tests)
 endif()
 # 터미널 viz (./run-viz-tui.sh): srf-viz TUI 기본 기능 (srf_viz::features_tui) + 라이브러리 기능 (<lib>::viz_tui)
 if(MULTI_CONTROL_BUILD_VIZ_TUI AND TARGET srf_viz::features_tui)

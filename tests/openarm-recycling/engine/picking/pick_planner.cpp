@@ -34,7 +34,6 @@ constexpr double kDescend = 0.9;     // s
 constexpr double kAhead = 6.0;       // s: 떠나서 만날 때까지의 길이보다 조금 길다
 constexpr double kClose = 0.6;       // s: 닫는 동안 벨트와 함께 간다
 constexpr double kFollow = 0.9;      // rad/s: 물건을 따라갈 때의 한계. 제어기의 한계는 1.0, 처짐을 고치는 몫이 더 든다
-constexpr double kWidest = 0.080;    // m: 손은 88 mm 벌어진다
 constexpr double kDeep = 0.075;      // m: 물건의 꼭대기가 손끝에서 손바닥 쪽으로 이만큼까지 들어간다 (손바닥은 90 mm)
 constexpr double kFingerThick = 0.03, kFingerWide = 0.061, kFingerEnd = 0.009;  // m: 벌린 손가락 하나의 발자국과, 손끝 (hand_tcp) 보다 더 나온 길이 (URDF 의 메시로 잰 값)
 
@@ -81,9 +80,16 @@ Pose with(Pose pose, const std::vector<std::string>& joints, const Joints& q) {
   return pose;
 }
 
+// item 과 그 곁의 것들: 지나가는 손이 건드릴 만한 것
+std::vector<BeltItem> beside(const BeltItem& item, const std::vector<BeltItem>& others) {
+  std::vector<BeltItem> out{item};
+  std::copy_if(others.begin(), others.end(), std::back_inserter(out), [&](const BeltItem& other) { return other.name != item.name && std::abs(other.center.translation.x - item.center.translation.x) < 0.5; });
+  return out;
+}
+
 }  // namespace
 
-PickPlanner::PickPlanner(const ArmModel& arm, const openarm::ArmCheck& check, const PlanningScene& scene, PlanningScene::Map map, Belt belt, std::vector<Bin> bins, std::array<double, 2> along, const Pose& now)
+PickPlanner::PickPlanner(const ArmModel& arm, const openarm_srf::ArmCheck& check, const PlanningScene& scene, PlanningScene::Map map, Belt belt, std::vector<Bin> bins, std::array<double, 2> along, const PickStyle& style, const Pose& now)
     : arm_(arm),
       check_(check),
       scene_(scene),
@@ -91,6 +97,7 @@ PickPlanner::PickPlanner(const ArmModel& arm, const openarm::ArmCheck& check, co
       belt_(belt),
       bins_(std::move(bins)),
       along_(along),
+      style_(style),
       wait_(find_wait(now)),
       seeds_(arm, scene, along_, belt.top, wait_),
       drops_() {
@@ -110,15 +117,22 @@ std::vector<PickPlanner::Grasp> PickPlanner::grasps(const BeltItem& item) const 
     const double closing = main + k * math::kPi / 12;
     for (std::size_t lean = 0; lean < GraspSeeds::kLeans.size(); ++lean) {
       const double width = 2 * half_extent(item, math::rotate(arm_.downward(closing, GraspSeeds::kLeans[lean].tilt, GraspSeeds::kLeans[lean].outward), {0.0, 1.0, 0.0}));  // 기운 손은 비스듬히 닫힌다: 서 있는 캔은 거기서 더 넓다
-      if (width <= kWidest) for (const double turn : {0.0, math::kPi}) out.push_back({closing + turn, width, lean});
+      if (width <= style_.widest) for (const double turn : {0.0, math::kPi}) out.push_back({closing + turn, width, lean});
     }
   }
   std::stable_sort(out.begin(), out.end(), [](const Grasp& a, const Grasp& b) { return a.width + 0.007 * static_cast<double>(a.lean) < b.width + 0.007 * static_cast<double>(b.lean); });
   return out;
 }
 
-bool PickPlanner::fingers_clear(const BeltItem& item, const Grasp& grasp, double z, const std::vector<BeltItem>& others) const {
-  const Vector3 d{std::cos(grasp.closing), std::sin(grasp.closing), 0.0}, across{-d.y, d.x, 0.0};
+std::vector<PickPlanner::Grasp> PickPlanner::aim(BeltItem& item, std::vector<BeltItem>& others) const {
+  auto all = grasps(item);
+  if (!all.empty() || !item.neck) return all;
+  others.push_back(body_of(item)), item = neck_of(item);
+  return grasps(item);
+}
+
+bool PickPlanner::fingers_clear(const BeltItem& item, double closing, double z, const std::vector<BeltItem>& others) const {
+  const Vector3 d{std::cos(closing), std::sin(closing), 0.0}, across{-d.y, d.x, 0.0};
   for (const auto& other : others) {
     if (other.name == item.name || other.center.translation.z + half_extent(other, {0.0, 0.0, 1.0}) < z - 0.02) continue;
     // 같이 흘러가니 서로의 자리는 그대로다
@@ -213,21 +227,21 @@ std::optional<Motion> PickPlanner::descend(const Meeting& meeting, const Vector3
 
 bool PickPlanner::near(const BeltItem& item) const { return item.center.translation.x + item.velocity.x * kAhead > along_[0]; }
 
-std::optional<Pick> PickPlanner::pick(const BeltItem& whole, const std::vector<BeltItem>& all_items, const Joints& from, const Pose& now, double earliest) const {
+std::optional<Pick> PickPlanner::pick(const BeltItem& whole, const std::vector<BeltItem>& all_items, const Joints& from, const Pose& now, double earliest, bool early, bool daring) const {
   auto item = whole;  // 쥐는 데: 물건, 또는 그 목
   auto others = all_items;  // 목을 쥐면 제 몸통도. 서 있는 병의 몸통은 손가락보다 아래에 있다
-  auto all = grasps(item);
-  if (all.empty() && whole.neck) item = neck_of(whole), all = grasps(item), others.push_back(body_of(whole));
+  auto all = aim(item, others);
+  const bool crest = all.empty() && daring && style_.crests;
+  if (crest) for (int turn = 0; turn < 12; ++turn) all.push_back({turn * math::kPi / 6, style_.widest, 0});
   const auto& c = item.center.translation;
   const auto& v = item.velocity;  // 둥근 것은 굴러서 벨트보다 느리다
-  if (std::abs(v.z) > 0.02 || v.x < 0.02 || std::hypot(v.x, v.y) > 0.15) return std::nullopt;  // 아직 떨어지거나 튀거나 걸려 있다
+  if (std::abs(v.z) > style_.falling || v.x < 0.02 || std::hypot(v.x, v.y) > style_.fast) return std::nullopt;  // 아직 떨어지거나 튀거나 걸려 있다
   const double tall = half_extent(item, {0.0, 0.0, 1.0}), top = c.z + tall, bottom = c.z - tall;
   Pick pick;
   pick.item = whole;
   auto& meeting = pick.meeting;
   meeting.velocity = {v.x, v.y, 0.0};
-  std::vector<BeltItem> near_by{item};
-  std::copy_if(others.begin(), others.end(), std::back_inserter(near_by), [&](const BeltItem& other) { return other.name != item.name && std::abs(other.center.translation.x - c.x) < 0.5; });
+  const auto near_by = beside(item, others);
   for (double x = std::max(along_[0], c.x + v.x * (earliest + kSettle + kDescend + 0.3 - item.time)); x <= along_[1]; x += 0.04) {
     const double meet = item.time + (x - c.x) / v.x;
     const double y = c.y + v.y * (meet - item.time);
@@ -237,15 +251,15 @@ std::optional<Pick> PickPlanner::pick(const BeltItem& whole, const std::vector<B
       const auto facing = math::rotate(meeting.turn, {0.0, 0.0, 1.0});
       const double below = kFingerEnd * -facing.z + kFingerWide / 2 * std::abs(math::rotate(meeting.turn, {1.0, 0.0, 0.0}).z) + 0.044 * std::abs(math::rotate(meeting.turn, {0.0, 1.0, 0.0}).z);  // 기운 손은 손가락의 모서리가 손끝보다 낮다
       // 누운 것은 가운데보다 낮게: 위쪽 반을 쥐면 아래로 미끄러진다. 선 것은 손바닥이 닿기 전까지 깊게: 병은 위로 갈수록 좁다. 기운 손은 손바닥이 물건 옆으로 가서 더 깊다
-      const double z = std::max({top - kDeep / std::cos(tilt), std::min(bottom + 0.025, c.z - 0.005), bottom + below + 0.003});
-      if (z > c.z + 0.003 && top - z < kDeep / 2) continue;
+      const double z = crest ? top + kFingerEnd - 0.002 : std::max({top - kDeep / std::cos(tilt), std::min(bottom + 0.025, c.z - 0.005), bottom + below + 0.003});
+      if (!crest && z > c.z + 0.003 && top - z < (daring && style_.thin ? 0.002 - kFingerEnd : kDeep / 2)) continue;
       const Joints* seed = seeds_.near(x, y, z, grasp.closing, grasp.lean);
-      if (seed == nullptr || !fingers_clear(item, grasp, z, lies(whole) ? others : all_items)) continue;
+      if (seed == nullptr || !fingers_clear(item, grasp.closing, z, lies(whole) ? others : all_items)) continue;
       meeting.at = {x + facing.x * kBeyond, y + facing.y * kBeyond, z};
       const double wide = half_extent(whole, {0.0, 1.0, 0.0}) + 0.01, at = y + whole.center.translation.y - c.y;
       meeting.across = {std::min(0.0, wide - belt_.half - at), std::max(0.0, belt_.half - wide - at)};
       meeting.lift = std::max(z + 0.12, belt_.rail + z - (whole.center.translation.z - half_extent(whole, {0.0, 0.0, 1.0})) + 0.04);
-      meeting.back = top - z + kAbove;
+      meeting.back = top - z + kAbove, meeting.closing = grasp.closing;
       if (tilt > 0.0) meeting.back = std::min(meeting.back, (half_extent(item, {facing.x / std::sin(tilt), facing.y / std::sin(tilt), 0.0}) + kAbove) / std::sin(tilt));  // 옆으로 빠지는 것이 더 가깝다
       const auto waiting = [&](double t) { return Transform{above(meeting, along(meeting.at, meeting.velocity, t), meeting.back), meeting.turn}; };
       Joints reach, over, q;
@@ -263,19 +277,28 @@ std::optional<Pick> PickPlanner::pick(const BeltItem& whole, const std::vector<B
         }
         const double arrived = approach->end();
         if (earliest + arrived + kSettle + kDescend > meet) continue;
-        bool ok = true;
-        Joints before = over;
-        for (int k = 1; ok && k <= static_cast<int>(std::lround((kSettle + kSpare) / kStep)); ++k) {
-          Joints next;
-          if (ok = arm_.follow(waiting(-kDescend - kSettle + k * kStep), before, next); ok) approach->add(arrived + k * kStep, next), before = std::move(next);
+        double stands = early ? meet - kDescend - kSettle - arrived - earliest : 0.0;  // 위에 가서 물건을 기다리는 시간
+        const auto straight = *approach;
+        const auto follow = [&]() -> bool {
+          for (double t = kStep; t < stands; t += kStep) approach->add(arrived + t, over);
+          Joints before = over;
+          for (int k = stands > 0.0 ? 0 : 1; k <= static_cast<int>(std::lround((kSettle + kSpare) / kStep)); ++k) {
+            Joints next;
+            if (!arm_.follow(waiting(-kDescend - kSettle + k * kStep), before, next)) return false;
+            approach->add(arrived + stands + k * kStep, next), before = std::move(next);
+          }
+          return approach->fastest() <= kFollow && clear(*approach) && passes(*approach, meet - kDescend - kSettle - stands - arrived, near_by);
+        };
+        if (!follow()) {
+          if (stands <= 0.0) continue;
+          stands = 0.0, approach = straight;
+          if (!follow()) continue;
         }
-        if (!ok || approach->fastest() > kFollow) continue;
-        if (!clear(*approach) || !passes(*approach, meet - kDescend - kSettle - arrived, near_by)) continue;
         if (!check_.path(arm_.joints(), {over}, with(now, arm_.joints(), from)).empty()) continue;
         auto grasp_motion = descend(meeting, {}, q, now);
         if (!grasp_motion) continue;
         pick.approach = std::move(*approach), pick.grasp = std::move(*grasp_motion);
-        pick.close_at = meet, pick.grasp_at = meet - kDescend, pick.start = pick.grasp_at - kSettle - arrived;
+        pick.close_at = meet, pick.grasp_at = meet - kDescend, pick.start = pick.grasp_at - kSettle - stands - arrived;
         return pick;
       }
     }
@@ -302,6 +325,18 @@ std::optional<Motion> PickPlanner::up(const Joints& from, double by) const {
   over.translation.z += by;
   Joints q;
   return arm_.follow(over, from, q) ? std::optional(Motion::straight(from, q)) : std::nullopt;
+}
+
+std::optional<Pick> PickPlanner::still(const Pick& pick, const std::vector<BeltItem>& all_items, const Joints& from, const Pose& now) const {
+  const auto seen = std::find_if(all_items.begin(), all_items.end(), [&](const auto& item) { return item.name == pick.item.name; });
+  if (seen == all_items.end()) return std::nullopt;
+  auto item = *seen;
+  auto others = all_items;
+  static_cast<void>(aim(item, others));
+  if (!fingers_clear(item, pick.meeting.closing, pick.meeting.at.z, lies(*seen) ? others : all_items)) return std::nullopt;
+  if (!clear(pick.approach) || !passes(pick.approach, pick.start, beside(item, others))) return std::nullopt;
+  if (!check_.path(arm_.joints(), {pick.approach.points.begin(), pick.approach.points.end()}, with(now, arm_.joints(), from)).empty()) return std::nullopt;
+  return again(pick, *seen, now);
 }
 
 std::optional<Motion> PickPlanner::deliver(const Pick& pick, const Joints& from, const Pose& now) const {

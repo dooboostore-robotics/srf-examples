@@ -40,12 +40,13 @@ bool BottleShape::build(ShapeBuilder& bottle, Dice& dice) const {
   for (int i = 0; i <= 16; ++i) profile.push_back({neck + (from - neck) * std::pow(1.0 - std::pow(i / 16.0, curve), 1.0 / curve), shoulder + (end - shoulder) * i / 16.0});
   profile.push_back({neck, h - 0.002});
 
-  const Print print = prints().next(dice);
+  srf_simulator::Surface label = ShapeBuilder::surface(prints().next(dice));
+  if (values().contains("sheen")) label.metallic = dice.range(values()["sheen"]);
   const Coat body_coat = Look(values()["look"], prints()).next(dice), cap_coat = Look(values()["cap"], prints()).next(dice);
   bottle.add("shell", lathe(ShapeBuilder::fine(profile), 48), 0.0, body_coat.color, body_coat.surface);
   if (!dice.chance(values()["bare"])) {
     const double low = std::max(0.01, shoulder * dice.range(values()["label_low"])), high = std::min(shoulder, low + h * dice.range(values()["label"]));
-    if (high - low > 0.012) bottle.add("label", wrapped_prism(1.0, 1.0, high - low, 48, [&](double, double t) { return body(low + t * (high - low)) + 0.0005; }), low, {1.0, 1.0, 1.0}, ShapeBuilder::surface(print));
+    if (high - low > 0.012) bottle.add("label", wrapped_prism(1.0, 1.0, high - low, 48, [&](double, double t) { return body(low + t * (high - low)) + 0.0005; }), low, {1.0, 1.0, 1.0}, label);
   }
   // 몸은 네모나거나 골이 지고, 목으로 가며 둥글어진다
   const double oval = dice.range(values()["oval"]);

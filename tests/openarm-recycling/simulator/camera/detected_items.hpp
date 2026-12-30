@@ -20,7 +20,7 @@ class DetectedItems : public ItemSource {
  public:
   struct Settings {
     std::string url;           // http://…/detect/<모델>
-    double least_score = 0.0;  // 이보다 낮은 답은 버린다
+    double look = 0.0, grip = 0.0;  // 이보다 낮은 답은 버린다, 한 번은 이보다 높아야 집는다
     srf_simulator::render::Lighting light;
   };
   // 모두 이것보다 오래 산다

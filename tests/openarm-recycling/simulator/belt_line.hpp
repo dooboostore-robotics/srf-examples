@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "engine/arm_check.hpp"
 #include "engine/picking/robot_picker.hpp"
 #include "arm_gap.hpp"
 #include "camera/detected_items.hpp"
@@ -16,6 +15,7 @@
 #include "items/known_items.hpp"
 #include "policy/item_truth.hpp"
 #include "record/line_recorder.hpp"
+#include "openarm_srf/arms/arm_check.hpp"
 #include "robot_station.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_simulator/simulator.hpp"
@@ -30,7 +30,6 @@ struct BeltLineOptions {
   std::string host = "127.0.0.1";
   int port = 9000;  // 첫 로봇의 문. 다음 로봇은 +1
   std::string detector;  // 검출 서버의 주소 (http://…/detect/<모델>). 비면 물건의 종류도 시뮬레이터가 아는 것
-  double least_score = 0.55;
   std::string policy;  // 배운 정책 (policy.onnx). 비면 규칙으로 집는다
   std::string record;  // 걸음마다 적을 파일 (LineRecorder). 비면 안 적는다
 };
@@ -52,7 +51,7 @@ class BeltLine {
   [[nodiscard]] srf_simulator::World& world() { return world_; }
   [[nodiscard]] const srf_simulator::WorldConfig& settings() const { return settings_.config(); }
   [[nodiscard]] const std::vector<std::unique_ptr<RobotStation>>& robots() const { return robots_; }
-  [[nodiscard]] const openarm::ArmCheck& check() const { return *check_; }
+  [[nodiscard]] const openarm_srf::ArmCheck& check() const { return *check_; }
   [[nodiscard]] const srf_engine::Json& values() const { return line_; }  // configs/line.yaml
   [[nodiscard]] Belt belt() const;
   [[nodiscard]] const std::vector<LineItem>& items() { return feeder_.items(); }
@@ -60,12 +59,13 @@ class BeltLine {
 
  private:
   const srf_engine::AppConfig config_;
-  const srf_engine::Json line_, arms_;
+  const srf_engine::Json line_;
+  const openarm_srf::ArmsConfig arms_;
   srf_simulator::Paths paths_;
   const LineWorld settings_;
   srf_simulator::World world_;
   srf_simulator::Simulator simulator_;
-  std::unique_ptr<const openarm::ArmCheck> check_;
+  std::unique_ptr<const openarm_srf::ArmCheck> check_;
   ItemFeeder feeder_;
   const std::vector<LineBin> bins_;
   ItemCounter counter_;
@@ -76,7 +76,6 @@ class BeltLine {
   std::unique_ptr<LineRecorder> recorder_;
   ItemTruth truth_;
   const std::string detector_, policy_;
-  const double least_score_;
   std::unique_ptr<const RobotFigure> figure_;  // 카메라에 보이는 로봇
   std::vector<std::unique_ptr<RobotStation>> robots_;
   std::vector<std::unique_ptr<DetectedItems>> detected_;  // 로봇마다

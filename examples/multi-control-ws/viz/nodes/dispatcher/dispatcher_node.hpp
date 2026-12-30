@@ -4,6 +4,10 @@
 //                 시작 자세 = 그 로봇의 출발점 — markers.yaml 의 start 마커를 로봇마다 만들어 넣는다). 로봇은 SLAM 없이 같은 지도 위에서 자기 자리를 안다
 //   fleet/mission.json · graph.yaml  미션 (lessons 21): run(policy, handoff) 이 계획을 세우고, 주문마다 보내는 시각이 되면 교통 관제 (TrafficSchedulerNode) 에 넘긴다.
 //                 도착 시각을 재고, 끝나면 runs/<시각>/result.json 에 계획 · 실제 · 마지막 완료 시간을 남긴다
+//   서비스 (화면 = viz/core/FleetClient 가 부른다. 요청의 String 은 JSON {policy, handoff}):
+//     dispatcher/status  Trigger → String (JSON: 로봇마다 준비 · 교통, 도는 미션)
+//     dispatcher/plan    String → String (계획 JSON) · dispatcher/run  String → Trigger · dispatcher/go_home, dispatcher/stop  Trigger
+//     run · go_home · stop 은 한 줄에서 온 차례대로 돈다: 밀려 있던 run 이 stop 뒤에 시작하지 않게 (stop 만 Reentrant 로 빼지 않는다). 웹은 제 스레드에서 부르므로 commands_ 가 한 번에 하나로 막는다
 //   걸음은 자기 스레드 (2 Hz) — 로봇에 보내는 서비스 호출 (지도 파일 · 불러오기) 이 viz 의 다른 일을 막지 않게.
 #include <atomic>
 #include <map>
@@ -30,7 +34,7 @@ class DispatcherNode final : public srf_engine::Node {
   std::string go_home();  // 빈 문자열 = 보냈다, 아니면 이유
   // 미션을 시작한다 (모든 로봇이 준비 · 서 있을 때만). 못 하면 까닭을 돌려준다 (빈 문자열 = 시작)
   std::string run(const std::string& policy, double handoff);
-  void stop();  // 남은 주문을 버리고 주행을 멈춘다. 미션의 로봇 하나라도 E-STOP 이 걸리면 스스로 그렇게 한다
+  std::string stop();  // 남은 주문을 버리고 주행을 멈춘다 (빈 문자열 = 멈췄다, 아니면 멈추라는 말이 안 닿은 로봇). 미션의 로봇 하나라도 E-STOP 이 걸리면 스스로 그렇게 한다
   void reset_robot(const std::string& name);  // 지도 배포부터 다시
   [[nodiscard]] srf_engine::Json status() const;
 
@@ -50,6 +54,7 @@ class DispatcherNode final : public srf_engine::Node {
     bool finished = false;
     unsigned halts = 0;  // 시작할 때의 TrafficSchedulerNode::halts(): 달라지면 E-STOP 이 걸렸다
   };
+  void create_services();
   void loop();
   void setup(Robot& robot);  // 지도 배포 + 불러오기 (자기 스레드)
   std::vector<fleet::Job> due_jobs_locked();  // 보낼 시각이 된 주문 (잠금 안에서 고른다)
@@ -65,6 +70,7 @@ class DispatcherNode final : public srf_engine::Node {
   TrafficSchedulerNode& traffic_;
   fleet::Mission mission_;
   std::string artifacts_;
+  std::mutex commands_;  // 로봇을 보내는 일과 멈추는 일은 한 번에 하나 (mutex_ 보다 먼저 잡는다)
   mutable std::mutex mutex_;
   std::map<std::string, Robot> robots_;
   std::optional<Run> run_;

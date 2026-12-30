@@ -3,6 +3,7 @@
 #include <QApplication>
 
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,6 +13,7 @@
 #include "lds03_srf_qt_plugin.hpp"
 #include "opencr_srf_qt_plugin.hpp"
 #include "picam_srf_qt_plugin.hpp"
+#include "qt/fleet/fleet_plugin.hpp"
 #include "realsense_srf_qt_plugin.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
@@ -40,8 +42,8 @@ int main(int argc, char** argv) {
 
   srf_viz::qt::VizCliDefaults defaults;
   defaults.fixed_frame = "map";
-  defaults.tab = "map";
-  defaults.plugins = "slam,maps,navigation,mapeditor,markers,map_surface,tf,odometry,teleop,opencr,lds03,realsense,iphone,android,picam,diagnostics,apps,resources";
+  defaults.tab = "2d";
+  defaults.plugins = "apps,fleet,map,map_surface,markers,tf,slam,maps,navigation,teleop,diagnostics,opencr,lds03,realsense,iphone,android,picam,odometry,mapeditor,resources";
   defaults.usage_extra = srf_viz::tr("multi-control-ws.main.server_host_port_repeat_for");
 
   srf_viz::qt::VizOptions options;
@@ -52,9 +54,11 @@ int main(int argc, char** argv) {
     return 1;
   }
   if (help) return 0;
+  options.builtin_views = false;  // 웹처럼: Apps 탭 다음에 "2D 지도" · "3D 지도"
 
   srf_viz::qt::VizPluginRegistry registry;
   srf_viz::qt::register_qt_plugins(registry, options.plugins);
+  registry.add("fleet", [] { return std::make_unique<multi_control::FleetPlugin>(); });
   srf_teleop::viz::register_qt_plugins(registry, options.plugins);
   srf_system_agent::viz::register_qt_plugins(registry, options.plugins);
   srf_nav::viz::register_qt_plugins(registry, options.plugins);

@@ -4,4 +4,4 @@ mass: 0.015
 parts:
   skin: {shape: mesh, mesh: ./meshes/cup_small_crushed_skin.obj, color: [1, 1, 1], texture: ./prints/sun.png, gloss: 1, roughness: 0.35}
   inside: {shape: mesh, mesh: ./meshes/cup_small_crushed_inside.obj, color: [0.86, 0.86, 0.84], gloss: 0.3}
-  solid: {shape: box, size: [0.0700, 0.0754, 0.0551], visible: false}
+  solid: {shape: box, size: [0.0729, 0.0786, 0.0551], visible: false}

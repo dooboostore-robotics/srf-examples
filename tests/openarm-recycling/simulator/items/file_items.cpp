@@ -56,7 +56,8 @@ Item FileItems::make(Dice& dice) const {
 void FileItems::paint(Item& item, Dice& dice) const {
   const Json& look = values_["look"];
   const bool print = dice.chance(look["print"]), bare = dice.chance(look["bare"]);
-  const Print drawn = prints_.next(dice);
+  Print drawn = prints_.next(dice);
+  if (look.contains("sheen")) drawn.metallic = dice.range(look["sheen"]);  // 쇠나 은박 위의 인쇄
   const auto tint = dice.chance(look["tint"]) ? dice.color(0.15, 1.0) : std::array<double, 3>{1.0, 1.0, 1.0};
   const auto glass = dice.color(0.45, 0.95), cap = dice.color(0.05, 0.95);
   const double clear = look.contains("clear") ? dice.range(look["clear"]) : 1.0;

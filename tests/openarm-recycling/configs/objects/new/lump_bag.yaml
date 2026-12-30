@@ -2,5 +2,5 @@
 body_type: dynamic
 mass: 0.008
 parts:
-  bag: {shape: mesh, mesh: ./meshes/lump_bag_bag.obj, color: [0.72, 0.72, 0.73], gloss: 1, opacity: 0.85, roughness: 0.2}
+  bag: {shape: mesh, mesh: ./meshes/lump_bag_bag.obj, color: [0.72, 0.72, 0.73], gloss: 1.5, opacity: 0.85, roughness: 0.12}
   solid: {shape: box, size: [0.1700, 0.1320, 0.0760], visible: false}

@@ -34,7 +34,7 @@ int main() {
     std::ofstream(folder / "arm.srdf") << "<robot name=\"arm\"/>";
     const std::string controller = side + "_joint_trajectory_controller";
     const auto arms = srf_engine::Json::parse("{\"urdf\":\"" + (folder / "arm.urdf").string() + "\",\"srdf\":\"" + (folder / "arm.srdf").string() + "\",\"root_frame\":\"world\",\"controllers\":{\"" + controller + "\":[" + names + "]},\"tips\":{\"" + controller + "\":\"" + parent + "\"}}");
-    const ArmModel arm(arms.value(), side, {}, {});
+    const ArmModel arm(openarm_srf::ArmsConfig(arms.value()), side, {});
     const double toward = side == "left" ? 1.0 : -1.0;  // 닿는 쪽: 왼팔은 +, 오른팔은 −
     for (const double bent : {0.3, 0.5, 0.65}) {
       const srf_manipulation::Joints there{0.3, 0.6, 0.2, 0.8, 0.1, toward * bent, 0.2};

@@ -41,7 +41,7 @@ inline std::map<std::string, srf_engine::ParamValue> cartographer_parameters(con
             {"visual_topic", s.visual_topic == "off" ? std::string() : s.visual_topic},
             //   카메라는 발밑 (앞 ~0.4 m) 을 못 봐서 지나온 길이 모름으로 남는다 — 몸 자리 (반경 0.15 m, 몸보다 작게) 는 빈 칸으로
             {"body_clear_radius", s.lidar ? 0.0 : 0.15},
-            //   wall_yaw_lock (벽 방향으로 방향 잡기) 은 꺼 둔다: 방 크기 시뮬 (tests/points-map-surface sim_check --drift --spins) 에서 켜나 끄나 선 뒤 오차 0.0 ~ 0.7° 로 같았다.
+            //   wall_yaw_lock (벽 방향으로 방향 잡기) 은 꺼 둔다: 방 크기 시뮬 (examples/points-map-surface sim_check --drift --spins) 에서 켜나 끄나 선 뒤 오차 0.0 ~ 0.7° 로 같았다.
             //   실기에서 돌 때 틀어지면 viz 의 파라미터로 켜 본다 (도는 중 바퀴 · 자이로가 시뮬보다 나쁠 때 듣는다)
             {"match_every", std::int64_t{1}},
             {"num_matching_points", std::int64_t{40}},
@@ -50,7 +50,7 @@ inline std::map<std::string, srf_engine::ParamValue> cartographer_parameters(con
             {"angular_search_window", (s.lidar ? 15.0 : 6.0) * std::numbers::pi / 180.0},
             // 예상 위치에서 벗어난 만큼 점수를 깎는다. odom이 정확한데도 스캔 매칭이
             // 사람/물품에 끌려 map→odom을 끌고 가지 않게 강하게 둔다 (1.0 → 4.0).
-            //   카메라만: 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 → 50 (tests/points-map-surface 의 sim_check --drift: 0 → 1.56 m · 50 → 0.05 m)
+            //   카메라만: 시야가 좁아 벽 한 면만 보일 때 매칭이 벽을 따라 미끄러진다 → 50 (examples/points-map-surface 의 sim_check --drift: 0 → 1.56 m · 50 → 0.05 m)
             {"matcher.translation_delta_cost_weight", s.lidar ? 4.0 : 50.0},
             {"matcher.rotation_delta_cost_weight", s.lidar ? 4.0 : 50.0},
             {"map_publish_period_sec", 2.0},

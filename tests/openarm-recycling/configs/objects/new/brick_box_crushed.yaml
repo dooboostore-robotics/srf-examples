@@ -3,4 +3,5 @@ body_type: dynamic
 mass: 0.015
 parts:
   skin: {shape: mesh, mesh: ./meshes/brick_box_crushed_skin.obj, color: [1, 1, 1], texture: ./prints/leaf.png, gloss: 1, roughness: 0.35}
-  solid: {shape: box, size: [0.0608, 0.0483, 0.1098], visible: false}
+  spout: {shape: mesh, mesh: ./meshes/brick_box_crushed_spout.obj, color: [0.75, 0.75, 0.73], gloss: 1.3, roughness: 0.1}
+  solid: {shape: box, size: [0.0608, 0.0483, 0.1199], visible: false}

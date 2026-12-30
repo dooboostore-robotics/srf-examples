@@ -1,0 +1,8 @@
+# The start area, the three chargers beside the way, the maze as the island that the first robot drives around. Chairs and desks are not here and not in the map: the robots see them while they drive. Every robot gets this file with the map
+markers:
+  - {name: "1", kind: charger, position: [6.38, 5.4, 0], yaw: 0.0}
+  - {name: "2", kind: charger, position: [-2.95, 1.9, 0], yaw: 3.1416}
+  - {name: "3", kind: charger, position: [-0.6, -3.45, 0], yaw: -1.5708}
+zones:
+  - {name: start, kind: start, polygon: [[-2.3, 5.7], [3.2, 5.5], [3.2, 7.3], [-2.3, 7.5]]}
+  - {name: maze, kind: island, polygon: [[-0.2, -0.4], [4.34, -0.4], [4.34, 3.46], [-0.2, 3.46]]}

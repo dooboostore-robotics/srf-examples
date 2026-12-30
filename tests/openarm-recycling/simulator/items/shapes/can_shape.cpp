@@ -22,7 +22,9 @@ bool CanShape::build(ShapeBuilder& can, Dice& dice) const {
   const Print print = prints().next(dice);
   const double shine = dice.range(0.15, 0.45), gray = dice.range(0.5, 0.95);
   const std::array<double, 3> metal{gray, gray, gray * dice.range(0.95, 1.03)}, lid = dice.chance(values()["colored_lid"]) ? dice.color(0.05, 0.9) : metal;
-  const Surface body = bare ? ShapeBuilder::metal(shine) : ShapeBuilder::surface(print), aluminium = ShapeBuilder::metal(shine);
+  Surface body = bare ? ShapeBuilder::metal(shine) : ShapeBuilder::surface(print);
+  const Surface aluminium = ShapeBuilder::metal(shine);
+  if (!bare && values().contains("sheen")) body.metallic = dice.range(values()["sheen"]);  // 알루미늄 위의 인쇄: 그림 밑의 쇠가 비친다
   Surface painted = aluminium;  // 그림의 바탕색이 목 · 바닥까지 이어진 캔
   painted.gloss = body.gloss, painted.roughness = body.roughness, painted.metallic = body.metallic;
   const bool neck_painted = !bare && dice.chance(values()["painted_neck"]), foot_painted = !bare && dice.chance(values()["painted_foot"]);

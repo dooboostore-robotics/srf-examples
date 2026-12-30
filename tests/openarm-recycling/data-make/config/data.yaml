@@ -1,6 +1,6 @@
 # 학습 그림의 숫자는 모두 여기. 길이 m, 각 rad (deg 라고 적은 것만 도), [작게, 크게] 는 그 사이에서 고르게
-out: ../out/v4
-count: {train: 40000, val: 1000, test: 2000, test_new: 1000}
+out: ../out/v5
+count: {train: 64000, val: 1000, test: 2000, test_new: 1000}
 seed: {train: 500000, val: 800000, test: 700000, test_new: 400000}  # 조각마다 +1. 묶음끼리 겹치면 make.py 가 멈춘다
 chunk: 24           # 한 번에 그리는 장수 (views 의 배수: 한 장면은 한 묶음에만 든다)
 jobs: 6            # 나란히 도는 생성기. 하나가 GPU 메모리 0.5 GB 쯤 (12 개면 5 GB): 같은 GPU 로 학습하는 옆에서는 줄인다
@@ -17,7 +17,7 @@ drop:               # 벨트 위에 떨어뜨려 물리로 자리 잡게 한다
   x: [-0.65, 0.65]  # 장면을 보는 로봇의 가운데에서
   y: [-0.13, 0.13]  # 벨트의 폭이 바뀌면 같은 배로
   pair: 0.35        # 헷갈리기 쉬운 짝을 나란히 놓는 장면
-  pairs: [[soju, pet_color], [drink, pet_clear], [jar, pet_clear], [foam_tray, container], [foam_cup, paper_cup], [clear_cup, paper_cup], [bag, crumpled], [bag_flat, news], [spray, can], [spray, shampoo], [tin, can], [snack_bag, foil], [packet, foil], [snack_box, aseptic], [core, can], [pet_clear, can], [yogurt, can], [rag_ball, bag], [medicine, receipt]]
+  pairs: [[soju, pet_color], [drink, pet_clear], [jar, pet_clear], [foam_tray, container], [foam_cup, paper_cup], [clear_cup, paper_cup], [bag, crumpled], [bag_flat, news], [spray, can], [spray, shampoo], [tin, can], [snack_bag, foil], [packet, foil], [snack_box, aseptic], [core, can], [pet_clear, can], [yogurt, can], [rag_ball, bag]]
   lying: 0.7        # 눕혀 놓기 (캔 · 병은 굴러서 멈춘다)
   tilted: 0.15      # 아무 기울기로 떨어뜨리기. 나머지는 세워서
   settle: 1.5       # s
@@ -57,7 +57,7 @@ cameras:            # 렌즈 값과 링크는 line 의 cameras. tilt_deg = 거�
 light:              # key 큰 빛 · ambient 둘레 빛의 배율 · dim 전체 밝기 (자연로그) · warm 색온도
   key: [0.3, 0.9]
   ambient: [0.6, 1.4]
-  dim: [-0.35, 0.35]
+  dim: [-0.4, 0.0]
   warm: [-0.12, 0.12]
   background: [0.2, 0.85]   # 벽의 밝기
 photo:              # make.py: 렌즈 · 센서 · 압축

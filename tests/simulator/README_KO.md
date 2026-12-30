@@ -3,7 +3,7 @@
 # simulator — 시뮬레이터를 고칠 때 보는 시험
 
 `libs/srf-simulator` 를 고친 뒤 몸 · 월드 · 물리가 그대로인지 본다. 장면 (월드 + 로봇 + 시간별 명령 + 판정) 은 `scenarios.hpp` 한 곳에만 있고, 같은 것을 창 없이 빠르게 (ctest) 도 창에서 실시간으로도 돌린다.
-로봇 스택 (주행 · SLAM) 은 여기 없다: [points-map-surface](../points-map-surface/README_KO.md) · [rgbd-slam](../rgbd-slam/README_KO.md).
+로봇 스택 (주행 · SLAM) 은 여기 없다: [points-map-surface](../../examples/points-map-surface/README_KO.md) · [rgbd-slam](../../examples/rgbd-slam/README_KO.md).
 
 ## 흐름
 ```mermaid

@@ -2,5 +2,5 @@
 body_type: dynamic
 mass: 0.015
 parts:
-  skin: {shape: mesh, mesh: ./meshes/tub_crushed_skin.obj, color: [0.75, 0.75, 0.73], gloss: 0.4}
+  skin: {shape: mesh, mesh: ./meshes/tub_crushed_skin.obj, color: [0.75, 0.75, 0.73], gloss: 1.3, roughness: 0.1}
   solid: {shape: box, size: [0.1012, 0.1076, 0.0473], visible: false}

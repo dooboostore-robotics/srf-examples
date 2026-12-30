@@ -4,5 +4,5 @@ mass: 0.12
 parts:
   mesh_9: {shape: mesh, mesh: ./meshes/glass_drink_mesh_9.obj, color: [0.32, 0.15, 0.05], gloss: 1.6, opacity: 0.88, roughness: 0.05}
   mesh_2: {shape: mesh, mesh: ./meshes/glass_drink_mesh_2.obj, color: [1, 1, 1], texture: ./prints/tiles.png, gloss: 1, roughness: 0.35}
-  mesh_4: {shape: mesh, mesh: ./meshes/glass_drink_mesh_4.obj, color: [0.6, 0.61, 0.63], texture: package://srf_simulator/textures/brushed_metal.jpg, texture_size: 0.05, gloss: 0.75, metallic: 1}
+  mesh_4: {shape: mesh, mesh: ./meshes/glass_drink_mesh_4.obj, color: [0.6, 0.61, 0.63], texture: package://srf_simulator/textures/brushed_metal.jpg, texture_size: 0.05, gloss: 0.75, metallic: 1, roughness: 0.2}
   solid: {shape: cylinder, radius: 0.0255, height: 0.14, visible: false}

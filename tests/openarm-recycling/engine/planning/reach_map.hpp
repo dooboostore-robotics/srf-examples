@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-#include "engine/arm_check.hpp"
+#include "openarm_srf/arms/arm_check.hpp"
 #include "engine/planning/arm_model.hpp"
 
 namespace openarm_recycling {
@@ -24,7 +24,7 @@ class ReachMap {
   };
 
   // now: 기다리는 자세. 거기서 곧게 갈 수 있는 것만 센다
-  ReachMap(const ArmModel& arm, const openarm::ArmCheck& check, const srf_manipulation::PlanningScene::Map& map, srf_manipulation::Pose now, const ReachOptions& options);
+  ReachMap(const ArmModel& arm, const openarm_srf::ArmCheck& check, const srf_manipulation::PlanningScene::Map& map, srf_manipulation::Pose now, const ReachOptions& options);
   [[nodiscard]] const std::vector<Cell>& cells() const { return cells_; }
 
  private:

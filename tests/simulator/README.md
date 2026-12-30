@@ -3,7 +3,7 @@ English · [한국어](README_KO.md)
 # simulator — tests to look at when changing the simulator
 
 After a change in `libs/srf-simulator` this shows whether bodies · worlds · physics still behave the same. The scenes (world + robot + commands over time + judgement) are in one place only, `scenarios.hpp`, and the same ones run fast without a window (ctest) and in real time in a window.
-The robot stacks (driving · SLAM) are not here: [points-map-surface](../points-map-surface/README.md) · [rgbd-slam](../rgbd-slam/README.md).
+The robot stacks (driving · SLAM) are not here: [points-map-surface](../../examples/points-map-surface/README.md) · [rgbd-slam](../../examples/rgbd-slam/README.md).
 
 ## Flow
 ```mermaid

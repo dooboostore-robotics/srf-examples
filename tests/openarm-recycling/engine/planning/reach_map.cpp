@@ -12,7 +12,7 @@ namespace openarm_recycling {
 
 using srf_manipulation::Joints;
 
-ReachMap::ReachMap(const ArmModel& arm, const openarm::ArmCheck& check, const srf_manipulation::PlanningScene::Map& map, srf_manipulation::Pose now, const ReachOptions& options) {
+ReachMap::ReachMap(const ArmModel& arm, const openarm_srf::ArmCheck& check, const srf_manipulation::PlanningScene::Map& map, srf_manipulation::Pose now, const ReachOptions& options) {
   constexpr double kPi = srf_engine::math::kPi;
   now[arm.finger()] = 0.044;  // 벌린 채 간다
   const auto scene = arm.scene(map, now);

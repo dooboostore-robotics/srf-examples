@@ -40,7 +40,7 @@ export default (w: Window) => {
     render() {
       return `
         <style>
-          multi-control-fleet { display: block; }
+          multi-control-fleet { display: block; overflow-wrap: anywhere; }  /* the folder of the record must not push the stop button out */
           multi-control-fleet table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
           multi-control-fleet th, multi-control-fleet td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
           multi-control-fleet th { color: var(--muted); font-weight: 500; }
@@ -108,8 +108,8 @@ export default (w: Window) => {
 
     @eventClickDelegateLight('.stop')
     async onStop() {
-      await this.call('stop');
-      this.answer(t('multi-control-ws.fleet.stopped_the_orders_left_are'));
+      const reply = await this.call('stop');
+      this.answer(reply?.ok ? t('multi-control-ws.fleet.stopped_the_orders_left_are') : reply?.error ? told(reply.error) : t('multi-control-ws.fleet.not_stopped'), !reply?.ok);
     }
 
     show(status: Status | null) {

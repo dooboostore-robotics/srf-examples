@@ -28,7 +28,7 @@ std::vector<std::string> names(const srf_simulator::WorldConfig& world) {
 BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& options)
     : config_(config),
       line_(config.config("line").value()),
-      arms_(config.config("arms").value()),
+      arms_(openarm_srf::ArmsConfig::load(config)),
       paths_(srf_simulator::with_simulator_package(config.paths())),
       settings_(placed(LineWorld(options.world_file, options.layout, paths_), line_)),
       world_(settings_.config(), srf_simulator::robots::make_robot),
@@ -39,11 +39,9 @@ BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& o
       watch_(settings_.belt_speed()),
       known_(line_["belt"]["top"].as_double()),
       detector_(options.detector),
-      policy_(options.policy),
-      least_score_(options.least_score) {
+      policy_(options.policy) {
   if (!options.record.empty()) recorder_ = std::make_unique<LineRecorder>(options.record);
-  const std::string urdf = openarm::text_of(arms_, "urdf", config.packages());
-  check_ = std::make_unique<const openarm::ArmCheck>(arms_, config.packages());
+  check_ = std::make_unique<const openarm_srf::ArmCheck>(arms_);
   for (const auto& robot : settings().robots) {
     srf_engine::Context::Options app;
     app.name = app.network.name = robot.object.name;
@@ -53,7 +51,7 @@ BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& o
     app.network.announce = options.host != "127.0.0.1";  // 밖에서 못 붙는 문은 밖에 알리지 않는다
     config.add_network(app.network);
     app.time_source = std::make_shared<srf_engine::SimulatedTimeSource>();
-    robots_.push_back(std::make_unique<RobotStation>(simulator_, dynamic_cast<srf_simulator::robots::ArmRobot&>(*world_.find(robot.object.name)), arms_, urdf, *check_, std::move(app)));
+    robots_.push_back(std::make_unique<RobotStation>(simulator_, dynamic_cast<srf_simulator::robots::ArmRobot&>(*world_.find(robot.object.name)), arms_, *check_, std::move(app)));
   }
   simulator_.runner().add_listener([this](srf_simulator::World& world) {
     feeder_.update(world);
@@ -99,7 +97,7 @@ void BeltLine::pick() {
     ItemSource* seen = &known_;
     if (!detector_.empty()) {
       if (!figure_) figure_ = std::make_unique<const RobotFigure>(config.object.urdf, config.object.packages);
-      DetectedItems::Settings look{detector_, least_score_, {}};
+      DetectedItems::Settings look{detector_, line_["detector"]["look"].as_double(), line_["detector"]["grip"].as_double(), {}};
       if (const auto& light = settings().lighting; light.key) look.light.key = static_cast<float>(*light.key);
       if (const auto& light = settings().lighting; light.fill) look.light.fill = static_cast<float>(*light.fill);
       detected_.push_back(std::make_unique<DetectedItems>(simulator_, robots_, *robot, *figure_, LinkCamera(line_["cameras"]["chest"]), known_, look, detected_.empty() ? nullptr : detected_.back().get()));  // 로봇은 벨트가 가는 차례로 적혀 있다
@@ -108,7 +106,7 @@ void BeltLine::pick() {
     }
     std::map<std::string, double> gains;
     for (const auto& [joint, motor] : config.arm.value().joints) gains[joint] = motor.gain;
-    pickers_.push_back(std::make_unique<RobotPicker>(robot->context(), arms_, config_.packages(), *check_, srf_engine::msgs::Transform{{at.x, at.y, robot->body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(world_, at), robot->body().joint_positions(), belt(), bins[robot->body().name], *seen, gains, line_["middle"].as_double(), RobotPicker::Policy{policy_, &truth_}));
+    pickers_.push_back(std::make_unique<RobotPicker>(robot->context(), arms_, *check_, srf_engine::msgs::Transform{{at.x, at.y, robot->body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(world_, at), robot->body().joint_positions(), belt(), bins[robot->body().name], *seen, gains, PickStyle::named(line_["picking"].as_string()), RobotPicker::Policy{policy_, &truth_}));
     pickers_.back()->start();
   }
 }

@@ -60,7 +60,7 @@ std::string jpeg(const render::Frame& frame) {
 }  // namespace
 
 DetectedItems::DetectedItems(srf_simulator::Simulator& simulator, const std::vector<std::unique_ptr<RobotStation>>& robots, RobotStation& robot, const RobotFigure& figure, LinkCamera camera, const ItemSource& known, Settings settings, const DetectedItems* upstream)
-    : simulator_(simulator), robots_(robots), robot_(robot), figure_(figure), camera_(std::move(camera)), known_(known), settings_(std::move(settings)), seen_(robot.body().name, robot.base().t.x, upstream != nullptr ? &upstream->seen_ : nullptr) {}
+    : simulator_(simulator), robots_(robots), robot_(robot), figure_(figure), camera_(std::move(camera)), known_(known), settings_(std::move(settings)), seen_(robot.body().name, robot.base().t.x, settings_.grip, upstream != nullptr ? &upstream->seen_ : nullptr) {}
 
 void DetectedItems::start() {
   thread_ = std::jthread([this](const std::stop_token& stop) { run(stop); });
@@ -113,7 +113,7 @@ void DetectedItems::ask(const Scene& scene) {
   if (!parsed) return void(++failed_);
   const auto objects = (*parsed)["objects"].as_array();
   for (std::size_t i = 0; i < objects.size(); ++i) {
-    if (objects[i]["score"].as_double() < settings_.least_score) continue;
+    if (objects[i]["score"].as_double() < settings_.look) continue;
     Box box;
     for (std::size_t k = 0; k < 4; ++k) box[k] = objects[i]["bbox"].as_array().at(k).as_double() / 1000.0;
     for (const auto& item : scene.items) if (const auto there = box_of(item, scene.camera)) if (const double both = overlap(box, *there); both > 0.3) pairs.push_back({both, {&item, i}});

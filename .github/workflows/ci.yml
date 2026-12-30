@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [examples/default-ws, examples/multi-control-ws, examples/recycling-ws, examples/physical-ai-ws, tests/manipulator, templates/my-app]
+        app: [examples/default-ws, examples/multi-control-ws, examples/multi-snake-formation-driving, examples/recycling-ws, examples/physical-ai-ws, examples/swarm, examples/rgbd-slam, examples/iphone-slam, examples/openarm, examples/manipulator, examples/twin, examples/rl_recycling, examples/points-map-surface, templates/my-app]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,3 +55,9 @@ jobs:
       - name: build
         working-directory: ${{ matrix.app }}
         run: ./build.sh all
+      - name: test
+        if: matrix.app == 'examples/swarm' || matrix.app == 'examples/rgbd-slam' || matrix.app == 'examples/rl_recycling' || matrix.app == 'examples/points-map-surface'
+        working-directory: ${{ matrix.app }}
+        run: ctest --test-dir build --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen

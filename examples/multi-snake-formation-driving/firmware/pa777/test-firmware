@@ -1,0 +1,195 @@
+#!/bin/bash
+if [ -z "${BASH_VERSION:-}" ]; then
+  exec bash "$0" "$@"
+fi
+
+# OpenCR turtlebot_opencr serial test (no ROS; protocol in README.md)
+#
+#   ./test-firmware                          # read status (S) / errors (E) only — robot doesn't move
+#   ./test-firmware --raw                    # print received lines raw
+#   ./test-firmware --port /dev/ttyACM0      # port (default: /dev/opencr → /dev/ttyACM0)
+#   ./test-firmware --lines 10               # number of S lines to read
+#
+#   ./test-firmware --wheel 0.5 --yes        # both 0.5 rad/s for 2 s (change with --secs)
+#   ./test-firmware --wheel 0.5 -0.5 --yes   # left 0.5 · right -0.5 rad/s (spin in place)
+#   ./test-firmware --wheel 0.5 --secs 5 --yes
+#   ./test-firmware --send 'C,0.5,' --yes    # one raw line (empty = hold that wheel)
+#   ./test-firmware --torque off --yes       # torque off on both (roll by hand)
+#   ./test-firmware --torque on --yes
+#   ./test-firmware --reboot --yes           # reboot both (clears Hardware Error) = R
+#   ./test-firmware --reboot left --yes      # left only = R,1,0 · right = R,0,1
+#
+# Caution:
+#   - --wheel/--send/--torque on really turn the wheels. Lift the wheels and start small.
+#   - The firmware stops after 500ms without C, so --wheel resends C every 0.1 s.
+#   - On exit (incl. Ctrl+C) it sends C,0,0 to stop.
+#   - Stop any ROS driver / serial monitor holding the port first.
+set -euo pipefail
+
+PORT="${PORT:-}"
+LINES=5
+RAW=0
+SEND=""
+WHEEL_L=""
+WHEEL_R=""
+SECS=2
+TORQUE=""
+REBOOT=""
+YES=0
+TIMEOUT=3
+
+usage() {
+  sed -n '6,26p' "$0"
+}
+
+while (($#)); do
+  case "$1" in
+    --port) PORT="$2"; shift 2 ;;
+    --lines) LINES="$2"; shift 2 ;;
+    --raw) RAW=1; shift ;;
+    --send) SEND="$2"; shift 2 ;;
+    --wheel)
+      WHEEL_L="$2"; WHEEL_R="$2"; shift 2
+      if (($#)) && [[ "$1" =~ ^-?[0-9.]+$ ]]; then WHEEL_R="$1"; shift; fi ;;
+    --secs) SECS="$2"; shift 2 ;;
+    --torque) TORQUE="$2"; shift 2 ;;
+    --reboot)
+      REBOOT=all; shift
+      if (($#)) && [[ "$1" =~ ^(all|left|right)$ ]]; then REBOOT="$1"; shift; fi ;;
+    --yes) YES=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown argument: $1"; usage; exit 2 ;;
+  esac
+done
+
+if [ -z "$PORT" ]; then
+  if [ -e /dev/opencr ]; then PORT=/dev/opencr; else PORT=/dev/ttyACM0; fi
+fi
+[ -e "$PORT" ] || { echo "FAIL: port not found: $PORT (ls -l /dev/opencr /dev/ttyACM* · udev: ../udev/99-opencr.rules)"; exit 1; }
+[ -r "$PORT" ] && [ -w "$PORT" ] || { echo "FAIL: no permission on $PORT → sudo cp ../udev/99-opencr.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger, or sudo usermod -aG dialout \$USER"; exit 1; }
+# Lines get mixed if another program holds the port. socat (virtual serial pair) holds it by design, so it is excluded.
+holders=""
+for pid in $(fuser "$PORT" 2>/dev/null || true); do
+  [ "$(cat /proc/"$pid"/comm 2>/dev/null)" = socat ] || holders+=" $pid"
+done
+[ -z "$holders" ] || { echo "FAIL: $PORT in use (pid:$holders) — stop it first"; exit 1; }
+
+moving=0
+[ -n "$SEND$WHEEL_L$REBOOT" ] && moving=1
+[ "$TORQUE" = on ] && moving=1
+if [ "$moving" = 1 ] || [ -n "$TORQUE" ]; then
+  [ "$YES" = 1 ] || { echo "refused: this sends commands to the motors — pass --yes to confirm"; exit 2; }
+fi
+
+stty -F "$PORT" 115200 raw -echo -hupcl
+exec 3<>"$PORT"
+
+send() {
+  printf '%s\n' "$1" >&3
+  [ "$RAW" = 1 ] && echo ">> $1"
+  return 0
+}
+
+stop_wheels() { send 'C,0,0' 2>/dev/null || true; }
+# Read-only runs send nothing (stop at exit only if commands were sent)
+[ "$moving" = 1 ] && trap 'stop_wheels' EXIT
+trap 'exit 130' INT
+
+# S,<l_pos>,<l_vel>,<r_pos>,<r_vel>,<uptime>,<l_cur>,<r_cur>,<l_temp>,<r_temp>
+show_line() {
+  local line="$1"
+  if [ "$RAW" = 1 ]; then echo "<< $line"; return; fi
+  IFS=',' read -r -a f <<<"$line"
+  case "${f[0]}" in
+    S)
+      if [ "${#f[@]}" -ge 10 ]; then
+        printf 'S  L pos %9s vel %8s cur %6sA %3s℃ | R pos %9s vel %8s cur %6sA %3s℃ | %sms\n' \
+          "${f[1]}" "${f[2]}" "${f[6]}" "${f[8]}" "${f[3]}" "${f[4]}" "${f[7]}" "${f[9]}" "${f[5]}"
+      else
+        echo "S (${#f[@]} fields — old firmware?) $line"
+      fi ;;
+    E)
+      echo "E  L $(err_txt "${f[1]:-}") | R $(err_txt "${f[2]:-}")" ;;
+    *)
+      echo "?  $line" ;;
+  esac
+}
+
+err_txt() {
+  local v="$1" out=""
+  [ -z "$v" ] && { echo '?'; return; }
+  [ "$v" = 0 ] && { echo 'OK'; return; }
+  [ "$v" = -1 ] && { echo 'no response(-1)'; return; }
+  ((v & 1)) && out+="input-voltage "
+  ((v & 4)) && out+="overheating "
+  ((v & 8)) && out+="encoder "
+  ((v & 16)) && out+="electrical-shock "
+  ((v & 32)) && out+="overload "
+  echo "${out}(${v})"
+}
+
+# Read n S lines (E lines are printed as they come)
+read_status() {
+  local want="$1" got=0 line
+  while ((got < want)); do
+    if ! IFS= read -r -t "$TIMEOUT" line <&3; then
+      echo "FAIL: no response for ${TIMEOUT}s — check firmware upload, board power and port"
+      exit 1
+    fi
+    line="${line%$'\r'}"
+    [ -z "$line" ] && continue
+    show_line "$line"
+    [[ "$line" == S,* ]] && got=$((got + 1))
+  done
+}
+
+echo "=== $PORT"
+read_status 1
+
+if [ -n "$TORQUE" ]; then
+  case "$TORQUE" in
+    on|1) send 'T,1' ;;
+    off|0) send 'T,0' ;;
+    *) echo "--torque on|off"; exit 2 ;;
+  esac
+  read_status 2
+fi
+
+if [ -n "$REBOOT" ]; then
+  case "$REBOOT" in
+    all) send 'R' ;;
+    left) send 'R,1,0' ;;
+    right) send 'R,0,1' ;;
+  esac
+  echo "(S pauses for up to ~2 s during reboot)"
+  read_status 3
+fi
+
+if [ -n "$SEND" ]; then
+  send "$SEND"
+  read_status "$LINES"
+fi
+
+if [ -n "$WHEEL_L" ]; then
+  echo "=== wheels L $WHEEL_L · R $WHEEL_R rad/s, ${SECS}s"
+  end=$(( $(date +%s%N) + ${SECS%.*} * 1000000000 ))
+  next=0
+  while (( $(date +%s%N) < end )); do
+    now=$(date +%s%N)
+    if (( now >= next )); then
+      send "C,$WHEEL_L,$WHEEL_R"
+      next=$(( now + 100000000 ))
+    fi
+    if IFS= read -r -t 0.1 line <&3; then
+      line="${line%$'\r'}"
+      [ -n "$line" ] && show_line "$line"
+    fi
+  done
+  stop_wheels
+  echo "=== stopped (C,0,0)"
+  read_status 2
+  exit 0
+fi
+
+[ -z "$SEND$TORQUE$REBOOT" ] && read_status $((LINES - 1))
+echo "OK"
