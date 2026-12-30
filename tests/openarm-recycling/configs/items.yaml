@@ -29,7 +29,7 @@ kinds:            # 검출기의 종류. share = 나오는 몫 (종류마다 배
     look: {skin: [skin], print: 0.6, tint: 0.6}
   plastic:        # 페트병 · 플라스틱 용기
     share: 1
-    made: {pet_clear: 0.18, pet_pressed: 0.12, pet_color: 0.14, detergent: 0.08, shampoo: 0.08, yogurt: 0.08, container: 0.1, clear_cup: 0.1, plastic_lid: 0.04, straw: 0.03}
+    made: {pet_clear: 0.12, pet_pressed: 0.18, pet_color: 0.14, detergent: 0.08, shampoo: 0.08, yogurt: 0.08, container: 0.1, clear_cup: 0.1, plastic_lid: 0.04, straw: 0.03}
     files: [package://srf_simulator/objects/plain_bottle.yaml, package://srf_simulator/objects/plain_bottle_crushed.yaml]
     crushed: 0.42
     across: [0.95, 1.2]

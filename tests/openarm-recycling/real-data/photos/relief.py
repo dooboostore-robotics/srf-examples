@@ -7,8 +7,8 @@ from photos.cutout import Cutout
 
 
 class Relief:
-    def __init__(self, cutout: Cutout, long: float, thick: float, relief: float, cells=70):
-        """long: 긴 변 (m) · thick: 가장 두꺼운 곳 (m) · relief: 사진의 밝고 어두움이 주름으로 솟는 높이 (m)"""
+    def __init__(self, cutout: Cutout, long: float, thick: float, relief: float, edge=1.0, cells=70):
+        """long: 긴 변 (m) · thick: 가장 두꺼운 곳 (m) · relief: 사진의 밝고 어두움이 주름으로 솟는 높이 (m) · edge: 가장자리에서 두꺼워지는 데까지 (가운데까지의 몫). 1 = 봉지처럼 둥글게, 작으면 각이 선다"""
         mask = cutout.mask
         points = cv2.findNonZero(mask)
         (_, _), (w, h), angle = cv2.minAreaRect(points)
@@ -32,7 +32,7 @@ class Relief:
         turned = np.cross(b - a, c - a) > 0  # 사진은 y 가 아래로: 위에서 보아 반시계가 되게
         faces[turned] = faces[turned][:, ::-1]
 
-        round_ = 1 - np.clip(self.at(deep, flat) / deep.max(), 0, 1)
+        round_ = 1 - np.clip(self.at(deep, flat) / (edge * deep.max()), 0, 1)
         high = thick / 2 * np.sqrt(np.clip(1 - round_ ** 2, 0, 1))
         light = cv2.cvtColor(cutout.picture, cv2.COLOR_BGR2GRAY).astype(np.float32)
         light = cv2.GaussianBlur(light, (0, 0), step * 0.6) - cv2.GaussianBlur(light, (0, 0), step * 5)

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """The worn look of the sorting belt, drawn from random numbers only (no photo inside): python3 make_textures.py
+--random N DIR draws N more belts, each with its own colour, dirt, light and joints: for the training pictures, not for this repository.
 A belt picture covers 2.014 m by 2.014 m, 5 times the width of the belt: only the strip of the belt is drawn, the rest is plain."""
+import argparse
+import colorsys
 from pathlib import Path
 
 import cv2
@@ -44,28 +47,28 @@ def crumbs(dice, picture, count, colors, sizes):
         cv2.fillPoly(picture, [np.round(corners * 8).astype(np.int32)], (np.array(colors[dice.integers(len(colors))]) * dice.uniform(0.6, 1)).tolist(), cv2.LINE_AA, 3)
 
 
-def belt(seed, base, dirt):
-    """Colour (RGB) and roughness of one belt."""
+def belt(seed, base, dirt, worn=1.0, joints=(300, 1370)):
+    """Colour (RGB) and roughness of one belt. worn: how dirty and scratched, 1 as usual"""
     dice, shape = np.random.default_rng(seed), (SIZE, STRIP)
     side = np.abs(np.linspace(-1, 1, STRIP))[None]
     picture = np.ones(shape + (3,)) * np.asarray(base, float)
     picture *= (0.92 + 0.16 * noise(dice, shape, 30, 60))[..., None]                       # uneven, without a grain like wood
     picture *= (0.82 + 0.36 * noise(dice, shape, 1.2, 1.2))[..., None]                     # grain
     picture = over(picture, np.asarray(base) * 1.5 + 18, 0.55 * np.clip(1.5 - 2.6 * side, 0, 1) * (0.7 + 0.3 * noise(dice, shape, 60, 60)))   # a wide band in the middle, rubbed bright
-    picture = over(picture, dirt, 0.6 * np.clip(noise(dice, shape, 38, 60) * 1.7 - 0.8 + 0.5 * side ** 6, 0, 1) * noise(dice, shape, 2, 3))
+    picture = over(picture, dirt, 0.6 * worn * np.clip(noise(dice, shape, 38, 60) * 1.7 - 0.8 + 0.5 * side ** 6, 0, 1) * noise(dice, shape, 2, 3))
     picture = over(picture, np.asarray(dirt) * 0.35, 0.8 * (side > 0.93) * noise(dice, shape, 4, 60))             # soil against the skirts
-    picture = over(picture, np.asarray(base) * 1.6 + 45, 0.5 * lines(dice, shape, 260, 90, 0.25))
+    picture = over(picture, np.asarray(base) * 1.6 + 45, 0.5 * lines(dice, shape, int(260 * worn), 90, 0.25))
     picture = over(picture, np.asarray(base) * 0.4, 0.7 * lines(dice, shape, 60, 60, 0.6))
-    wet = np.clip((0.7 * noise(dice, shape, 40, 60) + 0.3 * noise(dice, shape, 6, 9) - 0.78) * 9, 0, 1)
+    wet = np.clip((0.7 * noise(dice, shape, 40, 60) + 0.3 * noise(dice, shape, 6, 9) - 0.78 - 0.08 * (1 - worn)) * 9, 0, 1)
     picture *= (1 - 0.3 * wet)[..., None]
-    for at in (300, 1370):                                                                                         # where two pieces of rubber are joined
+    for at in joints:                                                                                         # where two pieces of rubber are joined
         picture[at : at + 34] *= 0.8
         picture[[at, at + 34]] *= 0.35
         picture[at + 35 : at + 37] = picture[at + 35 : at + 37] * 1.3 + 14
     for count, sizes in ((420, (0.4, 0.9)), (240, (0.8, 1.6)), (60, (1.4, 2.6))):                                  # dust
-        crumbs(dice, picture, count, [(165, 158, 144), (140, 130, 112), (110, 88, 62)], sizes)
-    crumbs(dice, picture, 32, [(225, 222, 212), (225, 222, 212), (190, 160, 115), (60, 110, 175), (185, 50, 45), (70, 140, 80)], (2, 5))
-    crumbs(dice, picture, 10, [(215, 210, 196), (175, 148, 108)], (5, 11))
+        crumbs(dice, picture, int(count * worn), [(165, 158, 144), (140, 130, 112), (110, 88, 62)], sizes)
+    crumbs(dice, picture, int(32 * worn), [(225, 222, 212), (225, 222, 212), (190, 160, 115), (60, 110, 175), (185, 50, 45), (70, 140, 80)], (2, 5))
+    crumbs(dice, picture, int(10 * worn), [(215, 210, 196), (175, 148, 108)], (5, 11))
     return picture, 235 - 60 * (1 - side ** 2) * noise(dice, shape, 30, 200) - 150 * wet
 
 
@@ -88,18 +91,35 @@ def rust(seed):
     return picture, 180 + 60 * noise(dice, shape, 5, 5)
 
 
-def save(name, picture, rough, side=None):
+def any_belt(seed):
+    dice = np.random.default_rng([seed, 9])
+    dull, light = dice.random() < 0.6, dice.uniform(0.09, 0.42) if dice.random() < 0.8 else dice.uniform(0.42, 0.78)
+    base = 255 * np.array(colorsys.hsv_to_rgb(dice.random(), dice.uniform(0, 0.12) if dull else dice.uniform(0.12, 0.6), light))
+    dirt = 255 * np.array(colorsys.hsv_to_rgb(dice.uniform(0.05, 0.14), dice.uniform(0.1, 0.45), dice.uniform(0.15, 0.6)))
+    return belt(seed, base, dirt, dice.uniform(0.1, 1.7), dice.integers(0, SIZE - 40, dice.integers(0, 4)))
+
+
+def save(name, picture, rough, side=None, folder=HERE):
     for end, one in (("", picture[..., ::-1]), ("_rough", np.repeat(rough[..., None], 3, 2))):
         whole = one
         if side:
             whole = np.ones((side, side, 3)) * one.mean((0, 1))
             for at in (0, one.shape[1]):   # the upper side, then the one that runs back
                 whole[:, at:at + one.shape[1]] = one
-        if not cv2.imwrite(str(HERE / f"{name}{end}.jpg"), np.clip(whole, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88]):
+        if not cv2.imwrite(str(folder / f"{name}{end}.jpg"), np.clip(whole, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88]):
             raise OSError(f"cannot write {name}")
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--random", nargs=2, metavar=("N", "DIR"))
+    args = parser.parse_args()
+    if args.random:
+        folder = Path(args.random[1])
+        folder.mkdir(parents=True, exist_ok=True)
+        for k in range(int(args.random[0])):
+            save(f"belt_{k:03d}", *any_belt(1000 + k), SIZE, folder)
+        return
     save("belt_brown", *belt(1, (45, 44, 43), (84, 76, 64)), SIZE)
     save("belt_black", *belt(2, (38, 38, 40), (98, 88, 74)), SIZE)
     save("belt_grey", *belt(3, (104, 106, 106), (82, 70, 54)), SIZE)
@@ -108,3 +128,7 @@ if __name__ == "__main__":
     save("paint_blue", *paint(6, (30, 62, 116)))
     save("paint_yellow", *paint(7, (188, 150, 44)))
     save("rust", *rust(8))
+
+
+if __name__ == "__main__":
+    main()

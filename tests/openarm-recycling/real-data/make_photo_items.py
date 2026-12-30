@@ -16,6 +16,8 @@ from photos.kinds import ENHANCED, TACO  # noqa: E402
 from photos.outlined import Outlined  # noqa: E402
 from photos.relief import Relief  # noqa: E402
 
+BRIGHT = 205  # 햇빛에 찍은 사진은 하얗게 넘친다: 밝은 데를 여기에 맞춘다
+
 
 def write(folder: Path, relief: Relief, one: dict):
     shutil.rmtree(folder, ignore_errors=True)
@@ -43,6 +45,9 @@ def outlined(picture, box, rings):
     scale = min(1.0, 700 / max(box[2] - box[0], box[3] - box[1]))
     x0, y0 = max(0, int(box[0]) - 40), max(0, int(box[1]) - 40)
     part = cv2.resize(picture[y0 : int(box[3]) + 40, x0 : int(box[2]) + 40], None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    inside = np.zeros(part.shape[:2], np.uint8)
+    cv2.fillPoly(inside, [((r - [x0, y0]) * scale).astype(np.int32) for r in rings], 1)
+    part = (part * min(1.0, BRIGHT / np.percentile(part.max(2)[inside > 0], 90))).astype(np.uint8)
     return Outlined(part, [(v - m) * scale for v, m in zip(box, (x0, y0, x0, y0))], [((r - [x0, y0]) * scale).astype(np.float32) for r in rings])
 
 
@@ -60,7 +65,7 @@ def from_outlines(photos, out, listed):
             thing, shape = picks[pick]
             one, name, cutout = shapes[shape], f"{shape}_{pick}", outlined(picture, box, rings)
             long = max(cv2.minAreaRect(rings[0])[1]) * listed["mm_per_pixel"] / 1000
-            size = write(out / name, Relief(cutout, long, random.Random(name).uniform(*one["thick"]), one["relief"]), one)
+            size = write(out / name, Relief(cutout, long, random.Random(name).uniform(*one["thick"]), one["relief"], one.get("edge", 1.0)), one)
             made[name] = {"kind": one["kind"], "size": [round(v, 4) for v in size], "thing": f"enhanced {thing}", "photo": f"enhanced {photo} #{k}"}
     assert len(made) == len(picks), picks.keys() - {n.split("_", n.count("_") - 2)[-1] for n in made}
     return made
@@ -83,7 +88,7 @@ def from_taco(photos, out, listed):
             shape, name, dice = picks[number], f"{picks[number]}_taco{number}", random.Random(number)
             one, cutout = listed["shapes"][shape], outlined(picture, box, rings)
             long = dice.uniform(*one["long"])
-            size = write(out / name, Relief(cutout, long, dice.uniform(*one["thick"]), one["relief"]), one)
+            size = write(out / name, Relief(cutout, long, dice.uniform(*one["thick"]), one["relief"], one.get("edge", 1.0)), one)
             made[name] = {"kind": one["kind"], "size": [round(v, 4) for v in size], "thing": f"taco {number}", "photo": f"taco {photo} #{number}"}
     assert len(made) == len(picks), sorted(picks.keys() - {int(n.split("taco")[-1]) for n in made})
     return made
@@ -101,7 +106,7 @@ def main(photos: Path, out: Path):
                 dice = random.Random(name)
                 cutout = Cutout(cv2.imread(str(photos / "trashnet/dataset-resized" / folder / f"{folder}{number}.jpg")))
                 long = dice.uniform(*one["long"])
-                size = write(out / name, Relief(cutout, long, dice.uniform(*one["thick"]), one["relief"]), one)
+                size = write(out / name, Relief(cutout, long, dice.uniform(*one["thick"]), one["relief"], one.get("edge", 1.0)), one)
                 made[name] = {"kind": one["kind"], "size": [round(v, 4) for v in size], "thing": f"trashnet {folder}{number}", "photo": f"trashnet {folder}{number}.jpg"}
     made |= from_outlines(photos, out, listed) | from_taco(photos, out, listed)
     for shape in listed["shapes"]:

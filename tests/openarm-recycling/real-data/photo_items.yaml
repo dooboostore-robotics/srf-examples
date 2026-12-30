@@ -1,14 +1,15 @@
 # 사진에서 오린 물건. long 긴 변 · thick 두께 · relief 주름의 높이 (m): [작게, 크게] 는 물건마다 그 사이에서. trashnet 의 크기는 어림이고 (사진에 자가 없다) enhanced 의 길이 · 폭은 사진에서 잰 것이다. 캔은 지름 66 mm · 높이 115 mm (330 – 355 ml) 인 것이 눌린 크기
 # 무게: mass (kg, 캔처럼 아는 것) 나 area_mass (kg/m², 위에서 본 넓이에 곱한다)
+# edge: 가장자리에서 두꺼워지는 데까지 (가운데까지의 몫). 없으면 1 (봉지처럼 둥글게), 작으면 각이 선다
 # opacity: 바탕과 색이 같은 자리 (투명한 몸) 의 불투명도, 없으면 모두 불투명
 # 사람 얼굴 · 이름 · 주소가 보이는 사진은 고르지 않는다
 shapes:
-  can_pressed: {kind: metal, long: [0.075, 0.12], thick: [0.012, 0.022], relief: 0.003, mass: 0.014, gloss: 0.8, roughness: 0.3}
+  can_pressed: {kind: metal, edge: 0.35, long: [0.075, 0.12], thick: [0.012, 0.022], relief: 0.003, mass: 0.014, gloss: 0.8, roughness: 0.3}
   bottle_pressed: {kind: plastic, long: [0.15, 0.24], thick: [0.02, 0.045], relief: 0.005, mass: 0.022, opacity: 0.45, gloss: 1.2, roughness: 0.15}
   snack: {kind: film, long: [0.12, 0.24], thick: [0.008, 0.03], relief: 0.004, area_mass: 0.12, gloss: 0.9, roughness: 0.25}
   sheet: {kind: paper, long: [0.18, 0.28], thick: [0.003, 0.006], relief: 0.001, area_mass: 0.35, gloss: 0.1, roughness: 0.8}
   paper_crumpled: {kind: paper, long: [0.1, 0.18], thick: [0.02, 0.05], relief: 0.006, area_mass: 0.9, gloss: 0.05, roughness: 0.9}
-  carton_pressed: {kind: carton, long: [0.13, 0.24], thick: [0.01, 0.025], relief: 0.002, area_mass: 1.0, gloss: 0.4, roughness: 0.4}   # 납작하게 밟은 우유 · 주스 팩
+  carton_pressed: {kind: carton, edge: 0.12, long: [0.13, 0.24], thick: [0.01, 0.025], relief: 0.002, area_mass: 1.0, gloss: 0.4, roughness: 0.4}   # 납작하게 밟은 우유 · 주스 팩
   sheet_piece: {kind: paper, long: [0.05, 0.12], thick: [0.003, 0.02], relief: 0.002, area_mass: 0.35, gloss: 0.1, roughness: 0.8}   # 찢긴 판지 조각
 # 납작한 것만: 위에서 본 사진은 옆면을 모른다. 통조림 · 용기 · 온전한 캔은 부푼 빵처럼 되어 뺐다
 enhanced:  # 윤곽이 있고 바로 위에서 찍어 크기를 재는 사진. 같은 스물몇 개가 되풀이된다: 물건마다 사진 셋까지, <사진>_<윤곽의 차례>
@@ -44,6 +45,6 @@ trashnet:  # 바탕이 고른 사진: 저절로 오리고, 윤곽을 눈으로 �
   sheet: {paper: [161, 176]}
   paper_crumpled: {paper: [251, 256]}
 taco:  # 윤곽이 있는 길거리 사진에서 눈으로 고른 납작한 것: 주석의 번호
-  can_pressed: [54, 86, 134, 429, 450, 794, 2061, 2144, 2281, 2291, 2341, 2575, 2577, 2613, 3047, 3060, 3133, 3691, 4066, 4210, 4449, 4712]
+  can_pressed: [54, 86, 134, 429, 450, 794, 2061, 2144, 2291, 2341, 2575, 2613, 3060, 3691, 4066, 4210, 4449, 4712]
   carton_pressed: [278, 1463, 3707, 3716, 3845, 3857, 3911, 4604]
   snack: [137, 956, 1198, 1244, 2117, 2205, 2212, 2228, 2314, 2332, 2383, 2384, 2511, 2512, 3091, 3140, 3179, 3561, 3562]

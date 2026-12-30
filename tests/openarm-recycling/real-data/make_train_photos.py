@@ -20,6 +20,8 @@ from photos.scrap import Scrap  # noqa: E402
 from photos.sources import PARTLY, training_photos  # noqa: E402
 from photos.window import Window  # noqa: E402
 
+SAME_PLACE = 150  # 한 묶음에서 종류마다 오린 것의 수: enhanced 는 스물몇 개의 물건을 수백 번 찍은 것이라 그대로 두면 그것만 배운다
+
 
 def windows(there, photos, count, dice):
     """사진마다 고르게: 물건 하나를 골라 그것이 화면의 0.1 – 0.5 가 되게"""
@@ -59,15 +61,22 @@ def main():
     parser.add_argument("--whole", type=int, default=6000), parser.add_argument("--pasted", type=int, default=6000)
     args = parser.parse_args()
     dice = random.Random(1)
-    photos = list(training_photos(args.photos, args.more))
-    many = Counter(source for source, *_ in photos)
-    scraps = [s for source, _, picture, things in photos for t in things if (s := Scrap.cut(t[0], picture, t[1], t[2]))]
+    many, seen, kept = Counter(), Counter(), {}
+    for source, _, picture, things in training_photos(args.photos, args.more):  # 한 장씩: 모두 들면 13 GB 다
+        many[source] += 1
+        for kind, box, rings in things:
+            scrap = Scrap.cut(kind, picture, box, rings)
+            if scrap:
+                seen[source, kind] += 1
+                place = seen[source, kind] - 1 if seen[source, kind] <= SAME_PLACE else dice.randrange(seen[source, kind])  # 모두에서 고르게, 드는 것은 SAME_PLACE 개뿐
+                if place < SAME_PLACE:
+                    kept[source, kind, place] = scrap
+    scraps = list(kept.values())
     print("photos", dict(many), "· scraps", dict(Counter(s.kind for s in scraps)), flush=True)
 
     shutil.rmtree(args.out / "whole", ignore_errors=True), shutil.rmtree(args.out / "pasted", ignore_errors=True)
     there = PhotoSet(args.out / "whole")
-    print("whole", dict(windows(there, photos, {s: max(1, round(args.whole / len(many) / n)) for s, n in many.items()}, dice)), there.count, flush=True)
-    del photos
+    print("whole", dict(windows(there, training_photos(args.photos, args.more), {s: max(1, round(args.whole / len(many) / n)) for s, n in many.items()}, dice)), there.count, flush=True)
 
     there, paste, seen = PhotoSet(args.out / "pasted"), Paste(scraps), Counter()
     lines = (args.belt / "labels.jsonl").read_text().splitlines()
