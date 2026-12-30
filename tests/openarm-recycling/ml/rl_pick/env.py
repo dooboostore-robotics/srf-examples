@@ -4,6 +4,7 @@
 """
 from pathlib import Path
 
+import mujoco
 import numpy as np
 import torch
 from srf_gym.articulation import Articulation
@@ -20,6 +21,7 @@ from .kinematics import ArmKinematics, matrix
 from .pick_items import PickItems
 from .pregrasp import PreGrasp
 from .reward import reached, reward_terms
+from .scan import ScanBody, ScanSet
 from .touch import ContactForce
 
 ROBOT = "robot/openarm_left_"
@@ -30,10 +32,16 @@ FINGER_BODIES = [f"{ROBOT}{side}_finger" for side in ("left", "right")]
 BELT, SIDES = "object_geom_0", ("static_geom_0", "static_geom_1", "static_geom_24", "static_geom_25")  # 벨트의 윗면 · 난간
 
 
-def make_model(path):
-    """MJCF 를 읽고, 이 과제에서 닿을 일이 없는 모양은 부딪히지 않게 한다 (GPU 물리가 볼 짝이 줄어든다)."""
+def make_model(path, scans=None):
+    """MJCF 를 읽고 (scans: 더할 ScanSet), 이 과제에서 닿을 일이 없는 모양은 부딪히지 않게 한다 (GPU 물리가 볼 짝이 줄어든다)."""
     model = load_model(path)
-    keep = {model.geom(name).id for name in (BELT, *SIDES, "item_round", "item_box")}
+    if scans is not None:
+        spec = mujoco.MjSpec.from_string(path.read_text().replace("    <default/>\n", "", 1))
+        scans.add_to(spec)
+        model, options = spec.compile(), model.opt
+        model.opt.noslip_iterations = options.noslip_iterations
+    items = {model.body(i).id for i in range(model.nbody) if model.body(i).name.startswith("item_")}
+    keep = {model.geom(name).id for name in (BELT, *SIDES)} | {g for g in range(model.ngeom) if model.geom_bodyid[g] in items}
     bodies = {model.body(name).id for name in SOLID + FINGER_BODIES}
     for geom in range(model.ngeom):
         if geom not in keep and model.geom_bodyid[geom] not in bodies:
@@ -46,17 +54,19 @@ class RlPickEnv(BaseEnv):
 
     def __init__(self, cfg):
         path = self.folder / cfg.scene.path
-        model, fields = make_model(path / "world.xml"), (*ItemBody.fields, "actuator_gainprm", "actuator_biasprm")
+        scans = ScanSet(path / cfg.item.scans, cfg.item.scan_split) if cfg.item.scan_share > 0 else None
+        model, fields = make_model(path / "world.xml", scans), (*ItemBody.fields, *(ScanBody.fields if scans else ()), "actuator_gainprm", "actuator_biasprm")
         world = CpuWorld(model, cfg.scene.num_envs, fields) if torch.device(cfg.device).type == "cpu" else WarpWorld(model, cfg.scene.num_envs, cfg.scene.contacts, cfg.scene.constraints, fields, cfg.device)
         super().__init__(cfg, world)
         device, n = self.device, self.num_envs
-        self.qpos0 = torch.tensor(np.loadtxt(path / "qpos0.txt"), dtype=torch.float, device=device)
+        start = np.loadtxt(path / "qpos0.txt")
+        self.qpos0 = torch.tensor(np.r_[start, model.qpos0[len(start):]], dtype=torch.float, device=device)
         arm = Articulation.__new__(Articulation)  # 뿌리가 바닥에 고정된 로봇: 이름 → 번호만 쓴다
         arm.model = model
         self.arm_q, self.arm_v, self.arm_u = arm.joint_q(*ARM), arm.joint_v(*ARM), arm.actuators(*ARM)
         self.finger_q, self.finger_u = arm.joint_q(*FINGERS), arm.actuators(*FINGERS)
         self.belt_q, self.belt_v = arm.joint_q("line/belt/joint")[0], arm.joint_v("line/belt/joint")[0]
-        self.command, self.items = RlPickCommand(cfg.command), PickItems(world, cfg.item, path / "items.txt")
+        self.command, self.items = RlPickCommand(cfg.command), PickItems(world, cfg.item, path / cfg.item.table, scans)
         self.tip_of = ArmKinematics(model, "robot/openarm_body_link0", f"{ROBOT}hand_tcp", device)
         base = ArmKinematics(model, "world", "robot/openarm_body_link0", device)(self.qpos0[None])
         self.base_at, self.base_frame = base[0][0], base[1][0]

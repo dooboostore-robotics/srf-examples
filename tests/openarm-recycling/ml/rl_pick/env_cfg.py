@@ -28,6 +28,10 @@ class CommandCfg:
 @configclass
 class ItemCfg:
     """벨트 줄에 나오는 물건 (world/out/items.txt). kinds · variants 를 적으면 그것만"""
+    table = "items.txt"         # 채점만: new_items.txt (world/new_items.py) 는 배울 때 안 나온 물건
+    scans = "scan"              # 스캔한 진짜 물건의 폴더 (scan.py). world/out/scan
+    scan_split = "train"        # train | new (채점만)
+    scan_share = 0.0            # 그 물건의 몫. 0 이면 싣지 않는다
     kinds = []
     variants = []
     widest = 0.084              # m: 손은 0.088 까지 벌어진다

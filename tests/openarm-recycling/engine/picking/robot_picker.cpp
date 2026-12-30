@@ -50,7 +50,7 @@ RobotPicker::Side::Side(srf_engine::Context& context, const openarm_srf::ArmsCon
       own(model, check, middle.own(map, world_from_robot, side == "left"), now, belt, bins, stretch(side, world_from_robot, 0.0), style),
       whole(middle.half() > 0.0 ? std::make_unique<const Room>(model, check, middle.whole(map, world_from_robot, side == "left"), now, belt, bins, stretch(side, world_from_robot, middle.half()), style) : nullptr),
       client(context, side, model.joints(), sag_of(model, gains)),
-      reach(policy.onnx.empty() ? nullptr : std::make_unique<PolicyReach>(client, model, *policy.sight, policy.onnx, belt.speed)),
+      reach(policy.onnx.empty() ? nullptr : std::make_unique<PolicyReach>(client, model, *policy.sight, policy.onnx, belt.speed, arms.max_speed())),
       picker(context.name() + " " + side, client, own.planner, source, middle, whole ? &whole->planner : nullptr, style, reach.get()) {}
 
 RobotPicker::RobotPicker(srf_engine::Context& context, const openarm_srf::ArmsConfig& arms, const openarm_srf::ArmCheck& check, const srf_engine::msgs::Transform& world_from_robot, const PlanningScene::Map& map, const Pose& now, const Belt& belt,

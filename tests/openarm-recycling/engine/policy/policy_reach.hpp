@@ -17,16 +17,16 @@ class PolicyReach {
  public:
   enum class End { Lifted, Missed, Stopped };  // 쥐고 들었다 · 시간 안에 못 들었다 · 멈추거나 끊겼다
 
-  // belt: 벨트의 빠르기 (월드의 +x 로, m/s). arm · model · sight 가 이것보다 오래 산다
-  PolicyReach(ArmClient& arm, const ArmModel& model, const PickSight& sight, const std::string& onnx, double belt);
+  // belt: 벨트의 빠르기 (월드의 +x 로, m/s), limit: 제어기의 빠르기 한계 (rad/s, 1 – 2 에서 배웠다). arm · model · sight 가 이것보다 오래 산다
+  PolicyReach(ArmClient& arm, const ArmModel& model, const PickSight& sight, const std::string& onnx, double belt, double limit);
   [[nodiscard]] End run(const std::string& item, const std::stop_token& stop);
 
  private:
   static constexpr double kPeriod = 0.02;        // s. 아래는 배운 세상과 같은 값: ml/rl_pick/env_cfg.py
   static constexpr double kLongest = 6.5;        // s (배울 때는 흔들며 버티는 1.5 s 까지 8 s)
-  static constexpr double kAcceleration = 3.0;   // rad/s²
   static constexpr double kLead = 0.3;           // rad
-  static constexpr double kGoalSpeed = 0.85;     // rad/s: 제어기의 한계 1.0 에서, 잰 자리가 그새 옮겨 간 몫을 남긴다
+  static constexpr double kGoalSpeed = 0.85;     // 한계의 이만큼: 잰 자리가 그새 옮겨 간 몫을 남긴다
+  static constexpr double kSpeed = 0.9;          // 한계의 이만큼: 목표가 가는 가장 큰 빠르기
   static constexpr double kFingerSpeed = 0.085;  // m/s
   static constexpr double kLift = 0.11;          // m: 닫은 자리에서 손이 이만큼 올라와
   static constexpr double kHold = 0.45;          // s: 이 동안 쥐고 있으면 든 것 (배울 때는 0.3 – 0.9)
@@ -43,6 +43,7 @@ class PolicyReach {
   const ArmMirror mirror_;
   rl_recycling::OnnxPolicy policy_;
   double belt_;                                  // m/s: 몸 좌표의 +y 로 (거울로 본 뒤)
+  const double limit_, acceleration_;            // rad/s · rad/s²
   srf_manipulation::Joints lower_, upper_;
   srf_manipulation::Joints target_, rate_;       // 거울로 본 뒤의 관절 목표와 그 빠르기
   std::array<float, 8> previous_{};              // 앞 행동 (−1 … 1)

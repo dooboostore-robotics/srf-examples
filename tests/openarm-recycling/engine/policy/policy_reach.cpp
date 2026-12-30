@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <stdexcept>
 #include <thread>
 
 #include "srf_engine/math.hpp"
@@ -14,10 +15,10 @@ using srf_manipulation::Joints;
 
 namespace {
 constexpr double kEpisode = 8.0;  // s: 배울 때의 한 판
-constexpr double kDelta = 0.018;  // rad: 행동 하나의 가장 큰 걸음 (env_cfg.py 의 joint_delta)
 }
 
-PolicyReach::PolicyReach(ArmClient& arm, const ArmModel& model, const PickSight& sight, const std::string& onnx, double belt) : arm_(arm), model_(model), sight_(sight), mirror_(model.side() == "right") {
+PolicyReach::PolicyReach(ArmClient& arm, const ArmModel& model, const PickSight& sight, const std::string& onnx, double belt, double limit) : arm_(arm), model_(model), sight_(sight), mirror_(model.side() == "right"), limit_(limit), acceleration_(3.0 + 7.0 * (limit - 1.0)) {
+  if (limit < 1.0 || limit > 2.0) throw std::invalid_argument("the policy learned limits of 1.0 to 2.0 rad/s, not " + std::to_string(limit));
   policy_.load(onnx);
   const auto body = model.body();
   belt_ = mirror_.vector(math::rotate(math::conjugate(body.rotation), {belt, 0.0, 0.0})).y;
@@ -41,18 +42,18 @@ std::vector<float> PolicyReach::observe(const Joints& q, const Joints& v, double
   for (std::size_t i = 0; i < q.size(); ++i) out.push_back(static_cast<float>(target_[i] - q[i]));
   add(rate_), add(std::array{finger, opening_}), add(previous_), add(std::array{hand.tip.x, hand.tip.y, hand.tip.z});
   const auto &y = hand.axes[1], &z = hand.axes[2];
-  add(std::array{y.x, z.x, y.y, z.y, y.z, z.z, belt_});
+  add(std::array{y.x, z.x, y.y, z.y, y.z, z.z, belt_, limit_});
   return out;
 }
 
 void PolicyReach::advance(const std::vector<float>& action, const Joints& q) {
-  const auto stop = [](double room) { return std::sqrt(2.0 * kAcceleration * std::max(room, 0.0)); };  // 이 빠르기면 한계에서 딱 선다
+  const auto stop = [this](double room) { return std::sqrt(2.0 * acceleration_ * std::max(room, 0.0)); };  // 이 빠르기면 한계에서 딱 선다
   for (std::size_t i = 0; i < q.size(); ++i) {
-    const double want = std::min(std::max(action[i] / kPeriod, -stop(target_[i] - lower_[i])), stop(upper_[i] - target_[i]));
-    rate_[i] += std::clamp(want - rate_[i], -kAcceleration * kPeriod, kAcceleration * kPeriod);
+    const double want = std::min(std::max(action[i] * kSpeed * limit_, -stop(target_[i] - lower_[i])), stop(upper_[i] - target_[i]));
+    rate_[i] += std::clamp(want - rate_[i], -acceleration_ * kPeriod, acceleration_ * kPeriod);
     const double ahead = std::clamp(target_[i] + rate_[i] * kPeriod, lower_[i], upper_[i]);
     target_[i] = std::clamp(ahead, q[i] - kLead, q[i] + kLead);
-    previous_[i] = action[i] / static_cast<float>(kDelta);
+    previous_[i] = action[i];
   }
   previous_[7] = action[7];
 }
@@ -93,7 +94,7 @@ PolicyReach::End PolicyReach::run(const std::string& item, const std::stop_token
     else if (held_since < 0.0) held_since = now;
     if (up && now - held_since >= kHold) return End::Lifted;
     double seconds = kPeriod;
-    for (std::size_t i = 0; i < q.size(); ++i) seconds = std::max(seconds, std::abs(target_[i] - q[i]) / kGoalSpeed);
+    for (std::size_t i = 0; i < q.size(); ++i) seconds = std::max(seconds, std::abs(target_[i] - q[i]) / (kGoalSpeed * limit_));
     if (!arm_.follow(mirror_.joints(target_), seconds).empty()) return End::Stopped;
   }
   return End::Stopped;

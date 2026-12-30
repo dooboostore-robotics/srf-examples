@@ -1,11 +1,15 @@
 """rl_pick 환경의 시험 (GPU 없이): python -m rl_pick.test_env. world/out 이 있어야 한다 (README)."""
+import tempfile
+from pathlib import Path
+
 import mujoco
 import numpy as np
 import torch
 
-from .env import ARM, ROBOT, RlPickEnv
+from .env import ARM, ROBOT, RlPickEnv, make_model
 from .env_cfg import RlPickEnvCfg
 from .kinematics import matrix
+from .scan import ScanSet
 
 
 def make(n=64):
@@ -56,6 +60,23 @@ def test_near_starts_have_the_item_between_the_fingers(env):
     assert near.any() and not near.all()
     aside = ((env.item_at - env.tip) * env.tip_frame[:, :, 1]).sum(1).abs()[near]  # 닫는 방향으로 비킨 만큼
     assert env.crossing[near].max() < 0.25 and aside.max() < 0.02, (env.crossing[near].max(), aside.max())
+
+
+def test_scanned_items_hang_on_their_center(env):
+    """스캔한 물건 (조각 메시) 을 더한 세상: 조각 자리가 다 있고, 무게중심이 몸의 원점이다 (어긋나면 스스로 구른다)"""
+    corners = [(x, y, z) for x in (-0.03, 0.03) for y in (-0.03, 0.03) for z in (0.0, 0.05)]
+    faces = [(1, 2, 4), (1, 4, 3), (5, 7, 8), (5, 8, 6), (1, 5, 6), (1, 6, 2), (3, 4, 8), (3, 8, 7), (1, 3, 7), (1, 7, 5), (2, 6, 8), (2, 8, 4)]
+    with tempfile.TemporaryDirectory() as folder:
+        for piece, down in enumerate((0.0, 0.05)):
+            (Path(folder) / "cube").mkdir(exist_ok=True)
+            lines = [f"v {x} {y} {z - down}" for x, y, z in corners] + [f"f {a} {b} {c}" for a, b, c in faces]
+            (Path(folder) / f"cube/piece_{piece}.obj").write_text("\n".join(lines))
+        (Path(folder) / "items.yaml").write_text("cube: {split: train, kind: paper, size: [0.06, 0.06, 0.1], mass: 0.02, pieces: 2}\n")
+        scans = ScanSet(folder, "train")
+        model, shape = make_model(RlPickEnv.folder / env.cfg.scene.path / "world.xml", scans), scans.rows()[0][2]
+    body = model.body("item_scan")
+    assert body.geomnum[0] == 2 and np.abs(body.ipos).max() == 0
+    assert shape == "box" and model.opt.noslip_iterations == 0
 
 
 def test_target_keeps_the_limits_of_the_robot(env):

@@ -44,7 +44,8 @@ def main():
     qpos, qvel = env.qpos0.repeat(n, 1), torch.zeros(n, env.world.model.nv, device=device)
     lead = 100  # 줄: 닫기 1 s 앞에서 시작한다
     for body, mine in ((env.items.bodies[0], ~boxy), (env.items.bodies[1], boxy)):
-        body.shape(mine, half, mass, torch.full((n,), FRICTION, device=device))
+        body.form(mine, half)
+        body.load(mine, half, boxy, mass, torch.full((n,), FRICTION, device=device))
         body.weigh(torch.ones(n, dtype=torch.bool, device=device), mine)
     columns = env.arm_q + env.finger_q
     for i, (run, one) in enumerate(picks):
