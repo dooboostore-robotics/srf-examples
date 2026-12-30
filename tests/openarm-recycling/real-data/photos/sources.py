@@ -10,7 +10,7 @@ from photos.listed_photos import ListedPhotos
 
 SPLIT = Path(__file__).resolve().parents[1] / "photo_split.yaml"
 LONG = 1600  # 이보다 큰 사진은 줄여 든다
-PARTLY = ("realdirt",)  # 정답이 빠진 물건이 많다: 정답 상자 안만 가르친다
+PARTLY = ("realdirt", "ai4waste", "enhanced")  # 정답이 빠진 물건이 많다: 정답 상자 안만 가르친다
 COCO = {"enhanced": ("enhanced_photos", "**/instances_default.json", ENHANCED), "taco": ("taco", "**/annotations.json", TACO)}
 
 

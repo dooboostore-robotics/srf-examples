@@ -1,4 +1,4 @@
-"""여러 묶음을 하나의 학습 폴더로: mix.py <낼 폴더> <묶음 폴더>[:장수] ... --val <묶음 폴더>    그림은 옮기지 않고 자리만 적는다 (labels.jsonl 의 절대 경로)"""
+"""여러 묶음을 하나의 학습 폴더로: mix.py <낼 폴더> <묶음 폴더>[:장수] ... --val <묶음 폴더>[:장수] ...    그림은 옮기지 않고 자리만 적는다 (labels.jsonl 의 절대 경로)"""
 import argparse
 import json
 import random
@@ -19,12 +19,12 @@ def lines(place, dice):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("out", type=Path), parser.add_argument("sets", nargs="+"), parser.add_argument("--val", required=True)
+    parser.add_argument("out", type=Path), parser.add_argument("sets", nargs="+"), parser.add_argument("--val", nargs="+", required=True)
     args = parser.parse_args()
     dice = random.Random(1)
-    train = [row for place in args.sets for row in lines(place, dice)]
-    dice.shuffle(train)
-    for split, rows in (("train", train), ("val", lines(args.val, dice))):
+    for split, places in (("train", args.sets), ("val", args.val)):
+        rows = [row for place in places for row in lines(place, dice)]
+        dice.shuffle(rows)
         (args.out / split).mkdir(parents=True, exist_ok=True)
         (args.out / split / "labels.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
 

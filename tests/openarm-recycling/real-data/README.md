@@ -22,7 +22,8 @@ python3 -I test_real_data.py                                  # the checks, with
 ```
 
 - **RECLAIM is only for scoring** (a real belt in a real plant). One half chooses, the other half is looked at once, at the end.
-- Of AI4Waste and RealDirt 30 % is kept for scoring, whole videos or whole groups of near copies. AI4Waste shows piles without a belt; in RealDirt many things have no answer, so only what was found counts there.
+- Of AI4Waste and RealDirt 30 % is kept for scoring, whole videos or whole groups of near copies. AI4Waste shows piles without a belt; in both, and in the enhanced photos, many things have no answer. So nothing outside the boxes is taught as background (`PARTLY` in `photos/sources.py`), and only what was found counts in the scores.
+- Do not pick the epoch by simulator pictures alone once real photos are in the mix: that picks the first epoch.
 - A photo from above does not know the side of a thing: only flat things become items this way. Sizes come from 0.449 mm a pixel, an estimate; those from TACO are drawn from the usual range of that thing. Weights are estimates. The enhanced photos show about 25 different things again and again: the things were picked by eye, up to three photos of each.
 - Trademarks can be seen on the photos. Do not publish the pictures or the items made from them.
 
