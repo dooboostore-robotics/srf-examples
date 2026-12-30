@@ -21,7 +21,7 @@ class FileItems : public ItemMaker {
   std::string kind_, textures_;
   srf_engine::Json values_;
   PrintSource& prints_;
-  std::vector<srf_simulator::ObjectConfig> whole_, crushed_;
+  std::vector<srf_simulator::ObjectConfig> whole_, crushed_, measured_;  // measured: 크기를 아는 것. 늘이지도 칠하지도 않는다
 };
 
 }  // namespace openarm_recycling

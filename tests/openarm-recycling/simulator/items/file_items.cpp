@@ -37,15 +37,21 @@ FileItems::FileItems(std::string kind, const Json& values, PrintSource& prints, 
     : kind_(std::move(kind)), textures_(paths.packages.at("srf_simulator") + "/textures/"), values_(values), prints_(prints) {
   for (const auto& one : values["files"].as_array()) (one.as_string().find("crushed") == std::string::npos ? whole_ : crushed_).push_back(srf_simulator::ObjectConfig::load(srf_engine::yaml::resolve_path(one.as_string(), file, paths), paths));
   if (whole_.empty()) throw std::runtime_error("items: " + kind_ + " needs a whole file");
+  if (values.contains("measured") && values["measured"].contains("files")) for (const auto& one : values["measured"]["files"].as_array()) measured_.push_back(srf_simulator::ObjectConfig::load(srf_engine::yaml::resolve_path(one.as_string(), file, paths), paths));
 }
 
 Item FileItems::make(Dice& dice) const {
-  const bool crushed = !crushed_.empty() && dice.chance(values_["crushed"]);
-  const auto& objects = crushed ? crushed_ : whole_;
+  const bool measured = !measured_.empty() && dice.chance(values_["measured"]["share"]);
+  const bool crushed = !measured && !crushed_.empty() && dice.chance(values_["crushed"]);
+  const auto& objects = measured ? measured_ : crushed ? crushed_ : whole_;
   Item item{kind_, {}, crushed, 0.0, 0.0, objects[dice.index(objects.size())]};
   item.variant = std::filesystem::path(item.config.files.empty() ? item.config.name : item.config.files.back()).stem().string();
   if (const auto shape = dice.index(1 + item.config.one_of.size()); shape > 0) item.config.parts = item.config.one_of[shape - 1].parts;
   item.config.one_of.clear();
+  if (measured) {
+    reshape(item, 1.0, 1.0, 1.0);  // 크기와 무늬는 그대로, 높이와 굵기만 잰다
+    return item;
+  }
   paint(item, dice);
   const double across = dice.range(values_["across"]);
   reshape(item, across * (item.crushed ? dice.range(values_["flat"]) : 1.0), across, dice.range(values_["along"]));
@@ -85,6 +91,7 @@ void FileItems::reshape(Item& item, double x, double y, double z) {
     if (part.shape == SolidShape::Mesh) {
       part.mesh = baked(part, x, y, z);
       part.x = part.y = part.z0 = part.yaw = 0.0;
+      if (part.collides) for (const auto& p : part.mesh->positions) item.height = std::max(item.height, static_cast<double>(p[2])), item.radius = std::max({item.radius, static_cast<double>(std::abs(p[0])), static_cast<double>(std::abs(p[1]))});
       continue;
     }
     part.x *= x, part.y *= y, part.z0 *= z, part.height *= z;

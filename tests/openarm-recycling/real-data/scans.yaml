@@ -1,0 +1,38 @@
+# 스캔 물건: 쥘 수 있는 재활용품. split train 배우는 것 · new 처음 보는 것 (같은 물건의 다른 색 · 크기가 두 쪽에 갈라져 들어가지 않는다)
+# from = <gso | ycb | ph>/<이름>[:<glTF 의 부품>] · up = 스캔에서 위를 보는 축 (없으면 z)
+train:
+  tomato_soup_can: {kind: metal, from: "ycb/005_tomato_soup_can"}
+  potted_meat_can: {kind: metal, from: "ycb/010_potted_meat_can"}
+  tuna_fish_can: {kind: metal, from: "ycb/007_tuna_fish_can"}
+  leather_cleaner_can: {kind: metal, from: "ph/leather_cleaner_can"}
+  spray_paint_bottles: {kind: metal, from: "ph/spray_paint_bottles"}
+  long_life_food_sardines: {kind: metal, from: "ph/long_life_food:long_life_food_sardines"}
+  crayola_crayons_24_count: {kind: paper, from: "gso/Crayola_Crayons_24_count"}
+  yumyum_d3_liquid: {kind: paper, from: "gso/YumYum_D3_Liquid"}
+  jarrosil_activated_silicon: {kind: paper, from: "gso/JarroSil_Activated_Silicon"}
+  nescafe_nescafe_tc_stks: {kind: paper, from: "gso/NESCAFE_NESCAFE_TC_STKS_DECAF_6_CT"}
+  nestle_raisinets_milk_chocolate: {kind: paper, from: "gso/Nestle_Raisinets_Milk_Chocolate_35_oz_992_g"}
+  sugar_box: {kind: paper, from: "ycb/004_sugar_box"}
+  perricone_md_chia_serum: {kind: paper, from: "gso/Perricone_MD_Chia_Serum"}
+  perricone_md_face_finishing: {kind: paper, from: "gso/Perricone_MD_Face_Finishing_Moisturizer"}
+  cigarette_pack_main: {kind: paper, from: "ph/cigarette_pack:cigarette_pack_main"}
+  germanium_ge132: {kind: plastic, from: "gso/Germanium_GE132"}
+  jarrodophilusfos_value_size: {kind: plastic, from: "gso/JarroDophilusFOS_Value_Size"}
+  wilton_pearlized_sugar_sprinkles: {kind: plastic, from: "gso/Wilton_Pearlized_Sugar_Sprinkles_525_oz_Gold"}
+  marc_anthony_true_professional: {kind: plastic, from: "gso/Marc_Anthony_True_Professional_Strictly_Curls_Curl_Defining_Lotion"}
+  mustard_bottle: {kind: plastic, from: "ycb/006_mustard_bottle"}
+  bleach_bottle: {kind: plastic, from: "ph/bleach_bottle"}
+  weston_no_22_cajun: {kind: glass, from: "gso/Weston_No_22_Cajun_Jerky_Tonic_12_fl_oz_nLj64ZnGwDh"}
+  nestle_candy_19_oz: {kind: film, from: "gso/Nestle_Candy_19_oz_Butterfinger_Singles_116567"}
+  large_marker: {kind: other, from: "ycb/040_large_marker", up: y}
+new:
+  polar_herring_fillets_smoked: {kind: metal, from: "gso/Polar_Herring_Fillets_Smoked_Peppered_705_oz_total"}
+  spray_paint_bottles_02: {kind: metal, from: "ph/spray_paint_bottles_02:spray_paint_bottles_02_dented"}
+  gelatin_box: {kind: paper, from: "ycb/009_gelatin_box"}
+  black_elderberry_syrup_54: {kind: paper, from: "gso/Black_Elderberry_Syrup_54_oz_Gaia_Herbs"}
+  orbit_bubblemint_mini_bottle: {kind: paper, from: "gso/Orbit_Bubblemint_Mini_Bottle_6_ct"}
+  phillips_milk_of_magnesia: {kind: plastic, from: "gso/Phillips_Milk_of_Magnesia_Saline_Laxative_Liquid_Original"}
+  bleach_cleanser: {kind: plastic, from: "ycb/021_bleach_cleanser"}
+  nestle_nesquik_chocolate_powder: {kind: plastic, from: "gso/Nestle_Nesquik_Chocolate_Powder_Flavored_Milk_Additive_109_Oz_Canister"}
+  wine_bottles_01_bordeaux: {kind: glass, from: "ph/wine_bottles_01:wine_bottles_01_bordeaux"}
+  long_life_food_milk: {kind: carton, from: "ph/long_life_food:long_life_food_milk"}

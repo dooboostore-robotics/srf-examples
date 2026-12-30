@@ -74,7 +74,7 @@ ItemShop::ItemShop(const Json& items, const std::string& file, const srf_simulat
 
 Json ItemShop::only(Json items, const std::string& set) {
   const Json theirs = items[set];
-  for (const auto& [name, files] : theirs["files"].as_object()) items["kinds"][name]["files"] = files, items["kinds"][name]["made"] = Json::object();
+  for (const auto& [name, files] : theirs["files"].as_object()) items["kinds"][name]["files"] = files, items["kinds"][name]["made"] = Json::object(), items["kinds"][name]["measured"] = Json::object();
   items["prints"] = theirs["prints"];
   return items;
 }

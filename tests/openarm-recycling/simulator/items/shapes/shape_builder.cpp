@@ -23,6 +23,10 @@ void ShapeBuilder::warp(const Map& map) {
   for (auto& [name, part] : parts_) part.mesh = srf_simulator::warped(*part.mesh, map);
 }
 
+void ShapeBuilder::facet() {
+  for (auto& [name, part] : parts_) part.mesh = faceted(*part.mesh);
+}
+
 double ShapeBuilder::height() const {
   float top = 0.0F;
   for (const auto& [name, part] : parts_) for (const auto& p : part.mesh->positions) top = std::max(top, p[2]);

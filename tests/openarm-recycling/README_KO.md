@@ -14,6 +14,7 @@
 | `configs/` | `line.yaml` (벨트 · 통 · 보는 자리 · 카메라), `items.yaml` (물건), `worlds/line.yaml` (벨트 · 받침대 · 통 · 로봇), `objects/` (위가 뚫린 통 · 물건) |
 | `data-make/` | 벨트의 학습 그림 |
 | `ml/` | 검출기 학습 |
+| `real-data/` | 공개된 진짜 재활용품 사진과 스캔: 어디서 왔나, 그것으로 채점하고 가르치기, 그것으로 만든 물건 |
 
 물건은 4 m 벨트의 한쪽 끝에서 들어온다. 로봇 1 이 한쪽에, 로봇 2 는 1.9 m 뒤의 건너편에, 저마다 통 넷을 곁과 뒤에 두고 선다. 위에서 보면 로봇 2 의 것은 반 바퀴 돌아가 있다. 마주 서는 까닭: 손은 제 쪽 난간 바로 옆의 것을 못 잡는다. 로봇 1 이 거기서 못 잡는 것은 로봇 2 에게는 먼 쪽이다. `--layout one_side` 는 둘을 한쪽에 세운다.
 
@@ -55,4 +56,4 @@ ctest --test-dir build  # e_stop 은 줄 전체를 2 분 돌린다. artifacts/ap
 
 로봇마다 가슴에 하나, 손목에 하나씩 카메라가 있다 (`configs/line.yaml` 의 `cameras`: 링크 · 렌즈 · 숙임). 셋 다 URDF 가 가리키는 쪽을 그대로 본다.
 
-물건은 검출기가 배우는 것과 같다 (`configs/items.yaml`). `ItemShop` 이 종류와 만드는 이를 고른다: `FileItems` (물건 파일을 늘이고 다시 칠한다) 또는 `simulator/items/shapes` 의 숫자로 지어낸 모양 (캔 · 병 · 종이팩 · 그릇 · 대롱 · 구긴 뭉치 · 얇은 장 · 꺾쇠 · 장갑). 종류는 여덟: metal · paper · carton · plastic · film · glass · styrofoam · other. `Crusher` 가 밟고 쥐고 꺾고, `PrintMaker` 가 물건마다 겉그림을 새로 그린다. 씨가 같으면 나오는 물건도 같다. 끝난 물건은 계속 세지만 월드에는 새것 8 개만 남긴다 (`feed.keep`): 통에 쌓이면 하나마다 물리가 느려진다.
+물건은 검출기가 배우는 것과 같다 (`configs/items.yaml`). `ItemShop` 이 종류와 만드는 이를 고른다: `FileItems` (물건 파일을 늘이고 다시 칠한다. 종류의 `measured` 에 적은 것은 크기와 겉이 그대로이고 `share` 가 나오는 몫이다) 또는 `simulator/items/shapes` 의 숫자로 지어낸 모양 (캔 · 병 · 종이팩 · 그릇 · 대롱 · 구긴 뭉치 · 얇은 장 · 꺾쇠 · 장갑). 종류는 여덟: metal · paper · carton · plastic · film · glass · styrofoam · other. `Crusher` 가 밟고 쥐고 꺾고, `PrintMaker` 가 물건마다 겉그림을 새로 그린다. 씨가 같으면 나오는 물건도 같다. 끝난 물건은 계속 세지만 월드에는 새것 8 개만 남긴다 (`feed.keep`): 통에 쌓이면 하나마다 물리가 느려진다.

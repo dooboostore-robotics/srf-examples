@@ -15,6 +15,7 @@ class BeltDetectorCfg(DetectorCfg):
     data: str = str(HERE.parents[1] / "data-make/out/v5")
     classes: list = field(default_factory=lambda: ["metal", "paper", "carton", "plastic", "film", "glass", "styrofoam", "other"])  # 순서는 데이터 (configs/items.yaml 의 kinds) 와 같다. 찌그러짐은 종류가 아니다 (정답의 칸으로만 남는다)
     val: int = 2000
+    start: str = ""  # 우리가 배운 체크포인트 (best.pt) 의 가중치에서 시작한다. 비면 처음부터
     # 첫 망은 진짜 사진에서 배울수록 나빠졌다: 시뮬레이터의 모습을 외웠다. 사진은 그림보다 밝고 (평균 0.44, v3 의 그림 0.36) 색이 옅고 잡음이 많다. 범위는 거기까지 닿게 잡은 어림이고 아직 배워 보지 않았다
     zoom: list = field(default_factory=lambda: [0.6, 1.6])
     patches: int = 4

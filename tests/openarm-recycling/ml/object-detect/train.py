@@ -1,4 +1,4 @@
-"""벨트 위 분리수거 검출기를 처음부터 배운다 (미리 배운 가중치 없음).
+"""벨트 위 분리수거 검출기를 처음부터 배운다 (미리 배운 가중치 없음). start=<best.pt> 면 우리가 배운 것에서 이어 배운다.
   train.py [name=value …]                      값은 cfg.py 와 srf_gym/detect/cfg.py
   train.py --run runs/<name> [name=value …]    그 폴더에. 이미 있으면 마지막 에폭 다음부터
 runs/<시각>/ 에 params/ · checkpoints/{last,best}.pt · log.jsonl · models/<이름>/ (detector.onnx + classes.json) 가 나온다."""

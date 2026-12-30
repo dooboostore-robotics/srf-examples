@@ -1,0 +1,27 @@
+# 벨트 줄 양옆에 매단 형광등 두 줄. 밝게 보일 뿐이고 빛은 world 의 lighting 이 준다. 벨트 바로 위는 비운다 (위에서 보는 그림을 막지 않게)
+body_type: static
+parts:
+  lamp_1_1: {shape: box, size: [1.25, 0.12, 0.03], color: [1, 0.98, 0.94], emission: 1, collides: false, pose: {x: -1.5, y: -1.15, z: 2.33}}
+  cover_1_1: {shape: box, size: [1.3, 0.2, 0.03], color: [0.55, 0.56, 0.57], roughness: 0.6, collides: false, pose: {x: -1.5, y: -1.15, z: 2.362}}
+  wire_1_1_1: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: -2, y: -1.15, z: 2.39}}
+  wire_1_1_2: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: -1, y: -1.15, z: 2.39}}
+  lamp_1_2: {shape: box, size: [1.25, 0.12, 0.03], color: [1, 0.98, 0.94], emission: 1, collides: false, pose: {x: 0, y: -1.15, z: 2.33}}
+  cover_1_2: {shape: box, size: [1.3, 0.2, 0.03], color: [0.55, 0.56, 0.57], roughness: 0.6, collides: false, pose: {x: 0, y: -1.15, z: 2.362}}
+  wire_1_2_1: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: -0.5, y: -1.15, z: 2.39}}
+  wire_1_2_2: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: 0.5, y: -1.15, z: 2.39}}
+  lamp_1_3: {shape: box, size: [1.25, 0.12, 0.03], color: [1, 0.98, 0.94], emission: 1, collides: false, pose: {x: 1.5, y: -1.15, z: 2.33}}
+  cover_1_3: {shape: box, size: [1.3, 0.2, 0.03], color: [0.55, 0.56, 0.57], roughness: 0.6, collides: false, pose: {x: 1.5, y: -1.15, z: 2.362}}
+  wire_1_3_1: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: 1, y: -1.15, z: 2.39}}
+  wire_1_3_2: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: 2, y: -1.15, z: 2.39}}
+  lamp_2_1: {shape: box, size: [1.25, 0.12, 0.03], color: [1, 0.98, 0.94], emission: 1, collides: false, pose: {x: -1.5, y: 1.15, z: 2.33}}
+  cover_2_1: {shape: box, size: [1.3, 0.2, 0.03], color: [0.55, 0.56, 0.57], roughness: 0.6, collides: false, pose: {x: -1.5, y: 1.15, z: 2.362}}
+  wire_2_1_1: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: -2, y: 1.15, z: 2.39}}
+  wire_2_1_2: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: -1, y: 1.15, z: 2.39}}
+  lamp_2_2: {shape: box, size: [1.25, 0.12, 0.03], color: [1, 0.98, 0.94], emission: 1, collides: false, pose: {x: 0, y: 1.15, z: 2.33}}
+  cover_2_2: {shape: box, size: [1.3, 0.2, 0.03], color: [0.55, 0.56, 0.57], roughness: 0.6, collides: false, pose: {x: 0, y: 1.15, z: 2.362}}
+  wire_2_2_1: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: -0.5, y: 1.15, z: 2.39}}
+  wire_2_2_2: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: 0.5, y: 1.15, z: 2.39}}
+  lamp_2_3: {shape: box, size: [1.25, 0.12, 0.03], color: [1, 0.98, 0.94], emission: 1, collides: false, pose: {x: 1.5, y: 1.15, z: 2.33}}
+  cover_2_3: {shape: box, size: [1.3, 0.2, 0.03], color: [0.55, 0.56, 0.57], roughness: 0.6, collides: false, pose: {x: 1.5, y: 1.15, z: 2.362}}
+  wire_2_3_1: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: 1, y: 1.15, z: 2.39}}
+  wire_2_3_2: {shape: cylinder, radius: 0.003, height: 1.2, color: [0.3, 0.3, 0.3], collides: false, pose: {x: 2, y: 1.15, z: 2.39}}

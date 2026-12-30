@@ -20,6 +20,13 @@ void KnownItems::update(const srf_simulator::World& world, const std::vector<Lin
     double low = 1.0, high = 0.0;
     for (const auto& [name, part] : one.item.config.parts) {
       if (!part.collides) continue;
+      if (part.shape == srf_simulator::SolidShape::Mesh) {
+        for (const auto& p : part.mesh->positions) {
+          for (std::size_t k = 0; k < 2; ++k) item.size[k] = std::max(item.size[k], 2.0 * std::abs(p[k]));
+          low = std::min(low, static_cast<double>(p[2])), high = std::max(high, static_cast<double>(p[2]));
+        }
+        continue;
+      }
       const bool round = part.shape == srf_simulator::SolidShape::Cylinder;
       item.round = item.round || round;
       item.size[0] = std::max(item.size[0], 2 * part.a), item.size[1] = std::max(item.size[1], 2 * (round ? part.a : part.b));

@@ -4,11 +4,18 @@ from belt_score import BeltScore
 from detector import decode_centernet  # rl_recycling/object-detector-server (cfg 가 자리를 알려 준다)
 from labels import load
 from srf_gym.detect.trainer import DetectorTrainer
+from srf_gym.supervised import load_checkpoint
 
 
 class BeltTrainer(DetectorTrainer):
     def rows(self, split, limit):
         return load(Path(self.cfg.data) / split, self.cfg.classes, limit)
+
+    def make_net(self):
+        net = super().make_net()
+        if self.cfg.start:
+            load_checkpoint(net, self.cfg.start)
+        return net
 
     def decode(self, *answer, **options):
         return decode_centernet(*answer, **options)

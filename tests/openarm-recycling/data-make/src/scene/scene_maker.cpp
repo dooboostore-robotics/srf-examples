@@ -51,7 +51,7 @@ SettledBelt SceneMaker::make(const srf_simulator::render::Pose& robot, const Sta
 void SceneMaker::repaint(WorldConfig& world, const Json& surfaces, const std::string& textures, Dice& dice) const {
   for (const auto& one : surfaces.as_array()) {
     const bool change = dice.chance(one["chance"]);
-    const std::string texture = textures + dice.pick(one["textures"]);
+    const std::string picked = dice.pick(one["textures"]), texture = picked.find("://") == std::string::npos ? textures + picked : srf_engine::yaml::resolve_path(picked, file_, paths_);
     const double size = dice.range(one["size"]), shade = dice.range(one["shade"]), tint = one["tint"].as_double();
     const auto color = dice.color(1.0 - tint, 1.0);
     if (!change) continue;

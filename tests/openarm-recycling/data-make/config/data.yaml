@@ -23,10 +23,13 @@ drop:               # 벨트 위에 떨어뜨려 물리로 자리 잡게 한다
   settle: 1.5       # s
 belt: {speed: [0.1, 0.4], still: 0.25, width: [0.3, 0.6]}   # m/s. still = 멈춘 벨트 · width 는 장면마다 (시뮬레이터의 벨트는 0.4)
 
-surfaces:           # 재질 바꾸기: 확률 chance 로 textures 의 하나. shade 밝기 · tint 색의 폭
+surfaces:           # 재질 바꾸기: 확률 chance 로 textures 의 하나 (이름만 = srf-simulator 의 그림). 같은 part 는 뒤의 것이 이긴다. shade 밝기 · tint 색의 폭
   - {part: line/belt/mesh_1, chance: 0.8, textures: [rubber.jpg, plastic_1.jpg, plastic_3.jpg, fabric_2.jpg, woven.jpg, carpet_2.jpg, leather_1.jpg], size: [0.2, 1.0], shade: [0.16, 0.7], tint: 0.25}
+  - {part: line/belt/mesh_1, chance: 0.6, textures: [package://openarm_recycling/configs/objects/sorting_belt/belt_brown.jpg, package://openarm_recycling/configs/objects/sorting_belt/belt_black.jpg, package://openarm_recycling/configs/objects/sorting_belt/belt_grey.jpg, package://openarm_recycling/configs/objects/sorting_belt/belt_green.jpg, package://openarm_recycling/configs/objects/sorting_belt/belt_white.jpg], size: [2.014, 2.014], shade: [0.6, 1.0], tint: 0.15}   # 닳고 더러운 벨트. 그림이 폭에 맞춰져 있어 size 는 이것뿐
   - {part: line/mesh_1, chance: 0.9, textures: [metal_1.jpg, metal_2.jpg, metal_3.jpg, metal_4.jpg, brushed_metal.jpg, plastic_1.jpg, plastic_4.jpg], size: [0.3, 1.5], shade: [0.25, 1.0], tint: 0.85}   # 틀: 색이 하나면 망이 그것을 외운다
   - {part: line/mesh_4, chance: 0.9, textures: [metal_1.jpg, metal_2.jpg, metal_3.jpg, metal_4.jpg, brushed_metal.jpg, plastic_1.jpg, plastic_4.jpg], size: [0.3, 1.5], shade: [0.25, 1.0], tint: 0.85}
+  - {part: line/lip_1, chance: 0.8, textures: [metal_1.jpg, metal_3.jpg, brushed_metal.jpg, plastic_1.jpg, package://openarm_recycling/configs/objects/sorting_belt/paint_blue.jpg], size: [0.3, 1.5], shade: [0.2, 1.0], tint: 0.85}
+  - {part: line/lip_2, chance: 0.8, textures: [metal_1.jpg, metal_3.jpg, brushed_metal.jpg, plastic_1.jpg, package://openarm_recycling/configs/objects/sorting_belt/paint_blue.jpg], size: [0.3, 1.5], shade: [0.2, 1.0], tint: 0.85}
   - {part: floor/, chance: 0.9, textures: [concrete_1.jpg, concrete_2.jpg, concrete_3.jpg, floor_1.jpg, floor_2.jpg, floor_3.jpg, floor_4.jpg, tile_floor.png, plastic_4.jpg, terracotta.jpg, carpet_1.jpg], size: [0.8, 3.0], shade: [0.35, 1.0], tint: 0.5}
   - {part: wall/, chance: 0.9, textures: [plaster_1.jpg, plaster_3.jpg, plaster_wall.jpg, brick.png, metal_1.jpg, wall_panel.png, concrete_2.jpg, wood_2.jpg, plastic_1.jpg], size: [0.6, 3.0], shade: [0.4, 1.0], tint: 0.5}
 backdrop:           # 로봇의 건너편에 놓는 것. y = 벨트의 가운데에서 건너편으로 (통의 뒤)

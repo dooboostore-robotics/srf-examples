@@ -71,6 +71,16 @@ int run(const srf_engine::Args& args, const sigset_t& stop) {
         line.set_speed(speed), next += film_every;
       }
       line.stop();
+    } else if (!film.empty()) {
+      std::filesystem::create_directories(pictures);
+      const LineCamera camera(line);
+      for (int i = 1; i * film_every <= seconds; ++i) {
+        line.run(film_every);
+        if (i * film_every < film_from) continue;
+        char name[32];
+        std::snprintf(name, sizeof(name), "/film_%06.2f.png", i * film_every);
+        camera.take(film, pictures + name);
+      }
     } else {
       line.run(seconds);
     }

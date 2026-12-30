@@ -17,6 +17,7 @@ class ShapeBuilder {
 
   void add(const std::string& name, const Mesh& mesh, double z, const std::array<double, 3>& color, srf_simulator::Surface surface);
   void warp(const Map& map);                                                     // 지금까지 쌓은 부품을 모두 같은 식으로 옮긴다
+  void facet();                                                                  // 모두 접힌 금이 날카롭게 보이도록
   [[nodiscard]] Item finish(const std::string& kind, const std::string& variant, bool crushed, bool rolls, double mass);  // 바닥과 가운데를 맞추고, 무게와 부딪히는 모양 (rolls: 원기둥, 아니면 상자) 을 단다
   [[nodiscard]] double height() const;  // 지금까지 쌓은 것의 꼭대기
 

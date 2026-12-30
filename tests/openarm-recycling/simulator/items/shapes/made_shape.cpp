@@ -9,7 +9,8 @@ Item MadeShape::make(Dice& dice) const {
   ShapeBuilder out;
   const bool rolls = build(out, dice);
   if (crushed) out.warp(Crusher::crushed(recipe_.crush, out.height(), dice));
-  else if (dice.chance(values()["dented"])) out.warp(Crusher::dents(recipe_.crush, out.height(), dice));
+  if (crushed && recipe_.crush.contains("crinkle")) out.facet();
+  if (!crushed && dice.chance(values()["dented"])) out.warp(Crusher::dents(recipe_.crush, out.height(), dice));
   return out.finish(recipe_.kind, recipe_.name, crushed, rolls && !crushed, dice.range(values()["mass"]));
 }
 

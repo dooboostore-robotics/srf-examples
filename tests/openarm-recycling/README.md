@@ -14,6 +14,7 @@ Now: the simulator of the belt with both robots, items that come at random, a co
 | `configs/` | `line.yaml` (belt, bins, views, cameras), `items.yaml` (the items), `worlds/line.yaml` (belt, stands, bins, robots), `objects/` (open bins, items) |
 | `data-make/` | training pictures of the belt |
 | `ml/` | training of the detector |
+| `real-data/` | public photos and scans of recyclables: where they come from, scoring and training with them, items made from them |
 
 Items come in at one end of the 4 m belt. Robot 1 stands on one side, robot 2 is 1.9 m further on the other side, each with its four bins beside and behind it; seen from above, those of robot 2 are turned by half a turn. They stand opposite because a hand cannot take what lies right at the rail of its own side: what robot 1 cannot reach there is on the far side of robot 2. `--layout one_side` puts both on one side.
 
@@ -55,4 +56,4 @@ An arm that was stopped (E-STOP, or by itself) ends its picking, also when the E
 
 Each robot has a chest camera and one on each wrist (`cameras` in `configs/line.yaml`: link, lens, tilt). All three look exactly where the URDF points them.
 
-The items are the ones the detector learns from (`configs/items.yaml`). `ItemShop` picks the class and who makes the item: `FileItems` (an object file, stretched and repainted) or a shape made up from numbers in `simulator/items/shapes` (can, bottle, pack, dish, tube, crumpled ball, sheet, bracket, glove). There are eight classes: metal, paper, carton, plastic, film, glass, styrofoam, other. `Crusher` steps on it, squeezes it, folds it, and `PrintMaker` draws a new print for every item. The same seed gives the same items. Finished items stay counted, but only the newest 8 stay in the world (`feed.keep`): a pile in a bin makes the physics slower with each item.
+The items are the ones the detector learns from (`configs/items.yaml`). `ItemShop` picks the class and who makes the item: `FileItems` (an object file, stretched and repainted; those under `measured` of a kind keep their size and look, `share` says how often they come) or a shape made up from numbers in `simulator/items/shapes` (can, bottle, pack, dish, tube, crumpled ball, sheet, bracket, glove). There are eight classes: metal, paper, carton, plastic, film, glass, styrofoam, other. `Crusher` steps on it, squeezes it, folds it, and `PrintMaker` draws a new print for every item. The same seed gives the same items. Finished items stay counted, but only the newest 8 stay in the world (`feed.keep`): a pile in a bin makes the physics slower with each item.

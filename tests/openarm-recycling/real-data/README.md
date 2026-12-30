@@ -1,0 +1,45 @@
+# Real photos and scans of recyclables
+
+[한국어](README_KO.md)
+
+Public photos and scanned things for the belt of openarm-recycling: to score the detector on real pictures, to mix real pictures into its training, and to dress and shape the items of the simulator. **No photo, mesh or trained weight is in this repository**: only the lists and the code that fetches them.
+
+| File | What |
+|---|---|
+| `sources.yaml` | what is fetched: page, file, licence read on that page, author. `sha256.yaml`: the files as they were |
+| `photo_split.yaml` | which photos are kept for scoring and never taught, and which are left out because a person or an address can be read |
+| `photo_items.yaml`, `scans.yaml` | which things become items, with their real size and weight |
+| `photos/`, `scan/` | reading the sets, cutting out, pasting; meshes and convex pieces |
+
+```sh
+python3 -I fetch.py DIR                                       # everything, or the names after DIR. Stops below 60 GB of free disk
+python3 -I make_photo_items.py DIR ITEMS                      # flat things (cans pressed flat, bags, paper, cartons) from outlined photos
+python3 -I make_items.py ../configs/items.yaml OUT.yaml ITEMS --share 0.5   # items.yaml with those files in it
+python3 -I make_train_photos.py DIR MORE SIM_TRAIN OUT        # training pictures: whole photos, and cut-outs pasted flat on pictures of the simulator
+python3 -I mix.py OUT SIM_TRAIN:8000 OUT/whole OUT/pasted --val SIM_VAL
+python3 -I make_photo_test.py DIR TEST; python3 -I score.py MODEL_DIR OUT TEST/...   # each class, with a 95 % range
+python3 -I test_real_data.py                                  # the checks, without any photo
+```
+
+- **RECLAIM is only for scoring** (a real belt in a real plant). One half chooses, the other half is looked at once, at the end.
+- Of AI4Waste and RealDirt 30 % is kept for scoring, whole videos or whole groups of near copies. AI4Waste shows piles without a belt; in RealDirt many things have no answer, so only what was found counts there.
+- A photo from above does not know the side of a thing: only flat things become items this way. Sizes come from 0.449 mm a pixel, an estimate; those from TACO are drawn from the usual range of that thing. Weights are estimates. The enhanced photos show about 25 different things again and again: the things were picked by eye, up to three photos of each.
+- Trademarks can be seen on the photos. Do not publish the pictures or the items made from them.
+
+## Whose they are
+
+| Set | Author | Licence | Used for |
+|---|---|---|---|
+| [RECLAIM](https://zenodo.org/records/11065269) (also [aluminum](https://zenodo.org/records/11065139), [Tetra Pak](https://zenodo.org/records/11065429), [PP and PS](https://zenodo.org/records/11065333), [HDPE](https://zenodo.org/records/11065210)) | FORTH Institute of Computer Science, EU project RECLAIM GA-101070524 | CC BY 4.0 | scoring |
+| [Enhanced waste photos](https://zenodo.org/records/10651399) | Martin Sauer, Javad Ghofrani | CC BY 4.0 | training, items, scoring (its own test part) |
+| [TACO](https://zenodo.org/records/3587843) | Pedro F. Proença, Pedro Simões | CC BY 4.0 as the record says; the field for the licence of each photo is empty | training, items |
+| [AI4Waste](https://zenodo.org/records/24187950) | AI4WasteRecognition Consortium | CC BY 4.0 | training, scoring |
+| [RealDirt](https://zenodo.org/records/12517610) | Egor Ershov, Maksim Lysenko, Oleg Karasev | CC BY 4.0 | training, scoring |
+| [Malaysian Trash Annotation](https://huggingface.co/datasets/larmkaixian/malaysia-trash-annotation) | Kai Xian Larm and others | CC BY 4.0 | training |
+| [Bower](https://huggingface.co/datasets/BowerApp/bower-waste-annotations) | Bower (Sugi Group AB) | MIT | scoring |
+| [TrashNet](https://huggingface.co/datasets/garythung/trashnet) | Gary Thung, Mindy Yang | MIT | items |
+| [Google Scanned Objects](https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/) | Google Research | CC BY 4.0 | items |
+| [YCB](http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com) | Berk Calli and others | CC BY 4.0 | items |
+| [Poly Haven](https://polyhaven.com/license), [ambientCG](https://docs.ambientcg.com/license/) | | CC0 | items, materials |
+
+Changes made to them: cut out, resized, turned, pasted into other pictures, put on meshes. Not taken: ZeroWaste and WaRP (their terms do not allow this use), AI Hub in Korea (needs an account).
