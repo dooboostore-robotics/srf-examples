@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include <thread>
 
+#include "opencr_srf/nodes/e_stop_node.hpp"
+
 #include "engine/picking/arm_client.hpp"
 #include "srf_engine/action/action_server.hpp"
 
@@ -39,6 +41,7 @@ int main() {
     const double told = handle.goal().trajectory.points.back().positions[0];
     last = told;
     if (told > 11.0) std::this_thread::sleep_for(std::chrono::milliseconds(150));  // 바쁜 컴퓨터: move() 가 기다리는 것보다 늦은 거절
+    if (told < 0.0) return result.error_code = FollowJointTrajectoryResult::INVALID_GOAL, result.error_string = "the arms stopped by themselves", handle.abort(), result;
     if (told > 9.0) std::this_thread::sleep_for(std::chrono::milliseconds(20));  // 진짜 제어기는 새 길을 보기 전에 앞의 것을 끝낸다
     if (told > 9.0) return result.error_code = FollowJointTrajectoryResult::INVALID_TRAJECTORY, result.error_string = "too far", handle.abort(), result;
     while (!done && !stop && sent == mine) std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -71,10 +74,41 @@ int main() {
   stop = false;
   check(!arm.refused_late(), "a stopped path is not a refused one");
   check(arm.trouble() == "the E-STOP is on", "the reason stays");
-  check(arm.move(Motion::straight({0.0}, {0.3})).empty() && arm.trouble().empty(), "the next path starts clean");
+  const int before = sent;
+  check(arm.move(Motion::straight({0.0}, {0.3})) == "the E-STOP is on" && arm.grip(0.0) == "the E-STOP is on" && sent == before, "after a stop nothing is sent, also when it is released");
+  static_cast<void>(arm.resume());
+  check(arm.stopped(), "going on after a refusal does not forget a stop");
+
+  // 사람이 새로 시작한 것은 간다
+  ArmClient again(context, "left", {"joint"});
+  wait("the new client hears the arm", [&] { return context.topics().publish("joint_states", measured), context.topics().publish("left_joint_trajectory_controller/state", now), again.ready(); });
+  check(again.move(Motion::straight({0.0}, {0.3})).empty() && !again.stopped(), "a new client starts clean");
   done = true;
   std::this_thread::sleep_for(std::chrono::milliseconds(100));
-  check(arm.trouble().empty(), "a path that arrived is no trouble");
+  check(again.trouble().empty(), "a path that arrived is no trouble");
+
+  // 가는 길이 없을 때, 로봇이 서 있다고 답한다: 거절처럼 다시 하지 않는다
+  check(again.move(Motion::straight({0.0}, {-1.0})) == "the arms stopped by themselves" && again.stopped(), "a robot that stands is not a refused path");
+
+  // 가는 길이 없을 때 눌렸다 바로 풀렸다
+  const auto topics = [&](bool on, const char* press) {
+    context.topics().publish(opencr_srf::E_STOP_PRESS_TOPIC_NAME, srf_engine::msgs::String{press}, srf_engine::QOS_LATCHED);
+    context.topics().publish(opencr_srf::E_STOP_TOPIC_NAME, srf_engine::msgs::Bool{on}, srf_engine::QOS_LATCHED);
+  };
+  topics(false, "");
+  ArmClient idle(context, "left", {"joint"});
+  wait("the idle client hears the arm", [&] { return context.topics().publish("joint_states", measured), context.topics().publish("left_joint_trajectory_controller/state", now), idle.ready(); });
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  check(!idle.stopped(), "no press, no stop");
+  topics(true, "a-1"), topics(false, "a-1");
+  wait("a press that is released at once is noticed", [&] { return idle.stopped(); });
+  const int then = sent;
+  check(idle.move(Motion::straight({0.0}, {0.3})) == "the E-STOP was pressed" && sent == then, "a press just before a path is sent holds it back");
+  ArmClient late(context, "left", {"joint"});
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  check(!late.stopped(), "a press from before the start is no stop");
+  topics(false, "a-2");  // true 를 못 들었다
+  wait("the name of the press alone tells it", [&] { return late.stopped(); });
 
   // 무게의 처짐을 미리 더 시킨다: 처음에는 지금 시키는 자리에서, 끝에서는 다
   ArmClient heavy(context, "left", {"joint"}, [](const auto&) { return srf_manipulation::Joints{0.1}; });

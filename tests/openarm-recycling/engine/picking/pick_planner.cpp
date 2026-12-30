@@ -294,7 +294,7 @@ std::optional<Pick> PickPlanner::pick(const BeltItem& whole, const std::vector<B
           stands = 0.0, approach = straight;
           if (!follow()) continue;
         }
-        if (!check_.path(arm_.joints(), {over}, with(now, arm_.joints(), from)).empty()) continue;
+        if (!check_.path(arm_.joints(), {approach->points.begin(), approach->points.end()}, with(now, arm_.joints(), from)).empty()) continue;
         auto grasp_motion = descend(meeting, {}, q, now);
         if (!grasp_motion) continue;
         pick.approach = std::move(*approach), pick.grasp = std::move(*grasp_motion);

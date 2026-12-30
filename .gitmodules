@@ -126,3 +126,7 @@
 	path = libs/openarm-srf
 	url = https://github.com/dooboostore-robotics/openarm-srf.git
 	branch = main
+[submodule "libs/browser-srf"]
+	path = libs/browser-srf
+	url = https://github.com/dooboostore-robotics/browser-srf.git
+	branch = main

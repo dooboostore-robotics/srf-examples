@@ -80,6 +80,7 @@ libs/                     the libraries and tools these examples use, as git sub
   realsense-srf/          Intel RealSense D400 camera driver
   iphone-srf/             iPhone on USB or Wi-Fi: IMU, camera, depth (SensorStream app)
   android-srf/            Android phone over USB or Wi-Fi: IMU (SensorServer app)
+  browser-srf/            the sensors of a browser (phone, PC) as topics: a tab of the web viewer
   picam-srf/              Raspberry Pi camera (CSI, libcamera)
   ros2-bridge-srf/        the ROS 2 bridge. The examples do not need it
   data-studio/            robot learning data: detection labels (the labeler), recordings cut into episodes (the editor)
@@ -258,6 +259,7 @@ Add a library in `CMakeLists.txt` and its nodes in `engine/engine.cpp`:
 | [srf](https://github.com/dooboostore-robotics/srf) | The `srf` command (topic · service · bag · discover) and in-process recording | `srf::bag` |
 | [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | An iPhone on USB or Wi-Fi as an IMU, camera and depth sensor (SensorStream app). From a real iPhone come the IMU and GPS, and over Wi-Fi depth and the colored point cloud | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [android-srf](https://github.com/dooboostore-robotics/android-srf) | An Android phone as an IMU (SensorServer app). Not yet tried with a real phone | `android_srf::android_srf` · `android_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [browser-srf](https://github.com/dooboostore-robotics/browser-srf) | Any phone or PC as sensors, from its browser and without an app: motion, touches, buttons, camera, microphone, GPS as topics, from the tab "Input" of the web viewer. Not yet tried with a real phone | `browser_srf::viz_web` |
 | [picam-srf](https://github.com/dooboostore-robotics/picam-srf) | The Raspberry Pi camera (CSI, libcamera) as a color camera. Not yet tried with a real Raspberry Pi | `picam_srf::picam_srf` · `picam_srf::hardware` · `picam_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [openarm-srf](https://github.com/dooboostore-robotics/openarm-srf) | OpenArm, two arms with grippers: E-STOP, limits, srf-control hardware interface. The arms of the simulator and real ones on CAN. It has not run on real arms yet | `openarm_srf::openarm_srf` · `openarm_srf::hardware` (CAN, Linux) · `openarm_srf::simulator` |
 | [opencr-srf](https://github.com/dooboostore-robotics/opencr-srf) · [lds03-srf](https://github.com/dooboostore-robotics/lds03-srf) · [realsense-srf](https://github.com/dooboostore-robotics/realsense-srf) | Hardware drivers: ROBOTIS OpenCR board (wheels, arm, IMU), LDS-03 lidar, RealSense D400 camera (libjpeg; librealsense2 for the real camera) | `opencr_srf::opencr_srf` · `lds03_srf::lds03_srf` · `realsense_srf::realsense_srf` |

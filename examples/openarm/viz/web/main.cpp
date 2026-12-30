@@ -1,10 +1,11 @@
-// 웹 화면: 두 팔의 모양과 좌표, 관절 값과 관절 움직이기 (openarm-srf/viz), 붙은 아이폰들과 그것으로 팔 움직이기 (front/teleop). robot (진짜 팔) 이나 simulator 에 붙는다
+// 웹 화면: 두 팔의 모양과 좌표, 관절 값과 관절 움직이기 (openarm-srf/viz), 붙은 아이폰들과 그것으로 팔 움직이기 (front/teleop), 화면을 연 기기의 센서 (browser-srf). robot (진짜 팔) 이나 simulator 에 붙는다
 #include <cstdio>
 #include <exception>
 #include <memory>
 #include <string>
 #include <utility>
 
+#include "browser_srf_web_plugin.hpp"
 #include "core/arm_teleop.hpp"
 #include "iphone_srf_web_plugin.hpp"
 #include "openarm_srf/arms/arms_config.hpp"
@@ -57,6 +58,7 @@ int main(int argc, char** argv) {
   iphone_srf::viz::Iphones phones;
   if (const auto listed = config.config("phones")) for (const auto& [prefix, own] : listed->as_object()) phones.push_back({.prefix = prefix});
   if (!phones.empty()) iphone_srf::viz::register_web_plugin(registry, std::move(phones));
+  browser_srf::viz::register_web_plugin(registry);  // 이 화면을 연 폰 · PC 의 센서를 토픽으로 (탭 "입력"). 팔은 아직 안 듣는다
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
 
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());

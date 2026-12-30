@@ -10,6 +10,7 @@ Now: the simulator of the belt with both robots, items that come at random, a co
 |---|---|
 | `simulator/` | the belt line: world, two robots, items, counting, pictures. The part without robots' controllers (`belt_world`) is also what `data-make` draws with |
 | `engine/planning/` | one arm in the world: IK, collision with belt and bins, where it reaches |
+| `engine/picking/` | the picking of one arm: which item, the way there and to the bin, sending it to the controller, stopping |
 | `configs/` | `line.yaml` (belt, bins, views, cameras), `items.yaml` (the items), `worlds/line.yaml` (belt, stands, bins, robots), `objects/` (open bins, items) |
 | `data-make/` | training pictures of the belt |
 | `ml/` | training of the detector |
@@ -38,7 +39,7 @@ The arm model v1.0 is not in this repository. `make-config.sh` takes its URDF an
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 ./make-config.sh --urdf arm.urdf --package openarm_description=DIR --package openarm_bimanual_moveit_config=DIR --package realsense2_description=DIR
 
-# in real time until Ctrl-C, robots at ports 9000 and 9001
+# in real time until Ctrl-C, robots at ports 9000 and 9001. Only this computer reaches them: --bind 0.0.0.0 opens them to the network without security, so anyone there can move the arms
 ./build/simulator --config artifacts/app.yaml --world configs/worlds/line.yaml
 
 # 300 s as fast as it goes, then the count and pictures: the views of `line.yaml` and the three cameras of each robot. No screen needed
@@ -47,8 +48,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 # where the hands reach on the belt, in numbers and drawn on it. --layout one_side: both robots on one side
 ./build/reach --config artifacts/app.yaml --world configs/worlds/line.yaml --pictures out
 
-ctest --test-dir build
+ctest --test-dir build  # e_stop runs the whole line for two minutes, and only where artifacts/app.yaml exists
 ```
+
+An arm that was stopped (E-STOP, or by itself) ends its picking, also when the E-STOP was pressed while it stood still. Releasing the E-STOP does not start it again: start the simulator again for that.
 
 Each robot has a chest camera and one on each wrist (`cameras` in `configs/line.yaml`: link, lens, tilt). All three look exactly where the URDF points them.
 

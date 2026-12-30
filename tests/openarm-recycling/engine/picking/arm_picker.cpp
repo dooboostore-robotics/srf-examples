@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <exception>
 #include <utility>
 
 namespace openarm_recycling {
@@ -41,27 +42,37 @@ bool ArmPicker::move(const Motion& motion, const std::stop_token& stop) {
     at_ = motion.points.back(), arrives_ = arm_.now() + motion.end();
     return true;
   }
-  refuse(why, stop);
+  if (!arm_.stopped()) refuse(why, stop);
   return false;
 }
 
 void ArmPicker::refuse(const std::string& why, const std::stop_token& stop) {
   ++refused_;
   std::printf("[%s] refused: %s\n", name_.c_str(), why.c_str()), std::fflush(stdout);
-  for (const double end = arm_.now() + 1.0; !stop.stop_requested() && arm_.now() < end;) std::this_thread::sleep_for(std::chrono::milliseconds(2));  // 로봇이 섰으면 모든 길이 거절된다: 사람이 풀 때까지 천천히 묻는다
-  at_ = arm_.resume();
+  for (const double end = arm_.now() + 1.0; !stop.stop_requested() && !arm_.stopped() && arm_.now() < end;) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  if (!arm_.stopped()) at_ = arm_.resume();
 }
 
 void ArmPicker::run(const std::stop_token& stop) {
+  std::string why;
+  try {
+    work(stop);
+    why = arm_.trouble();
+  } catch (const std::exception& error) {  // 제어기의 App 이 사라졌다 …
+    why = error.what();
+    arm_.halt();
+  }
+  if (!why.empty()) ++stopped_, std::printf("[%s] ends: %s\n", name_.c_str(), why.c_str()), std::fflush(stdout);
+}
+
+void ArmPicker::work(const std::stop_token& stop) {
   while (!arm_.ready()) if (!wait_until(arm_.now() + 0.05, stop)) return;
   arm_.measure_sag();
   at_ = arm_.begin();
   arm_.grip(ArmClient::kOpen);
   while (!stop.stop_requested()) {
-    if (const auto why = arm_.trouble(); !why.empty()) {
-      if (!arm_.refused_late()) break;  // 로봇이 섰다 (E-STOP …): 풀리는 순간 팔이 저절로 가면 안 된다
-      refuse(why, stop);
-    }
+    if (arm_.stopped()) break;  // 풀리는 순간 팔이 저절로 가면 안 된다
+    if (const auto why = arm_.trouble(); !why.empty()) refuse(why, stop);
     leave_middle();  // 멈춘 팔은 여기까지 안 온다: 빌린 채로 끝난다
     auto pick = depart(stop);
     if (!pick) pick = choose();
@@ -78,7 +89,6 @@ void ArmPicker::run(const std::stop_token& stop) {
     }
     wait_until(arm_.now() + 0.1, stop);
   }
-  if (const auto why = arm_.trouble(); !why.empty()) ++stopped_, std::printf("[%s] ends: %s\n", name_.c_str(), why.c_str()), std::fflush(stdout);
 }
 
 void ArmPicker::leave_middle() {
