@@ -13,6 +13,8 @@
 #include "items/item_counter.hpp"
 #include "items/item_feeder.hpp"
 #include "items/known_items.hpp"
+#include "policy/item_truth.hpp"
+#include "record/line_recorder.hpp"
 #include "openarm_srf/arms/arm_check.hpp"
 #include "robot_station.hpp"
 #include "srf_engine/app_config.hpp"
@@ -60,7 +62,9 @@ class BeltLine {
   ArmGap gap_;
   HandWatch hands_;
   KnownItems known_;
-  const std::string detector_;
+  std::unique_ptr<LineRecorder> recorder_;
+  ItemTruth truth_;
+  const std::string detector_, policy_;
   std::unique_ptr<const RobotFigure> figure_;  // 카메라에 보이는 로봇
   std::vector<std::unique_ptr<RobotStation>> robots_;
   std::vector<std::unique_ptr<DetectedItems>> detected_;  // 로봇마다

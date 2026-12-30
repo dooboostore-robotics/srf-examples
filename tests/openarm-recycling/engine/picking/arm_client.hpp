@@ -26,6 +26,8 @@ class ArmClient {
   [[nodiscard]] double now() const { return context_.now(); }
   [[nodiscard]] bool ready() const;                          // 두 제어기와 모든 관절의 소식이 왔다
   [[nodiscard]] std::map<std::string, double> pose() const;  // 로봇의 모든 관절 (잰 것)
+  [[nodiscard]] std::map<std::string, double> velocity() const;  // rad/s (잰 것)
+  [[nodiscard]] bool still() const;                                 // 이 팔이 서 있다 (잰 빠르기)
   srf_manipulation::Joints begin();                          // 제어기가 지금 시키는 자리: 여기서부터 이 클라이언트가 시킨다. 처짐은 여기서 0 부터 더해 간다
   [[nodiscard]] double finger() const;                       // m: 손가락이 있는 자리 (잰 것)
 
@@ -42,7 +44,12 @@ class ArmClient {
   [[nodiscard]] bool refused_late() const { return refused_late_; }
   // 까닭을 잊고 다시 계획할 자리: 제어기가 지금 시키는 자리에서 처짐의 몫을 뺀 곳. 무엇 때문에 끊겼든 팔은 거기서 잇는다
   srf_manipulation::Joints resume();
+  void skip_refused();  // 따라가는 걸음 (follow) 이 늦게 거절됐다: 그 걸음만 안 갔으니 세고 잊는다. 선 까닭은 안 지운다
+  [[nodiscard]] int skipped() const { return skipped_; }
   std::string grip(double opening);
+  // 있는 자리에서 q 까지 seconds 동안 곧게. 잇달아 부르면 새것이 앞의 것을 대신한다 (정책의 걸음). 처짐은 더하지 않는다.
+  //   빈 글, 또는 팔이 선 까닭. 거절된 걸음은 안 간 것뿐이라 말하지 않는다: 다음 걸음이 새로 묻는다
+  std::string follow(const srf_manipulation::Joints& q, double seconds);
 
  private:
   using State = srf_engine::msgs::control::JointTrajectoryControllerState;
@@ -51,12 +58,14 @@ class ArmClient {
   const std::vector<std::string> joints_;
   const std::string finger_;
   openarm_srf::ArmGoals arm_, gripper_;
+  int skipped_ = 0;         // 거절된 걸음
+  double gripped_ = kOpen;  // m: 마지막으로 시킨 손가락
   std::string trouble_;
   bool refused_late_ = false;  // trouble_ 이 거절이다
   mutable std::mutex mutex_;
   bool pressed_ = false;               // 이 클라이언트가 생긴 뒤로 E-STOP 이 걸린 적이 있다
   std::optional<std::string> press_;   // 마지막으로 들은 누름의 이름. 누를 때마다 새것이고 풀려도 남는다
-  std::map<std::string, double> pose_;
+  std::map<std::string, double> pose_, velocity_;
   State state_;
   const Sag weight_;
   srf_manipulation::Joints sag_, sent_sag_, last_sag_;  // 잰 나머지 · 마지막에 보낸 점에 든 나머지 · 그 앞의 길의 것

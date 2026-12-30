@@ -38,7 +38,9 @@ BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& o
       counter_(bins_),
       watch_(settings_.belt_speed()),
       known_(line_["belt"]["top"].as_double()),
-      detector_(options.detector) {
+      detector_(options.detector),
+      policy_(options.policy) {
+  if (!options.record.empty()) recorder_ = std::make_unique<LineRecorder>(options.record);
   check_ = std::make_unique<const openarm_srf::ArmCheck>(arms_);
   for (const auto& robot : settings().robots) {
     srf_engine::Context::Options app;
@@ -56,6 +58,8 @@ BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& o
     counter_.update(world, feeder_.items());
     known_.update(world, feeder_.items());
     gap_.update(world);
+    if (!policy_.empty()) truth_.update(world, feeder_.items());
+    if (recorder_) recorder_->update(world, feeder_.items());
     const auto items = known_.items();
     watch_.update(world.time(), items, BeltWatch::touching(world, items));
     hands_.update(world.time(), items, HandWatch::touched(world, items));
@@ -102,7 +106,7 @@ void BeltLine::pick() {
     }
     std::map<std::string, double> gains;
     for (const auto& [joint, motor] : config.arm.value().joints) gains[joint] = motor.gain;
-    pickers_.push_back(std::make_unique<RobotPicker>(robot->context(), arms_, *check_, srf_engine::msgs::Transform{{at.x, at.y, robot->body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(world_, at), robot->body().joint_positions(), belt(), bins[robot->body().name], *seen, gains, PickStyle::named(line_["picking"].as_string())));
+    pickers_.push_back(std::make_unique<RobotPicker>(robot->context(), arms_, *check_, srf_engine::msgs::Transform{{at.x, at.y, robot->body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(world_, at), robot->body().joint_positions(), belt(), bins[robot->body().name], *seen, gains, PickStyle::named(line_["picking"].as_string()), RobotPicker::Policy{policy_, &truth_}));
     pickers_.back()->start();
   }
 }

@@ -34,6 +34,8 @@ int run(const srf_engine::Args& args, const sigset_t& stop) {
   options.host = args.get("--bind", options.host);
   options.port = args.get("--port", options.port);
   options.detector = args.get("--detector");
+  options.policy = args.get("--policy");
+  options.record = args.get("--record");
   const double seconds = args.get("--seconds", 0.0);
   const std::string pictures = args.get("--pictures");
   const std::string film = args.get("--film");
@@ -82,7 +84,7 @@ int run(const srf_engine::Args& args, const sigset_t& stop) {
     for (std::size_t i = 0; i < robot->arms(); ++i) {
       const auto& arm = robot->arm(i);
       for (const auto& [kind, n] : arm.counts()) std::printf("[simulator] %s, %s: tried %d, brought %d, empty hand %d, lost %d, stuck %d, gone %d\n", arm.name().c_str(), kind.c_str(), n.tried, n.brought, n.empty, n.lost, n.stuck, n.gone);
-      std::printf("[simulator] %s: refused %d, stopped %d, borrowed the middle %d, kept a way %d, dropped it %d, at work %.0f s\n", arm.name().c_str(), arm.refused(), arm.stopped(), arm.borrowed(), arm.kept(), arm.dropped(), arm.worked());
+      std::printf("[simulator] %s: refused %d, steps of the policy refused %d, stopped %d, borrowed the middle %d, kept a way %d, dropped it %d, at work %.0f s\n", arm.name().c_str(), arm.refused(), arm.skipped(), arm.stopped(), arm.borrowed(), arm.kept(), arm.dropped(), arm.worked());
     }
   }
   if (pictures.empty()) return 0;
@@ -97,7 +99,7 @@ int run(const srf_engine::Args& args, const sigset_t& stop) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: simulator --config artifacts/app.yaml --world configs/worlds/line.yaml [--layout NAME] [--seed 1] [--pick [--speed 1]] [--seconds 60 [--pictures DIR [--film VIEW] [--film-from 0] [--film-every 0.5]]] [--detector http://127.0.0.1:8771/detect/belt_v5] [--port 9000] [--bind 127.0.0.1]\n");
+    std::fprintf(stderr, "usage: simulator --config artifacts/app.yaml --world configs/worlds/line.yaml [--layout NAME] [--seed 1] [--pick [--speed 1]] [--seconds 60 [--pictures DIR [--film VIEW] [--film-from 0] [--film-every 0.5]]] [--detector http://127.0.0.1:8771/detect/belt_v5] [--policy policy.onnx] [--record FILE] [--port 9000] [--bind 127.0.0.1]\n");
     return args.help() ? 0 : 2;
   }
   sigset_t stop;

@@ -12,6 +12,8 @@ struct BeltLineOptions {
   std::string host = "127.0.0.1";
   int port = 9000;  // 첫 로봇의 문. 다음 로봇은 +1
   std::string detector;  // 검출 서버의 주소 (http://…/detect/<모델>). 비면 물건의 종류도 시뮬레이터가 아는 것
+  std::string policy;  // 배운 정책 (policy.onnx). 비면 규칙으로 집는다
+  std::string record;  // 걸음마다 적을 파일 (LineRecorder). 비면 안 적는다
 };
 
 }  // namespace openarm_recycling

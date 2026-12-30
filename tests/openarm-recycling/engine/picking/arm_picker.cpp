@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <stdexcept>
+#include <string>
 #include <exception>
 #include <utility>
 
@@ -16,10 +18,11 @@ constexpr double kSoon = 1.0;        // s: 떠날 때가 이보다 멀면 아직
 constexpr double kRecheck = 0.25;    // s: 잡아 둔 길을 떠나기 이만큼 앞에 다시 본다
 constexpr double kEmpty = 0.0005;    // m: 이보다 더 닫혔으면 쥔 것이 없다. 빈손은 0.0001 안, 찌그러진 병의 접힌 데는 0.0014 부터 (시뮬레이터에서 잰 값)
 constexpr double kPatience = 4.0;    // s: 통으로 가는 길이 막혔을 때 기다리는 시간
+constexpr double kStands = 5.0;      // s: 길을 거둔 팔은 이 안에 선다. 아니면 무언가 잘못됐다: 이 팔은 그만둔다
 constexpr double kLetGo = 0.35;      // s: 손을 벌리고 물건이 떨어질 때까지
 }  // namespace
 
-ArmPicker::ArmPicker(std::string name, ArmClient& arm, const PickPlanner& planner, ItemSource& source, SharedMiddle& middle, const PickPlanner* whole, const PickStyle& style) : name_(std::move(name)), arm_(arm), planner_(planner), source_(source), middle_(middle), whole_(whole), style_(style) {}
+ArmPicker::ArmPicker(std::string name, ArmClient& arm, const PickPlanner& planner, ItemSource& source, SharedMiddle& middle, const PickPlanner* whole, const PickStyle& style, PolicyReach* reach) : name_(std::move(name)), arm_(arm), planner_(planner), source_(source), middle_(middle), whole_(whole), style_(style), reach_(reach) {}
 
 void ArmPicker::start() {
   thread_ = std::jthread([this](const std::stop_token& stop) { run(stop); });
@@ -49,7 +52,12 @@ bool ArmPicker::move(const Motion& motion, const std::stop_token& stop) {
 void ArmPicker::refuse(const std::string& why, const std::stop_token& stop) {
   ++refused_;
   std::printf("[%s] refused: %s\n", name_.c_str(), why.c_str()), std::fflush(stdout);
-  for (const double end = arm_.now() + 1.0; !stop.stop_requested() && !arm_.stopped() && arm_.now() < end;) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  arm_.halt();  // 새 길이 거절돼도 제어기는 앞의 길을 끝까지 간다: 세우고, 선 것을 본 다음 거기서 다시 계획한다
+  const double began = arm_.now();
+  while (!stop.stop_requested() && !arm_.stopped() && (arm_.now() < began + 1.0 || !arm_.still())) {
+    if (arm_.now() > began + kStands) throw std::runtime_error("the arm still moves " + std::to_string(static_cast<int>(kStands)) + " s after its path was cancelled");
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  }
   if (!arm_.stopped()) at_ = arm_.resume();
 }
 
@@ -62,6 +70,7 @@ void ArmPicker::run(const std::stop_token& stop) {
     why = error.what();
     arm_.halt();
   }
+  if (middle_.held_by(this) && arm_.still() && planner_.allows(planner_.of(arm_.pose()))) middle_.give_back(this);  // 가운데에서 선 팔은 빌린 채로 끝난다: 다른 팔이 들어오면 부딪친다
   if (!why.empty()) ++stopped_, std::printf("[%s] ends: %s\n", name_.c_str(), why.c_str()), std::fflush(stdout);
 }
 
@@ -79,7 +88,7 @@ void ArmPicker::work(const std::stop_token& stop) {
     if (pick) {
       kept_.reset();
       const double began = arm_.now();
-      carry_out(*pick, stop);
+      reach_ != nullptr ? reach_out(*pick, stop) : carry_out(*pick, stop);
       worked_ += arm_.now() - began;
       continue;
     }
@@ -158,15 +167,56 @@ void ArmPicker::carry_out(const Pick& planned, const std::stop_token& stop) {
   arm_.measure_sag();
   if (!move(pick->grasp, stop) || !wait_until(pick->close_at, stop)) return;
   arm_.grip(0.0);
-  auto bring = here().deliver(*pick, at_, arm_.pose());
+  auto way = here().deliver(*pick, at_, arm_.pose());
   if (!wait_until(pick->grasp_at + pick->grasp.end(), stop)) return;
   if (arm_.finger() < kEmpty) {
     ++count.empty;
     arm_.grip(ArmClient::kOpen);
     return;
   }
+  bring(*pick, std::move(way), count, stop);
+}
+
+void ArmPicker::rise(const std::stop_token& stop) {
+  constexpr double kUp = 0.15;  // m: 규칙의 길 찾기는 벨트에 이렇게 가까운 자리에서는 시작하지 못한다
   arm_.measure_sag();
-  for (const double until = arm_.now() + kPatience; !bring && arm_.now() < until && wait_until(arm_.now() + 0.2, stop);) bring = here().deliver(*pick, at_, arm_.pose());  // 다른 팔이 비킬 때까지
+  if (const auto way = here().up(at_, kUp); !way || !move(*way, stop) || !wait_until(arm_.now() + way->end(), stop)) return;
+  if (planner_.go(at_, planner_.wait(), arm_.pose())) return;
+  const auto back = Motion::straight(at_, planner_.wait());  // 제 자리 밖에 나가 있으면 규칙은 거기서 시작하지 않는다. 벨트 위로는 올라왔고, 두 팔의 충돌은 제어기가 본다
+  if (move(back, stop)) wait_until(arm_.now() + back.end(), stop);
+}
+
+void ArmPicker::reach_out(Pick pick, const std::stop_token& stop) {
+  constexpr double kSettle = 0.15;  // s: 마지막 걸음이 닿고, 제어기의 상태 (10 Hz) 가 그것을 말할 때까지
+  if (!wait_until(pick.start, stop)) return;
+  auto& count = counts_[pick.item.kind];
+  arm_.grip(ArmClient::kOpen);
+  last_ = pick.item.name;
+  source_.tried(last_);
+  ++count.tried;
+  const auto end = reach_->run(last_, stop);
+  if (end == PolicyReach::End::Stopped) return;
+  for (const double until = arm_.now() + kSettle; arm_.now() < until; arm_.skip_refused()) {  // 마지막 걸음이 거절됐어도 쥔 것은 통으로 간다
+    if (!wait_until(until, stop) && (stop.stop_requested() || arm_.stopped())) return;
+  }
+  at_ = arm_.begin();
+  const auto items = source_.items();
+  const auto held = std::find_if(items.begin(), items.end(), [&](const auto& item) { return item.name == last_; });
+  if (end == PolicyReach::End::Missed || held == items.end()) {
+    ++count.empty;
+    arm_.grip(ArmClient::kOpen);
+    rise(stop);
+    return;
+  }
+  const auto tip = here().tip(at_);  // 길을 찾는 쪽은 쥔 물건이 손 안 어디에 있는지 만난 자리로 안다
+  pick.item = *held, pick.item.velocity = {}, pick.close_at = held->time;
+  pick.meeting.at = tip.translation, pick.meeting.turn = tip.rotation;
+  bring(pick, here().deliver(pick, at_, arm_.pose()), count, stop);
+}
+
+void ArmPicker::bring(const Pick& pick, std::optional<Motion> bring, PickCount& count, const std::stop_token& stop) {
+  arm_.measure_sag();
+  for (const double until = arm_.now() + kPatience; !bring && arm_.now() < until && wait_until(arm_.now() + 0.2, stop);) bring = here().deliver(pick, at_, arm_.pose());  // 다른 팔이 비킬 때까지
   if (bring && move(*bring, stop)) {
     if (!wait_until(arm_.now() + bring->end(), stop)) return;
     arm_.finger() < kEmpty ? ++count.lost : ++count.brought;

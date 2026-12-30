@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
   std::map<std::string, double> gains;
   for (const auto& [joint, angle] : robot.body().joint_positions()) gains[joint] = 100.0;
   BrokenSource nothing;
-  RobotPicker broken(robot.context(), openarm_srf::ArmsConfig::load(config), line.check(), srf_engine::msgs::Transform{{at.x, at.y, robot.body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(line.world(), at), robot.body().joint_positions(), line.belt(), {{"left", {}}}, nothing, gains, PickStyle::named("bold"));
+  RobotPicker broken(robot.context(), openarm_srf::ArmsConfig::load(config), line.check(), srf_engine::msgs::Transform{{at.x, at.y, robot.body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(line.world(), at), robot.body().joint_positions(), line.belt(), {{"left", {}}}, nothing, gains, PickStyle::named("bold"), {});
   broken.start();
 
   line.start();

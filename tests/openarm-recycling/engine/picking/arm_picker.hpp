@@ -11,13 +11,15 @@
 #include "engine/picking/pick_count.hpp"
 #include "engine/picking/pick_planner.hpp"
 #include "engine/picking/shared_middle.hpp"
+#include "engine/policy/policy_reach.hpp"
 
 namespace openarm_recycling {
 
 class ArmPicker {
  public:
+  // reach: 배운 정책으로 집는다 (nullptr 이면 규칙으로). 고르기와 통으로 가기는 어느 쪽이든 규칙이다
   // planner: 제 자리에서의 길, whole: middle 을 빌렸을 때의 길 (빌려주지 않는 로봇이면 nullptr). 모두 이것보다 오래 산다
-  ArmPicker(std::string name, ArmClient& arm, const PickPlanner& planner, ItemSource& source, SharedMiddle& middle, const PickPlanner* whole, const PickStyle& style);
+  ArmPicker(std::string name, ArmClient& arm, const PickPlanner& planner, ItemSource& source, SharedMiddle& middle, const PickPlanner* whole, const PickStyle& style, PolicyReach* reach = nullptr);
   ~ArmPicker() { stop(); }
   void start();
   void stop();
@@ -25,6 +27,7 @@ class ArmPicker {
   // 멈춘 뒤에
   [[nodiscard]] const std::map<std::string, PickCount>& counts() const { return counts_; }  // 종류마다
   [[nodiscard]] int refused() const { return refused_; }  // 제어기가 거절한 길
+  [[nodiscard]] int skipped() const { return arm_.skipped(); }  // 제어기가 거절한 정책의 걸음
   [[nodiscard]] int stopped() const { return stopped_; }  // 멈춰서 그만뒀다 (E-STOP · 스스로 선 것 · 오류). 서 있을 때 눌린 것도다. 풀려도 다시 가지 않는다: 새로 시작하는 것은 사람이다
   [[nodiscard]] int borrowed() const { return borrowed_; }  // 가운데를 빌린 수
   [[nodiscard]] double worked() const { return worked_; }    // s: 집으러 가고 나르는 데 쓴 시간
@@ -45,6 +48,9 @@ class ArmPicker {
   [[nodiscard]] const PickPlanner& here() const { return middle_.held_by(this) ? *whole_ : planner_; }
   void leave_middle();  // 가운데 밖에 서 있으면 돌려준다
   void carry_out(const Pick& pick, const std::stop_token& stop);
+  void rise(const std::stop_token& stop);  // 물건들 사이에 내려가 있는 손을 곧게 들어 올려, 규칙이 이어 갈 수 있는 자리로
+  void reach_out(Pick pick, const std::stop_token& stop);  // carry_out 을 정책으로
+  void bring(const Pick& pick, std::optional<Motion> way, PickCount& count, const std::stop_token& stop);  // 쥔 것을 통 위에서 놓는다. way 가 비었으면 길이 날 때까지 기다린다
   bool wait_until(double time, const std::stop_token& stop) const;  // false: 그만두라거나 가던 길이 끊겼다
   void refuse(const std::string& why, const std::stop_token& stop);
   bool move(const Motion& motion, const std::stop_token& stop);  // 거절되면 세고 1 초 쉰다
@@ -56,6 +62,7 @@ class ArmPicker {
   SharedMiddle& middle_;
   const PickPlanner* const whole_;
   const PickStyle style_;
+  PolicyReach* const reach_;
   double worked_ = 0.0;          // s
   double arrives_ = 0.0;         // s: 마지막에 시킨 길이 끝나는 때
   srf_manipulation::Joints at_;  // 처짐을 뺀, 마지막에 시킨 자리

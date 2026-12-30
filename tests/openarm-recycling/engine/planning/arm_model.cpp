@@ -49,6 +49,11 @@ Joints ArmModel::of(const Pose& pose) const {
   return q;
 }
 
+srf_engine::msgs::Transform ArmModel::body() const {
+  for (const auto& [link, at] : chain_.link_transforms(chain_.lower)) if (link == "openarm_body_link0") return math::compose(world_from_robot_, at);  // 뿌리에 붙어 있다: 관절과 상관없다
+  throw std::runtime_error("the arm has no openarm_body_link0");
+}
+
 srf_engine::msgs::Transform ArmModel::tip(const Joints& q) const { return math::compose(world_from_robot_, chain_.fk(q)); }
 
 bool ArmModel::solve(const srf_engine::msgs::Transform& world_tip, const Joints& seed, Joints& q) const {

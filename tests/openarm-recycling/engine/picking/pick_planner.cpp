@@ -320,6 +320,13 @@ std::optional<Pick> PickPlanner::again(const Pick& pick, const BeltItem& item, c
   return out;
 }
 
+std::optional<Motion> PickPlanner::up(const Joints& from, double by) const {
+  auto over = arm_.tip(from);
+  over.translation.z += by;
+  Joints q;
+  return arm_.follow(over, from, q) ? std::optional(Motion::straight(from, q)) : std::nullopt;
+}
+
 std::optional<Pick> PickPlanner::still(const Pick& pick, const std::vector<BeltItem>& all_items, const Joints& from, const Pose& now) const {
   const auto seen = std::find_if(all_items.begin(), all_items.end(), [&](const auto& item) { return item.name == pick.item.name; });
   if (seen == all_items.end()) return std::nullopt;
