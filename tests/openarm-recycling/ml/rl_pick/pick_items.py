@@ -34,6 +34,9 @@ class PickItems:
         poses = (fits & ~flat).nonzero()  # (줄, 0 선 것 · 1 누운 것)
         self.poses, self.scan_poses, self.scanned = poses[poses[:, 0] < scanned], poses[poses[:, 0] >= scanned], scanned
         self.names = [row[1] for row in rows[scanned:]]
+        if unknown := set(cfg.scan_weak) - set(self.names if scans is not None else cfg.scan_weak):
+            raise ValueError(f"scan_weak: 스캔한 물건에 없다: {sorted(unknown)}")
+        self.scan_poses = torch.cat([self.scan_poses] + [self.scan_poses[self.scan_poses[:, 0] == scanned + self.names.index(name)] for name in cfg.scan_weak * 2 if scans is not None])
         self.table = {"half": half, "mass": torch.tensor([float(row[6]) for row in rows], device=device), "boxy": boxy, "kind": torch.tensor([self.kinds.index(row[0]) for row in rows], device=device)}
         n, rows_each = world.num_envs, torch.arange(world.num_envs, device=device)
         self.rows = rows_each

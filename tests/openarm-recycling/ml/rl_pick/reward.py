@@ -31,6 +31,10 @@ def lifted(env):
     return env.lifted
 
 
+def early(env):
+    return env.lifted * (1 - env.steps / env.max_steps)
+
+
 def idle(env):
     return torch.full((env.num_envs,), env.dt, device=env.device)
 
@@ -57,4 +61,4 @@ def lost(env):
 
 
 def reward_terms(weights):
-    return [RewardTerm(term.__name__, getattr(weights, term.__name__), term) for term in (progress, picked, deep, lifted, dropped, idle, bump, scrape, hit, outside, lost, action_change)]
+    return [RewardTerm(term.__name__, getattr(weights, term.__name__), term) for term in (progress, picked, deep, lifted, early, dropped, idle, bump, scrape, hit, outside, lost, action_change)]

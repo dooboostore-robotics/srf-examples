@@ -121,13 +121,22 @@ std::string ArmClient::grip(double opening) {
   if (stopped()) return trouble_;
   constexpr double kSpeed = 0.085;  // m/s. 제어기의 한계는 0.1
   gripper_.forget();  // 앞의 손짓이 어떻게 끝났든 이것을 시킨다
-  return gripper_.step({opening}, std::max(0.1, std::abs(opening - finger()) / kSpeed));
+  // 제어기는 시킨 자리에서 잇는다: 물건을 쥐면 손가락은 물건에서 서 있고 시킨 자리는 더 안쪽이다. 그 자리는 손가락과 마지막 목표 사이다
+  const double way = std::max(std::abs(opening - finger()), std::abs(opening - gripped_));
+  gripped_ = opening;
+  return gripper_.step({opening}, std::max(0.1, way / kSpeed));
 }
 
 std::string ArmClient::follow(const Joints& q, double seconds) {
-  static_cast<void>(arm_.refused());
-  if (auto why = arm_.trouble(); !why.empty()) return trouble_ = std::move(why);
-  return arm_.full() ? "" : arm_.step({q.begin(), q.end()}, seconds);
+  if (stopped()) return trouble_;  // 보내기 직전에 선 것 · 눌린 것도 남는다: 까닭은 지워지지 않는다
+  skip_refused();
+  if (arm_.full()) return {};
+  return trouble_ = arm_.step({q.begin(), q.end()}, seconds);
+}
+
+void ArmClient::skip_refused() {
+  if (trouble().empty() || !refused_late_) return;
+  ++skipped_, trouble_.clear(), refused_late_ = false;
 }
 
 const std::string& ArmClient::trouble() {

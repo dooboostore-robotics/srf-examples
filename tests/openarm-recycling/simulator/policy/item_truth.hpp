@@ -16,6 +16,7 @@ class ItemTruth : public PickSight {
  public:
   void update(const srf_simulator::World& world, const std::vector<LineItem>& items);  // 시뮬레이션 스레드에서 걸음마다
   [[nodiscard]] std::vector<float> see(const std::string& item, const HandView& hand, double left) const override;
+  [[nodiscard]] std::size_t size() const override { return 28; }
 
  private:
   struct Seen {

@@ -28,9 +28,6 @@ class PolicyReach {
   static constexpr double kGoalSpeed = 0.85;     // 한계의 이만큼: 잰 자리가 그새 옮겨 간 몫을 남긴다
   static constexpr double kSpeed = 0.9;          // 한계의 이만큼: 목표가 가는 가장 큰 빠르기
   static constexpr double kFingerSpeed = 0.085;  // m/s
-  static constexpr double kLift = 0.11;          // m: 닫은 자리에서 손이 이만큼 올라와
-  static constexpr double kHold = 0.45;          // s: 이 동안 쥐고 있으면 든 것 (배울 때는 0.3 – 0.9)
-  static constexpr double kEmpty = 0.0005;       // m: 이보다 더 닫혔으면 빈손 (ArmPicker 와 같다)
 
   [[nodiscard]] HandView view(const srf_manipulation::Joints& q) const;
   [[nodiscard]] std::vector<float> observe(const srf_manipulation::Joints& q, const srf_manipulation::Joints& v, double finger, const HandView& hand) const;
@@ -46,6 +43,7 @@ class PolicyReach {
   const double limit_, acceleration_;            // rad/s · rad/s²
   srf_manipulation::Joints lower_, upper_;
   srf_manipulation::Joints target_, rate_;       // 거울로 본 뒤의 관절 목표와 그 빠르기
+  srf_manipulation::Joints sent_;                // 다음 걸음 때 제어기가 시키고 있을 자리
   std::array<float, 8> previous_{};              // 앞 행동 (−1 … 1)
   double opening_ = ArmClient::kOpen;            // 손가락에 시킨 자리
   bool closed_ = false;

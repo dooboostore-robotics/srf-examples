@@ -27,6 +27,7 @@ class ArmPicker {
   // 멈춘 뒤에
   [[nodiscard]] const std::map<std::string, PickCount>& counts() const { return counts_; }  // 종류마다
   [[nodiscard]] int refused() const { return refused_; }  // 제어기가 거절한 길
+  [[nodiscard]] int skipped() const { return arm_.skipped(); }  // 제어기가 거절한 정책의 걸음
   [[nodiscard]] int stopped() const { return stopped_; }  // 멈춰서 그만뒀다 (E-STOP · 스스로 선 것 · 오류). 서 있을 때 눌린 것도다. 풀려도 다시 가지 않는다: 새로 시작하는 것은 사람이다
   [[nodiscard]] int borrowed() const { return borrowed_; }  // 가운데를 빌린 수
   [[nodiscard]] double worked() const { return worked_; }    // s: 집으러 가고 나르는 데 쓴 시간
@@ -47,7 +48,8 @@ class ArmPicker {
   [[nodiscard]] const PickPlanner& here() const { return middle_.held_by(this) ? *whole_ : planner_; }
   void leave_middle();  // 가운데 밖에 서 있으면 돌려준다
   void carry_out(const Pick& pick, const std::stop_token& stop);
-  void rise(const std::stop_token& stop);  // 물건들 사이에 내려가 있는 손을 곧게 들어 올려, 규칙이 이어 갈 수 있는 자리로
+  void rise(const std::stop_token& stop);  // 물건들 사이에 내려가 있는 손을 곧게 들어 올려, 규칙이 이어 갈 수 있는 자리로. 끝내 못 가면 던진다: 이 팔은 끝난다
+  void let_go(const std::stop_token& stop);  // 손을 벌리고 물건이 빠질 때까지
   void reach_out(Pick pick, const std::stop_token& stop);  // carry_out 을 정책으로
   void bring(const Pick& pick, std::optional<Motion> way, PickCount& count, const std::stop_token& stop);  // 쥔 것을 통 위에서 놓는다. way 가 비었으면 길이 날 때까지 기다린다
   bool wait_until(double time, const std::stop_token& stop) const;  // false: 그만두라거나 가던 길이 끊겼다

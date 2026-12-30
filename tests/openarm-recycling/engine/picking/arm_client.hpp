@@ -17,7 +17,8 @@ namespace openarm_recycling {
 
 class ArmClient {
  public:
-  static constexpr double kOpen = 0.044;  // m: 손가락 하나가 다 벌린 자리
+  static constexpr double kOpen = 0.044;    // m: 손가락 하나가 다 벌린 자리
+  static constexpr double kEmpty = 0.0005;  // m: 이보다 더 닫혔으면 쥔 것이 없다. 빈손은 0.0001 안, 찌그러진 병의 접힌 데는 0.0014 부터 (시뮬레이터에서 잰 값)
 
   using Sag = std::function<srf_manipulation::Joints(const srf_manipulation::Joints&)>;
   // side: left · right, sag: 그 자세에서 무게에 처지는 만큼 (rad). 비면 잰 것만 쓴다
@@ -44,6 +45,8 @@ class ArmClient {
   [[nodiscard]] bool refused_late() const { return refused_late_; }
   // 까닭을 잊고 다시 계획할 자리: 제어기가 지금 시키는 자리에서 처짐의 몫을 뺀 곳. 무엇 때문에 끊겼든 팔은 거기서 잇는다
   srf_manipulation::Joints resume();
+  void skip_refused();  // 따라가는 걸음 (follow) 이 늦게 거절됐다: 그 걸음만 안 갔으니 세고 잊는다. 선 까닭은 안 지운다
+  [[nodiscard]] int skipped() const { return skipped_; }
   std::string grip(double opening);
   // 있는 자리에서 q 까지 seconds 동안 곧게. 잇달아 부르면 새것이 앞의 것을 대신한다 (정책의 걸음). 처짐은 더하지 않는다.
   //   빈 글, 또는 팔이 선 까닭. 거절된 걸음은 안 간 것뿐이라 말하지 않는다: 다음 걸음이 새로 묻는다
@@ -56,6 +59,8 @@ class ArmClient {
   const std::vector<std::string> joints_;
   const std::string finger_;
   openarm_srf::ArmGoals arm_, gripper_;
+  int skipped_ = 0;         // 거절된 걸음
+  double gripped_ = kOpen;  // m: 마지막으로 시킨 손가락
   std::string trouble_;
   bool refused_late_ = false;  // trouble_ 이 거절이다
   mutable std::mutex mutex_;

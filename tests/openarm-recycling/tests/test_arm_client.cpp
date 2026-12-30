@@ -49,6 +49,11 @@ int main() {
     if (sent != mine) result.error_code = FollowJointTrajectoryResult::INVALID_GOAL, result.error_string = "replaced", handle.request_cancel();
     return result;
   }, {}, 2);
+  std::atomic<double> grip_seconds{0.0};
+  Server gripper(context, "left_gripper_controller/follow_joint_trajectory", [&](auto& handle) {
+    grip_seconds = handle.goal().trajectory.points.back().time_from_start;
+    return FollowJointTrajectoryResult{};
+  }, {}, 2);
   ArmClient arm(context, "left", {"joint"});
   srf_engine::msgs::JointState measured;
   measured.name = {"joint", "openarm_left_finger_joint1"}, measured.position = {0.0, 0.0};
@@ -61,6 +66,17 @@ int main() {
   measured.velocity = {0.0, 0.5};
   wait("an arm is still while only the finger moves", [&] { return context.topics().publish("joint_states", measured), arm.still(); });
   check(arm.trouble().empty(), "no path, no trouble");
+  // 물건을 쥐면 손가락은 시킨 자리 (0) 에 못 간다. 다시 벌리는 길은 시킨 자리에서부터라 더 길다: 짧게 시키면 제어기가 거절한다 (0.1 m/s)
+  measured.position = {0.0, 0.03}, measured.velocity = {0.0, 0.0};
+  wait("the client hears the finger", [&] { return context.topics().publish("joint_states", measured), arm.finger() == 0.03; });
+  check(arm.grip(0.0).empty(), "the hand closes");
+  wait("the gripper hears it", [&] { return grip_seconds > 0.0; });
+  grip_seconds = 0.0;
+  check(arm.grip(ArmClient::kOpen).empty(), "the hand opens");
+  wait("the gripper hears it", [&] { return grip_seconds > 0.0; });
+  check(grip_seconds * 0.1 >= ArmClient::kOpen, "the way back starts where the hand was told to be");
+  measured.position = {0.0, 0.0};
+  wait("the client hears the finger", [&] { return context.topics().publish("joint_states", measured), arm.finger() == 0.0; });
   check(arm.move(Motion::straight({0.0}, {10.0})) == "too far", "a refusal comes back at once");
   check(arm.trouble().empty(), "a refused path is not a stopped one");
   check(arm.move(Motion::straight({0.0}, {0.5})).empty() && arm.trouble().empty(), "a path on its way is no trouble");
@@ -73,6 +89,10 @@ int main() {
   wait("a late refusal is told", [&] { return arm.trouble() == "too far"; });
   check(arm.refused_late() && arm.resume() == srf_manipulation::Joints{0.0} && arm.trouble().empty() && !arm.refused_late(), "after a late refusal the arm goes on from where it is told to be");
   check(arm.move(Motion::straight({0.0}, {0.4})).empty(), "the arm goes on after a late refusal");
+  // 따라가는 걸음: 거절된 것은 그 걸음만 안 가고, 세어 둔다
+  check(arm.follow({12.0}, 0.1).empty(), "a step is sent without waiting for the answer");
+  wait("the refusal of the step comes", [&] { return !arm.trouble().empty(); });
+  check(arm.follow({0.4}, 0.1).empty() && arm.skipped() == 1 && arm.trouble().empty(), "the next step goes, and the refused one is counted");
   stop = true;
   wait("a path that is stopped on its way says why", [&] { return arm.trouble() == "the E-STOP is on"; });
   stop = false;
@@ -107,6 +127,7 @@ int main() {
   topics(true, "a-1"), topics(false, "a-1");
   wait("a press that is released at once is noticed", [&] { return idle.stopped(); });
   const int then = sent;
+  check(idle.follow({0.3}, 0.1) == "the E-STOP was pressed" && idle.stopped() && sent == then, "a press holds back a step of a policy too, and the reason stays");
   check(idle.move(Motion::straight({0.0}, {0.3})) == "the E-STOP was pressed" && sent == then, "a press just before a path is sent holds it back");
   ArmClient late(context, "left", {"joint"});
   std::this_thread::sleep_for(std::chrono::milliseconds(100));

@@ -83,8 +83,8 @@ int run(const srf_engine::Args& args, const sigset_t& stop) {
   for (const auto& robot : line.pickers()) {
     for (std::size_t i = 0; i < robot->arms(); ++i) {
       const auto& arm = robot->arm(i);
-      for (const auto& [kind, n] : arm.counts()) std::printf("[simulator] %s, %s: tried %d, brought %d, empty hand %d, lost %d, stuck %d, gone %d\n", arm.name().c_str(), kind.c_str(), n.tried, n.brought, n.empty, n.lost, n.stuck, n.gone);
-      std::printf("[simulator] %s: refused %d, stopped %d, borrowed the middle %d, kept a way %d, dropped it %d, at work %.0f s\n", arm.name().c_str(), arm.refused(), arm.stopped(), arm.borrowed(), arm.kept(), arm.dropped(), arm.worked());
+      for (const auto& [kind, n] : arm.counts()) std::printf("[simulator] %s, %s: tried %d, brought %d, empty hand %d, lost %d, stuck %d, another item %d, gone %d\n", arm.name().c_str(), kind.c_str(), n.tried, n.brought, n.empty, n.lost, n.stuck, n.other, n.gone);
+      std::printf("[simulator] %s: refused %d, steps of the policy refused %d, stopped %d, borrowed the middle %d, kept a way %d, dropped it %d, at work %.0f s\n", arm.name().c_str(), arm.refused(), arm.skipped(), arm.stopped(), arm.borrowed(), arm.kept(), arm.dropped(), arm.worked());
     }
   }
   if (pictures.empty()) return 0;

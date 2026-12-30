@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <thread>
 
+#include "engine/policy/lift_watch.hpp"
 #include "srf_engine/math.hpp"
 
 namespace openarm_recycling {
@@ -15,11 +16,15 @@ using srf_manipulation::Joints;
 
 namespace {
 constexpr double kEpisode = 8.0;  // s: 배울 때의 한 판
+constexpr std::size_t kOwn = 49;  // observe() 의 수
+constexpr int kActions = 8;       // 관절 일곱 · 손
 }
 
 PolicyReach::PolicyReach(ArmClient& arm, const ArmModel& model, const PickSight& sight, const std::string& onnx, double belt, double limit) : arm_(arm), model_(model), sight_(sight), mirror_(model.side() == "right"), limit_(limit), acceleration_(3.0 + 7.0 * (limit - 1.0)) {
   if (limit < 1.0 || limit > 2.0) throw std::invalid_argument("the policy learned limits of 1.0 to 2.0 rad/s, not " + std::to_string(limit));
   policy_.load(onnx);
+  const auto seen = static_cast<std::int64_t>(kOwn + sight.size());
+  if (policy_.inputs() != seen || policy_.outputs() != kActions) throw std::runtime_error(onnx + " takes " + std::to_string(policy_.inputs()) + " numbers and gives " + std::to_string(policy_.outputs()) + ", not " + std::to_string(seen) + " and " + std::to_string(kActions));
   const auto body = model.body();
   belt_ = mirror_.vector(math::rotate(math::conjugate(body.rotation), {belt, 0.0, 0.0})).y;
   const auto a = mirror_.joints(model.lower()), b = mirror_.joints(model.upper());
@@ -66,9 +71,9 @@ void PolicyReach::grip(bool closed) {
 
 PolicyReach::End PolicyReach::run(const std::string& item, const std::stop_token& stop) {
   const double began = arm_.now();
-  target_ = mirror_.joints(arm_.begin()), rate_.assign(target_.size(), 0.0), previous_.fill(0.0F);
+  target_ = mirror_.joints(arm_.begin()), sent_ = target_, rate_.assign(target_.size(), 0.0), previous_.fill(0.0F);
   opening_ = ArmClient::kOpen, closed_ = false;
-  double closed_at = 0.0, held_since = -1.0;  // 닫을 때의 손의 높이 · 쥔 채 올라와 있는 때부터
+  LiftWatch lift;
   for (double next = began; !stop.stop_requested();) {
     const double now = arm_.now();
     if (now < next) {
@@ -85,16 +90,19 @@ PolicyReach::End PolicyReach::run(const std::string& item, const std::stop_token
     if (more.empty()) return End::Missed;
     seen.insert(seen.end(), more.begin(), more.end());
     const auto action = policy_.run(seen);
+    if (!std::all_of(action.begin(), action.end(), [](float value) { return std::isfinite(value); })) throw std::runtime_error("the policy gave a number that is not finite");  // 손은 그대로 두고 이 팔은 그만둔다
     advance(action, q);
     const bool closing = action[7] <= 0.0F;
-    if (closing && !closed_) closed_at = hand.tip.z;
+    if (closing && opening_ >= ArmClient::kOpen - 1e-6) lift.closing(hand.tip.z);  // 쥔 채 잠깐 벌리라 한 것은 새로 닫는 것이 아니다
     grip(closing);
-    const bool up = closed_ && finger > kEmpty && hand.tip.z > closed_at + kLift;
-    if (!up) held_since = -1.0;
-    else if (held_since < 0.0) held_since = now;
-    if (up && now - held_since >= kHold) return End::Lifted;
+    if (lift.lifted(now, opening_, finger, hand.tip.z)) {
+      grip(true);  // 마지막 걸음이 벌리라 했어도 통까지는 쥐고 간다
+      return End::Lifted;
+    }
+    // 제어기는 시킨 자리에서 잇고, 잰 자리에서의 빠르기도 본다: 둘 가운데 먼 쪽으로 시간을 정한다
     double seconds = kPeriod;
-    for (std::size_t i = 0; i < q.size(); ++i) seconds = std::max(seconds, std::abs(target_[i] - q[i]) / (kGoalSpeed * limit_));
+    for (std::size_t i = 0; i < q.size(); ++i) seconds = std::max(seconds, std::max(std::abs(target_[i] - q[i]), std::abs(target_[i] - sent_[i])) / (kGoalSpeed * limit_));
+    for (std::size_t i = 0; i < q.size(); ++i) sent_[i] += (target_[i] - sent_[i]) * kPeriod / seconds;
     if (!arm_.follow(mirror_.joints(target_), seconds).empty()) return End::Stopped;
   }
   return End::Stopped;

@@ -29,6 +29,7 @@ ARM = [f"{ROBOT}joint{i}" for i in range(1, 8)]
 FINGERS = [f"{ROBOT}finger_joint{i}" for i in (1, 2)]
 SOLID = [f"{ROBOT}{part}" for part in ("link5", "link6", "link7", "hand", "camera_link", "camera_mount", "camera_body")]  # 부딪히는 팔: 손목 아래. 위쪽은 벨트에 안 닿는다
 FINGER_BODIES = [f"{ROBOT}{side}_finger" for side in ("left", "right")]
+SEEN_FINGERS = 2  # geom 의 묶음: 손목 카메라에 로봇 가운데 손가락만 보인다 (rl_pick_depth)
 BELT, SIDES = "object_geom_0", ("static_geom_0", "static_geom_1", "static_geom_24", "static_geom_25")  # 벨트의 윗면 · 난간
 
 
@@ -46,6 +47,8 @@ def make_model(path, scans=None):
     for geom in range(model.ngeom):
         if geom not in keep and model.geom_bodyid[geom] not in bodies:
             model.geom_contype[geom] = model.geom_conaffinity[geom] = 0
+        if model.body(model.geom_bodyid[geom]).name in FINGER_BODIES:
+            model.geom_group[geom] = SEEN_FINGERS
     return model
 
 
@@ -89,7 +92,7 @@ class RlPickEnv(BaseEnv):
         zeros = lambda *shape, **kw: torch.zeros(n, *shape, device=device, **kw)
         self.target, self.opening, self.told = zeros(7), zeros(), zeros(7)  # 관절 목표 · 손가락 목표 · 앞 걸음의 관절 목표
         self.rate, self.sent, self.slope = zeros(7), zeros(7), zeros(7)  # 목표의 빠르기 · 제어기가 시키는 자리와 그 빠르기
-        self.goals, self.delay = zeros(4, 7), zeros(dtype=torch.long)  # 보낸 목표들 (새것부터) · 늦는 틱
+        self.goals, self.delay = zeros(cfg.action.delay[1] // cfg.ticks + 2, 7), zeros(dtype=torch.long)  # 보낸 목표들 (새것부터) · 늦는 틱
         self.motor = VelocityProfile(zeros(7), *cfg.robot.motor)
         self.gain = world.field("actuator_gainprm")[0, self.arm_u, 0].clone()
         self.bins = torch.tensor(cfg.carry.bins, device=device)
@@ -100,30 +103,9 @@ class RlPickEnv(BaseEnv):
         self.held = self.bumped = self.scraped = self.lifted = self.lost = zeros(dtype=torch.bool)
         self.touch, self.hardest, self.first_at = zeros(2), zeros(), zeros(3)
         self.limit = torch.ones(n, 1, device=device)  # rad/s: 이 판의 관절 빠르기 한계
-        term = ObservationTerm
         self.set_terms(
             actions=[ActionTerm("joint_rate", "", -1.0, 1.0, 7), ActionTerm("grip", "", -1.0, 1.0)],
-            observations={"policy": [
-                term("joint_position", 7, "rad", lambda e: e.joints),
-                term("joint_velocity", 7, "rad/s", lambda e: e.world.qvel[:, e.arm_v]),
-                term("joint_lead", 7, "rad", lambda e: e.target - e.joints),
-                term("target_rate", 7, "rad/s", lambda e: e.rate),
-                term("finger", 2, "m", lambda e: torch.stack([e.world.qpos[:, e.finger_q[0]], e.opening], 1)),
-                term("previous_action", 8, "", lambda e: e.action / e.actions.high),
-                term("tip", 3, "m", lambda e: e.tip),
-                term("tip_frame", 6, "", lambda e: e.tip_frame[:, :, 1:].reshape(-1, 6)),
-                term("belt_speed", 1, "m/s", lambda e: e.speed[:, None]),
-                term("speed_limit", 1, "rad/s", lambda e: e.limit),
-                # 여기부터 정답: student 는 못 본다
-                term("item_from_tip", 3, "m", lambda e: e.item_in_hand),
-                term("item_axes", 6, "", lambda e: e.axes_in_hand),
-                term("item_at", 3, "m", lambda e: e.item_at),
-                term("item_velocity", 6, "", lambda e: e.item_velocity),
-                term("item_shape", 6, "", lambda e: torch.cat([e.items.half, e.items.mass[:, None], e.items.friction[:, None], e.items.boxy[:, None].float()], 1)),
-                term("item_touch", 2, "", lambda e: e.touch),
-                term("carried_for", 1, "s", lambda e: e.carried_for[:, None]),
-                term("time_left", 1, "s", lambda e: (e.max_steps - e.steps)[:, None] * e.dt),
-            ]},
+            observations=self.observation_terms(),
             rewards=reward_terms(cfg.rewards),
             terminations=[
                 TerminationTerm("lifted", lambda e: e.lifted),
@@ -133,6 +115,41 @@ class RlPickEnv(BaseEnv):
             ],
             events=[EventTerm("item", RlPickEnv.place_item), EventTerm("arm", RlPickEnv.place_arm)],
         )
+
+    @staticmethod
+    def own_terms():
+        """로봇이 스스로 아는 것 (차례는 engine/policy/policy_reach.cpp 와 같다)"""
+        term = ObservationTerm
+        return [
+            term("joint_position", 7, "rad", lambda e: e.joints),
+            term("joint_velocity", 7, "rad/s", lambda e: e.world.qvel[:, e.arm_v]),
+            term("joint_lead", 7, "rad", lambda e: e.target - e.joints),
+            term("target_rate", 7, "rad/s", lambda e: e.rate),
+            term("finger", 2, "m", lambda e: torch.stack([e.world.qpos[:, e.finger_q[0]], e.opening], 1)),
+            term("previous_action", 8, "", lambda e: e.action / e.actions.high),
+            term("tip", 3, "m", lambda e: e.tip),
+            term("tip_frame", 6, "", lambda e: e.tip_frame[:, :, 1:].reshape(-1, 6)),
+            term("belt_speed", 1, "m/s", lambda e: e.speed[:, None]),
+            term("speed_limit", 1, "rad/s", lambda e: e.limit),
+        ]
+
+    @staticmethod
+    def truth_terms():
+        """정답: 로봇에서는 모른다 (차례는 simulator/policy/item_truth.cpp 와 같다)"""
+        term = ObservationTerm
+        return [
+            term("item_from_tip", 3, "m", lambda e: e.item_in_hand),
+            term("item_axes", 6, "", lambda e: e.axes_in_hand),
+            term("item_at", 3, "m", lambda e: e.item_at),
+            term("item_velocity", 6, "", lambda e: e.item_velocity),
+            term("item_shape", 6, "", lambda e: torch.cat([e.items.half, e.items.mass[:, None], e.items.friction[:, None], e.items.boxy[:, None].float()], 1)),
+            term("item_touch", 2, "", lambda e: e.touch),
+            term("carried_for", 1, "s", lambda e: e.carried_for[:, None]),
+            term("time_left", 1, "s", lambda e: (e.max_steps - e.steps)[:, None] * e.dt),
+        ]
+
+    def observation_terms(self):
+        return {"policy": self.own_terms() + self.truth_terms()}
 
     def raw(self, world):
         return {"qpos": self.world.qpos[world].tolist(), "qvel": self.world.qvel[world].tolist()}
@@ -191,6 +208,9 @@ class RlPickEnv(BaseEnv):
     def place_arm(self, mask):
         cfg = self.cfg.start
         joints = torch.tensor(cfg.pose, device=self.device) + self.uniform(-cfg.spread, cfg.spread, 7)
+        if cfg.ready:
+            move = torch.tensor(cfg.ready, device=self.device) - torch.tensor(cfg.pose, device=self.device)
+            joints += ((self.uniform(0, 1) < 0.5) & (self.speed < 0))[:, None] * move[torch.randint(len(move), (self.num_envs,), generator=self.random, device=self.device)]
         joints[:, 6] = torch.where(self.uniform(0, 1) < cfg.turned, self.lower[6] + (self.upper[6] - self.lower[6]) * self.uniform(0, 1), joints[:, 6])  # 한계 안에서 고르게: 자르면 반이 한계에 붙어 시작한다
         joints = joints.clamp(self.lower, self.upper)
         if self.pregrasp is not None:

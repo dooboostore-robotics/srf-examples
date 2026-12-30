@@ -70,6 +70,15 @@ class ScanBody(ItemBody):
             self.mesh[i, k] = model.mesh(scans.mesh(i, k)).id
             for name, values in self.parts.items():
                 values[i, k] = place(getattr(made, name)[geom])
+        # 광선은 빈 자리 (-1) 를 모른다: 보는 동안만 첫 조각을 겹쳐 둔다
+        gone = self.mesh < 0
+        self.shown = torch.where(gone, self.mesh[:, :1], self.mesh)
+        for name in ("geom_pos", "geom_quat"):
+            self.parts[name] = torch.where(gone[:, :, None], self.parts[name][:, :1], self.parts[name])
+
+    def show(self, which, on):
+        """which (세상,): 몇째 물건 (-1 이면 안 쓴다). on: 광선이 보는 동안 True"""
+        self.world.field("geom_dataid")[:, self.geoms] = (self.shown if on else self.mesh)[which.clamp(min=0)]
 
     def form(self, mask, which):
         """which (세상,): 몇째 물건"""
