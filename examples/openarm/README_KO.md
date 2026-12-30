@@ -26,6 +26,7 @@ flowchart LR
 | `./run-robot.sh` · `./stop-robot.sh` | 진짜 팔. 사람이 켤 때까지 힘이 없다. `PORT=9000`. `--read-only`: 켜 달라고 해도 거절한다 |
 | `./run-lifecycle.sh` | 노드의 상태, `ros2 lifecycle` 처럼: `get openarm`, `set openarm activate`, `set openarm deactivate`. `SERVER=127.0.0.1:9000` |
 | `./run-viz-web.sh` · `./stop-viz-web.sh` | 화면 http://localhost:8080/. `SERVER=127.0.0.1:9000` `WEB_PORT=8080` |
+| `./run-phone-input.sh` | 시뮬레이터와 HTTPS 화면을 한 번에, [휴대폰 브라우저](#아무-휴대폰--컴퓨터나-브라우저로) 용: 열 주소를 찍는다. Ctrl-C 로 둘 다 꺼진다. `PORT=9020` `WEB_PORT=8443` `BIND=0.0.0.0` `CERTIFICATE=~/.srf/https` |
 | `./run-viz-qt.sh` | 화면을 Qt 창으로. `SERVER=127.0.0.1:9000` |
 | `./run-viz-tui.sh` | 화면을 터미널로 (SSH 로도). `SERVER=127.0.0.1:9000` |
 | `./run-move.sh` | 명령줄에서 관절 몇 개를 옮긴다. `SERVER=127.0.0.1:9000` |
@@ -126,6 +127,10 @@ Qt 창과 터미널에도 같은 칸이 있다: 같은 값, 같은 단추, 같�
 
 - "waiting for the iPhone" 이 그대로면 이 컴퓨터의 방화벽이 포트를 막았을 수 있다. ufw 라면: `sudo ufw allow from <내 네트워크, 예: 192.168.0.0/24> to any port 5678:5679 proto tcp`.
 - **믿는 와이파이에서만.** 폰이 보내는 것은 암호화되지 않고, 그 안의 어느 기기든 폰 대신 붙을 수 있다. 폰으로 움직이는 동안이면 그 기기가 팔을 움직인다.
+
+### 아무 휴대폰 · 컴퓨터나, 브라우저로
+
+웹 화면의 **입력** 탭 ([browser-srf](https://github.com/dooboostore-robotics/browser-srf)) 은 그 화면을 연 기기의 움직임 · 터치 · 단추 · 카메라 · 마이크 … 를 고른 App 에 `<prefix>/…` 로 보낸다. 휴대폰은 https 로 열어야 한다: `./run-phone-input.sh` 가 시뮬레이터와 같이 켠다. 여기에는 아직 듣는 것이 없어 팔은 움직이지 않는다. **단 prefix 가 `iphone_left` · `iphone_right` 이면 다르다**: 그 `<prefix>/imu/data` 는 사람이 시작을 누른 뒤 [팔을 움직이는](#폰으로-팔-움직이기) 바로 그 토픽이다.
 
 ### 폰으로 팔 움직이기
 

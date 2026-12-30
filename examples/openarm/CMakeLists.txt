@@ -65,9 +65,10 @@ target_link_libraries(move PRIVATE openarm_srf::arms)  # configs/arms.yaml
 
 add_subdirectory(${_libs}/srf-tf/viz ${CMAKE_CURRENT_BINARY_DIR}/srf-tf_viz)
 add_subdirectory(${_libs}/iphone-srf/viz ${CMAKE_CURRENT_BINARY_DIR}/iphone-srf_viz)
+add_subdirectory(${_libs}/browser-srf/viz ${CMAKE_CURRENT_BINARY_DIR}/browser-srf_viz)
 add_executable(viz_web viz/web/main.cpp viz/web/iphone_imu_arm_teleop_web_plugin.cpp)
 target_include_directories(viz_web PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(viz_web PRIVATE openarm_viz openarm_srf::viz_web srf_viz::web srf_tf::viz_web iphone_srf::viz_web)
+target_link_libraries(viz_web PRIVATE openarm_viz openarm_srf::viz_web srf_viz::web srf_tf::viz_web iphone_srf::viz_web browser_srf::viz_web)
 target_compile_definitions(viz_web PRIVATE OPENARM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz/web")
 srf_viz_web_library(viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/web/front/*.ts → artifacts/viz/web/openarm.js
 srf_engine_translations(viz_web)  # artifacts/lang

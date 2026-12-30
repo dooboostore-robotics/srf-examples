@@ -5,10 +5,10 @@
 #include <string>
 #include <vector>
 
-#include "openarm_srf/arms/arm_check.hpp"
 #include "engine/picking/arm_picker.hpp"
 #include "engine/picking/shared_middle.hpp"
 #include "engine/planning/arm_model.hpp"
+#include "openarm_srf/arms/arm_check.hpp"
 
 namespace openarm_recycling {
 

@@ -26,6 +26,7 @@ No ROS node runs here, but ROS 2 has to be installed: `make-config.sh` finds the
 | `./run-robot.sh` · `./stop-robot.sh` | The real arms, without torque until a person activates them. `PORT=9000`. `--read-only`: they cannot be activated either |
 | `./run-lifecycle.sh` | The state of a node, as `ros2 lifecycle`: `get openarm`, `set openarm activate`, `set openarm deactivate`. `SERVER=127.0.0.1:9000` |
 | `./run-viz-web.sh` · `./stop-viz-web.sh` | The viewer, http://localhost:8080/. `SERVER=127.0.0.1:9000` `WEB_PORT=8080` |
+| `./run-phone-input.sh` | The simulator and the viewer over HTTPS in one, for the [browser of a phone](#any-phone-or-computer-from-its-browser): prints the address to open. Ctrl-C ends both. `PORT=9020` `WEB_PORT=8443` `BIND=0.0.0.0` `CERTIFICATE=~/.srf/https` |
 | `./run-viz-qt.sh` | The viewer as a Qt window. `SERVER=127.0.0.1:9000` |
 | `./run-viz-tui.sh` | The viewer in the terminal, also over SSH. `SERVER=127.0.0.1:9000` |
 | `./run-move.sh` | Moves some joints from the command line. `SERVER=127.0.0.1:9000` |
@@ -126,6 +127,10 @@ In the app: **Settings › Network** → Wi-Fi, the address of this computer in 
 
 - "waiting for the iPhone" stays: a firewall on this computer may block the port. With ufw: `sudo ufw allow from <your network, such as 192.168.0.0/24> to any port 5678:5679 proto tcp`.
 - **Only in a Wi-Fi you trust.** What the phones send is not encrypted, and any device there can connect in place of a phone. While the phones steer, it would steer the arms.
+
+### Any phone or computer, from its browser
+
+The tab **Input** of the web viewer ([browser-srf](https://github.com/dooboostore-robotics/browser-srf)) sends the motion, touches, buttons, camera, microphone … of the device that shows the page to the chosen App, as `<prefix>/…`. A phone has to open the page over https: `./run-phone-input.sh` starts that, with the simulator. Nothing here listens to it yet, so the arms do not move by it, **unless the prefix is `iphone_left` or `iphone_right`**: `<prefix>/imu/data` is then what [steers the arms](#steer-the-arms-with-the-phones) once a person pressed Start.
 
 ### Steer the arms with the phones
 

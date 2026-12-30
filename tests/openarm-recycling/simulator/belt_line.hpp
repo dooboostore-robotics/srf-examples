@@ -1,12 +1,12 @@
 #pragma once
 // 벨트 줄 전체: 월드 · 물리 · 로봇 두 대 · 물건 내기 · 세기. 걸음마다 물건을 내고 끝난 자리를 적는다
-#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "engine/picking/robot_picker.hpp"
 #include "arm_gap.hpp"
+#include "belt_line_options.hpp"
 #include "camera/detected_items.hpp"
 #include "hand_watch.hpp"
 #include "items/belt_watch.hpp"
@@ -22,17 +22,6 @@
 #include "world/line_world.hpp"
 
 namespace openarm_recycling {
-
-struct BeltLineOptions {
-  std::string world_file;
-  std::string layout;  // 월드 파일의 one_of 의 이름. 비면 적힌 그대로
-  std::uint32_t seed = 1;
-  std::string host = "127.0.0.1";
-  int port = 9000;  // 첫 로봇의 문. 다음 로봇은 +1
-  std::string detector;  // 검출 서버의 주소 (http://…/detect/<모델>). 비면 물건의 종류도 시뮬레이터가 아는 것
-  std::string policy;  // 배운 정책 (policy.onnx). 비면 규칙으로 집는다
-  std::string record;  // 걸음마다 적을 파일 (LineRecorder). 비면 안 적는다
-};
 
 class BeltLine {
  public:

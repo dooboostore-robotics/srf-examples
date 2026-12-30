@@ -10,6 +10,7 @@
 |---|---|
 | `simulator/` | 벨트 줄: 월드, 로봇 두 대, 물건, 세기, 그림. 제어기가 없는 부분 (`belt_world`) 은 `data-make` 도 쓴다 |
 | `engine/planning/` | 월드에 선 팔 하나: IK, 벨트 · 통과의 충돌, 닿는 곳 |
+| `engine/picking/` | 팔 하나의 집기: 무엇을 집나, 거기와 통까지의 길, 제어기에 보내기, 멈추기 |
 | `configs/` | `line.yaml` (벨트 · 통 · 보는 자리 · 카메라), `items.yaml` (물건), `worlds/line.yaml` (벨트 · 받침대 · 통 · 로봇), `objects/` (위가 뚫린 통 · 물건) |
 | `data-make/` | 벨트의 학습 그림 |
 | `ml/` | 검출기 학습 |
@@ -38,7 +39,7 @@
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 ./make-config.sh --urdf arm.urdf --package openarm_description=DIR --package openarm_bimanual_moveit_config=DIR --package realsense2_description=DIR
 
-# 실시간으로 Ctrl-C 까지. 로봇의 문은 9000 · 9001
+# 실시간으로 Ctrl-C 까지. 로봇의 문은 9000 · 9001. 이 컴퓨터에서만 붙는다: --bind 0.0.0.0 으로 밖에 열면 보안이 꺼진 채라 그 네트워크의 누구나 팔을 움직일 수 있다
 ./build/simulator --config artifacts/app.yaml --world configs/worlds/line.yaml
 
 # 300 초를 되는 대로 빠르게, 끝에 센 것과 그림: `line.yaml` 의 자리들과 로봇마다 카메라 셋. 화면이 없어도 된다
@@ -47,8 +48,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 # 손이 벨트의 어디에 닿나: 숫자와 벨트 위의 색. --layout one_side: 로봇 두 대가 한쪽에
 ./build/reach --config artifacts/app.yaml --world configs/worlds/line.yaml --pictures out
 
-ctest --test-dir build
+ctest --test-dir build  # e_stop 은 줄 전체를 2 분 돌린다. artifacts/app.yaml 이 있는 데서만
 ```
+
+멈춘 팔 (E-STOP · 스스로 선 것) 은 집기를 그만둔다. 서 있을 때 눌린 것도 그렇다. E-STOP 을 풀어도 다시 가지 않는다: 시뮬레이터를 새로 켠다.
 
 로봇마다 가슴에 하나, 손목에 하나씩 카메라가 있다 (`configs/line.yaml` 의 `cameras`: 링크 · 렌즈 · 숙임). 셋 다 URDF 가 가리키는 쪽을 그대로 본다.
 

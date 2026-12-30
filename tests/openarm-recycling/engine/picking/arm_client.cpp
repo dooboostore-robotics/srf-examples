@@ -4,6 +4,8 @@
 #include <cmath>
 #include <utility>
 
+#include "opencr_srf/nodes/e_stop_node.hpp"
+
 namespace openarm_recycling {
 
 using srf_manipulation::Joints;
@@ -27,6 +29,15 @@ ArmClient::ArmClient(srf_engine::Context& context, const std::string& side, std:
     const std::lock_guard lock(mutex_);
     state_ = state;
   });
+  e_stop_ = context.topics().subscribe<srf_engine::msgs::Bool>(opencr_srf::E_STOP_TOPIC_NAME, [this](const srf_engine::msgs::Bool& on) {
+    const std::lock_guard lock(mutex_);
+    pressed_ = pressed_ || on.data;
+  }, srf_engine::QOS_LATCHED);
+  e_stop_press_ = context.topics().subscribe<srf_engine::msgs::String>(opencr_srf::E_STOP_PRESS_TOPIC_NAME, [this](const srf_engine::msgs::String& press) {
+    const std::lock_guard lock(mutex_);
+    pressed_ = pressed_ || (press_ && *press_ != press.data);  // 눌렸다 곧 풀린 것은 이름에만 남는다
+    press_ = press.data;
+  }, srf_engine::QOS_LATCHED);
 }
 
 bool ArmClient::ready() const {
@@ -42,6 +53,12 @@ std::map<std::string, double> ArmClient::pose() const {
 std::map<std::string, double> ArmClient::velocity() const {
   const std::lock_guard lock(mutex_);
   return velocity_;
+}
+
+bool ArmClient::still() const {
+  constexpr double kStill = 0.03;  // rad/s: 무게에 흔들리는 만큼은 봐준다
+  const std::lock_guard lock(mutex_);
+  return std::all_of(joints_.begin(), joints_.end(), [&](const auto& joint) { const auto found = velocity_.find(joint); return found == velocity_.end() || std::abs(found->second) < kStill; });
 }
 
 Joints ArmClient::begin() {
@@ -65,6 +82,7 @@ void ArmClient::measure_sag() {
 }
 
 std::string ArmClient::move(const Motion& motion) {
+  if (!trouble().empty()) return trouble_;  // 보내기 직전에 선 것을 버리지 않는다
   constexpr double kFirst = 0.15;  // s: 첫 점. 제어기는 시킨 자리에서 첫 점까지 곧게 잇는다
   constexpr double kBlend = 0.6;   // s: 새로 잰 처짐으로 옮겨 가는 시간
   constexpr double kSpeed = 0.9;   // rad/s: 제어기는 잰 자리에서 첫 점까지의 빠르기도 본다. 처진 만큼이 더 들어 있다
@@ -85,20 +103,22 @@ std::string ArmClient::move(const Motion& motion) {
     point.time_from_start = goal.trajectory.points.empty() ? std::max(t, soonest) : t;
     goal.trajectory.points.push_back(std::move(point));
   }
-  static_cast<void>(trouble());  // 앞의 길이 끊긴 까닭을 이 길의 답으로 읽지 않게
   const auto handle = arm_.client().send_goal(goal);
-  if (!handle->accepted()) return "the arm did not take the goal";
+  if (!handle->accepted()) return refused_late_ = false, trouble_ = "the arm did not take the goal";
   static_cast<void>(handle->result(0.05));  // 거절은 바로 온다. 길이 받아들여지면 끝날 때까지 안 온다
   arm_.add(handle);
-  auto why = arm_.refused();
-  if (why.empty()) why = arm_.trouble();  // 로봇이 서 있다
-  if (why.empty()) trouble_.clear(), refused_late_ = false;
-  if (why.empty()) last_sag_ = sent_sag_;
-  if (why.empty()) for (std::size_t j = 0; j < joints_.size(); ++j) sent_sag_[j] += (sag_[j] - sent_sag_[j]) * std::min(1.0, motion.end() / kBlend);
-  return why;
+  if (const auto why = trouble(); !why.empty()) {
+    if (refused_late_) trouble_.clear(), refused_late_ = false;  // 이 길만 안 된다: 늦지 않았다
+    else halt();                                                 // 로봇이 섰다. 그새 풀렸어도 이 길로 가지 않게
+    return why;
+  }
+  last_sag_ = sent_sag_;
+  for (std::size_t j = 0; j < joints_.size(); ++j) sent_sag_[j] += (sag_[j] - sent_sag_[j]) * std::min(1.0, motion.end() / kBlend);
+  return {};
 }
 
 std::string ArmClient::grip(double opening) {
+  if (stopped()) return trouble_;
   constexpr double kSpeed = 0.085;  // m/s. 제어기의 한계는 0.1
   gripper_.forget();  // 앞의 손짓이 어떻게 끝났든 이것을 시킨다
   return gripper_.step({opening}, std::max(0.1, std::abs(opening - finger()) / kSpeed));
@@ -111,14 +131,16 @@ std::string ArmClient::follow(const Joints& q, double seconds) {
 }
 
 const std::string& ArmClient::trouble() {
-  if (trouble_.empty()) trouble_ = arm_.trouble();
+  if (!trouble_.empty() && !refused_late_) return trouble_;
+  auto why = arm_.trouble();
+  if (const std::lock_guard lock(mutex_); why.empty() && pressed_) why = "the E-STOP was pressed";
+  if (!why.empty()) return refused_late_ = false, trouble_ = std::move(why);
   if (trouble_.empty()) trouble_ = arm_.refused(), refused_late_ = !trouble_.empty();
   return trouble_;
 }
 
 Joints ArmClient::resume() {
-  if (refused_late_) sent_sag_ = last_sag_;
-  trouble_.clear(), refused_late_ = false;
+  if (refused_late_) sent_sag_ = last_sag_, trouble_.clear(), refused_late_ = false;  // 선 까닭은 안 지운다
   const std::lock_guard lock(mutex_);
   Joints out{state_.desired.positions.begin(), state_.desired.positions.end()};
   const auto known = weight_(out);

@@ -1,55 +1,22 @@
 #pragma once
 // 벨트와 함께 가는 물건을 한 팔이 위에서 잡는 길: 어디서 만나 어느 쪽으로 닫나, 쥔 것을 어떻게 통 위로 옮기나. IK · 벨트와 난간과 통 · 두 팔의 충돌 · 빠르기가 되는 첫 자리
-#include <algorithm>
 #include <array>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "openarm_srf/arms/arm_check.hpp"
+#include "engine/picking/belt.hpp"
 #include "engine/picking/belt_item.hpp"
+#include "engine/picking/bin.hpp"
 #include "engine/picking/grasp_seeds.hpp"
+#include "engine/picking/meeting.hpp"
 #include "engine/picking/motion.hpp"
+#include "engine/picking/pick.hpp"
 #include "engine/picking/pick_style.hpp"
 #include "engine/planning/arm_model.hpp"
+#include "openarm_srf/arms/arm_check.hpp"
 
 namespace openarm_recycling {
-
-struct Belt {
-  double speed = 0.0;  // m/s, +x 로
-  double top = 0.0;    // m
-  double rail = 0.0;   // m: 난간의 윗면
-  double half = 0.0;   // m: 가운데에서 난간까지
-};
-
-struct Bin {
-  std::string name;
-  std::vector<std::string> kinds;  // 담을 종류
-  double x = 0.0, y = 0.0, top = 0.0;
-  std::array<double, 2> inside{};  // m: 안쪽의 크기 (x, y)
-
-  [[nodiscard]] bool takes(const std::string& kind) const { return std::find(kinds.begin(), kinds.end(), kind) != kinds.end(); }
-};
-
-// 손끝과 물건이 만나는 자리. 시각은 만나는 때부터 센다
-struct Meeting {
-  srf_engine::msgs::Vector3 at;        // 손끝 (월드)
-  srf_engine::msgs::Quaternion turn;   // 손의 방향
-  srf_engine::msgs::Vector3 velocity;  // 물건과 함께 가는 빠르기
-  double back = 0.0, lift = 0.0;       // m: 다가가기 전에 손의 축을 따라 물러난 거리, 들어 올린 높이
-  double closing = 0.0;                // rad: 손가락이 닫히는 쪽 (월드의 각)
-  std::array<double, 2> across{};      // m: 들면서 옆 (y) 으로 가도 되는 거리. 물건이 난간에 안 닿는 만큼
-};
-
-struct Pick {
-  BeltItem item;
-  double start = 0.0;     // s: approach 를 보낼 때 (App 의 시계)
-  Motion approach;        // 물건 위로 가서 함께 간다
-  double grasp_at = 0.0;  // s: grasp 를 보낼 때
-  Motion grasp;           // 내려가고, 따라가며 닫고, 든다
-  double close_at = 0.0;  // s: 손가락을 닫기 시작할 때
-  Meeting meeting;
-};
 
 class PickPlanner {
  public:

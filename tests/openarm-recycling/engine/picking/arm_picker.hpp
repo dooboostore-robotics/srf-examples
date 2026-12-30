@@ -2,26 +2,18 @@
 // 한 팔이 제 통들의 종류를 벨트에서 집어 통에 넣는 일을 되풀이한다. 제 스레드에서 돈다
 //   고르기 → 물건 위로 → 처짐을 다시 재고 내려가 닫기 → 쥐었나 보기 → 통 위에서 놓기. 못 쥐었으면 다음 것으로
 #include <map>
+#include <optional>
 #include <string>
 #include <thread>
 
 #include "engine/picking/arm_client.hpp"
 #include "engine/picking/item_source.hpp"
+#include "engine/picking/pick_count.hpp"
 #include "engine/picking/pick_planner.hpp"
 #include "engine/picking/shared_middle.hpp"
 #include "engine/policy/policy_reach.hpp"
 
 namespace openarm_recycling {
-
-// 한 종류를 집으려던 것들
-struct PickCount {
-  int tried = 0;    // 내려간 수. 아래 넷의 합 (멈추거나 끊길 때 하던 것은 빼고)
-  int brought = 0;  // 통 위까지 쥐고 갔다
-  int empty = 0;    // 닫았는데 손이 비었다
-  int lost = 0;     // 옮기다 놓쳤다
-  int stuck = 0;    // 쥐었는데 통으로 가는 길이 없었다
-  int gone = 0;     // 위에 와 보니 물건이 거기 없다 (내려가지 않았다)
-};
 
 class ArmPicker {
  public:
@@ -35,14 +27,15 @@ class ArmPicker {
   // 멈춘 뒤에
   [[nodiscard]] const std::map<std::string, PickCount>& counts() const { return counts_; }  // 종류마다
   [[nodiscard]] int refused() const { return refused_; }  // 제어기가 거절한 길
-  [[nodiscard]] int stopped() const { return stopped_; }  // 가던 길이 끊겼다 (E-STOP · 스스로 선 것): 이 팔은 거기서 그만둔다. 풀어 주는 것은 사람이다
+  [[nodiscard]] int stopped() const { return stopped_; }  // 멈춰서 그만뒀다 (E-STOP · 스스로 선 것 · 오류). 서 있을 때 눌린 것도다. 풀려도 다시 가지 않는다: 새로 시작하는 것은 사람이다
   [[nodiscard]] int borrowed() const { return borrowed_; }  // 가운데를 빌린 수
   [[nodiscard]] double worked() const { return worked_; }    // s: 집으러 가고 나르는 데 쓴 시간
   [[nodiscard]] int kept() const { return kept_picks_; }     // 잡아 두었다가 떠난 길
   [[nodiscard]] int dropped() const { return dropped_; }     // 잡아 두었는데 떠날 때 다시 보니 안 되는 길
 
  private:
-  void run(const std::stop_token& stop);
+  void run(const std::stop_token& stop);  // work() 를 하고, 끝난 까닭을 적는다. 무엇이 던져져도 이 팔만 멈춘다
+  void work(const std::stop_token& stop);
   struct Kept {  // 아직 떠날 때가 안 된 길
     Pick pick;
     const PickPlanner* planner;     // 이것이 whole_ 이면 떠날 때 가운데를 빌린다

@@ -80,6 +80,7 @@ libs/                     이 예제들이 쓰는 라이브러리와 도구, git
   realsense-srf/          Intel RealSense D400 카메라 드라이버
   iphone-srf/             USB나 Wi-Fi의 iPhone: IMU, 카메라, 깊이 (SensorStream 앱)
   android-srf/            USB나 Wi-Fi의 Android 폰: IMU (SensorServer 앱)
+  browser-srf/            브라우저 (휴대폰, PC) 의 센서를 토픽으로: 웹 화면의 탭
   picam-srf/              Raspberry Pi 카메라 (CSI, libcamera)
   ros2-bridge-srf/        ROS 2 다리. 예제에는 필요 없다
   data-studio/            로봇 학습 데이터: 검출 라벨 (라벨 도구), 녹화에서 자른 에피소드 (편집기)
@@ -258,6 +259,7 @@ mv engine/description/my_app_description "engine/description/${name}_description
 | [srf](https://github.com/dooboostore-robotics/srf) | `srf` 명령 (토픽 · 서비스 · bag · discover)과 프로세스 안에서 녹화하기 | `srf::bag` |
 | [iphone-srf](https://github.com/dooboostore-robotics/iphone-srf) | USB나 Wi-Fi의 iPhone을 IMU, 카메라, 깊이 센서로 (SensorStream 앱). 진짜 iPhone에서 IMU와 GPS, 그리고 Wi-Fi로 깊이와 색 있는 점구름이 온다 | `iphone_srf::iphone_srf` · `iphone_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [android-srf](https://github.com/dooboostore-robotics/android-srf) | Android 폰을 IMU로 (SensorServer 앱). 아직 진짜 폰으로 해 보지 않았다 | `android_srf::android_srf` · `android_srf::viz_web` / `viz_qt` / `viz_tui` |
+| [browser-srf](https://github.com/dooboostore-robotics/browser-srf) | 휴대폰이나 PC를 앱 없이 브라우저로 센서로 쓴다: 웹 화면의 "입력" 탭에서 움직임, 터치, 단추, 카메라, 마이크, GPS가 토픽으로 나간다. 진짜 휴대폰에서는 아직 안 해 봤다 | `browser_srf::viz_web` |
 | [picam-srf](https://github.com/dooboostore-robotics/picam-srf) | Raspberry Pi 카메라 (CSI, libcamera)를 컬러 카메라로. 아직 진짜 Raspberry Pi로 해 보지 않았다 | `picam_srf::picam_srf` · `picam_srf::hardware` · `picam_srf::viz_web` / `viz_qt` / `viz_tui` |
 | [openarm-srf](https://github.com/dooboostore-robotics/openarm-srf) | OpenArm 두 팔과 그리퍼: E-STOP, 한계, srf-control 하드웨어 인터페이스. 시뮬레이터의 팔과 CAN으로 붙는 진짜 팔. 진짜 팔에서는 아직 돌려 보지 않았다 | `openarm_srf::openarm_srf` · `openarm_srf::hardware` (CAN, Linux) · `openarm_srf::simulator` |
 | [opencr-srf](https://github.com/dooboostore-robotics/opencr-srf) · [lds03-srf](https://github.com/dooboostore-robotics/lds03-srf) · [realsense-srf](https://github.com/dooboostore-robotics/realsense-srf) | 하드웨어 드라이버: ROBOTIS OpenCR 보드 (바퀴, 팔, IMU), LDS-03 라이다, RealSense D400 카메라 (libjpeg. 진짜 카메라에는 librealsense2) | `opencr_srf::opencr_srf` · `lds03_srf::lds03_srf` · `realsense_srf::realsense_srf` |
