@@ -21,6 +21,7 @@ ArmClient::ArmClient(srf_engine::Context& context, const std::string& side, std:
   joint_states_ = context.topics().subscribe<srf_engine::msgs::JointState>("joint_states", [this](const srf_engine::msgs::JointState& state) {
     const std::lock_guard lock(mutex_);
     for (std::size_t i = 0; i < state.name.size() && i < state.position.size(); ++i) pose_[state.name[i]] = state.position[i];
+    for (std::size_t i = 0; i < state.name.size() && i < state.velocity.size(); ++i) velocity_[state.name[i]] = state.velocity[i];
   });
   arm_state_ = context.topics().subscribe<State>(side + "_joint_trajectory_controller/state", [this](const State& state) {
     const std::lock_guard lock(mutex_);
@@ -36,6 +37,11 @@ bool ArmClient::ready() const {
 std::map<std::string, double> ArmClient::pose() const {
   const std::lock_guard lock(mutex_);
   return pose_;
+}
+
+std::map<std::string, double> ArmClient::velocity() const {
+  const std::lock_guard lock(mutex_);
+  return velocity_;
 }
 
 Joints ArmClient::begin() {
@@ -96,6 +102,12 @@ std::string ArmClient::grip(double opening) {
   constexpr double kSpeed = 0.085;  // m/s. 제어기의 한계는 0.1
   gripper_.forget();  // 앞의 손짓이 어떻게 끝났든 이것을 시킨다
   return gripper_.step({opening}, std::max(0.1, std::abs(opening - finger()) / kSpeed));
+}
+
+std::string ArmClient::follow(const Joints& q, double seconds) {
+  static_cast<void>(arm_.refused());
+  if (auto why = arm_.trouble(); !why.empty()) return trouble_ = std::move(why);
+  return arm_.full() ? "" : arm_.step({q.begin(), q.end()}, seconds);
 }
 
 const std::string& ArmClient::trouble() {

@@ -25,6 +25,9 @@ class ArmModel {
   [[nodiscard]] srf_manipulation::Joints of(const srf_manipulation::Pose& pose) const;  // 로봇의 자세에서 이 팔의 관절만
 
   [[nodiscard]] srf_manipulation::Joints weight(const srf_manipulation::Joints& q) const { return gravity_->torques(chain_, q); }  // N·m: 제 무게가 관절마다 거는 힘
+  [[nodiscard]] const srf_manipulation::Joints& lower() const { return chain_.lower; }  // 끝에서 비운 뒤의 한계
+  [[nodiscard]] const srf_manipulation::Joints& upper() const { return chain_.upper; }
+  [[nodiscard]] srf_engine::msgs::Transform body() const;  // 몸통 (openarm_body_link0) 의 월드 자리
   // 손끝 (hand_tcp) 의 월드 자리
   [[nodiscard]] srf_engine::msgs::Transform tip(const srf_manipulation::Joints& q) const;
   // seed 에서, 안 되면 정해 둔 다른 자세들에서 시작해 찾는다

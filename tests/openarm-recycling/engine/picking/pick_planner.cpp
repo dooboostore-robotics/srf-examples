@@ -297,6 +297,13 @@ std::optional<Pick> PickPlanner::again(const Pick& pick, const BeltItem& item, c
   return out;
 }
 
+std::optional<Motion> PickPlanner::up(const Joints& from, double by) const {
+  auto over = arm_.tip(from);
+  over.translation.z += by;
+  Joints q;
+  return arm_.follow(over, from, q) ? std::optional(Motion::straight(from, q)) : std::nullopt;
+}
+
 std::optional<Motion> PickPlanner::deliver(const Pick& pick, const Joints& from, const Pose& now) const {
   constexpr double kMargin = 0.01;  // m: 쥔 물건의 둘레
   auto center = pick.item.center;   // 손끝과 만날 때의 자리

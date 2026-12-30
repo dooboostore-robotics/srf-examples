@@ -39,7 +39,9 @@ BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& o
       watch_(settings_.belt_speed()),
       known_(line_["belt"]["top"].as_double()),
       detector_(options.detector),
+      policy_(options.policy),
       least_score_(options.least_score) {
+  if (!options.record.empty()) recorder_ = std::make_unique<LineRecorder>(options.record);
   const std::string urdf = openarm::text_of(arms_, "urdf", config.packages());
   check_ = std::make_unique<const openarm::ArmCheck>(arms_, config.packages());
   for (const auto& robot : settings().robots) {
@@ -58,6 +60,8 @@ BeltLine::BeltLine(const srf_engine::AppConfig& config, const BeltLineOptions& o
     counter_.update(world, feeder_.items());
     known_.update(world, feeder_.items());
     gap_.update(world);
+    if (!policy_.empty()) truth_.update(world, feeder_.items());
+    if (recorder_) recorder_->update(world, feeder_.items());
     const auto items = known_.items();
     watch_.update(world.time(), items, BeltWatch::touching(world, items));
     hands_.update(world.time(), items, HandWatch::touched(world, items));
@@ -104,7 +108,7 @@ void BeltLine::pick() {
     }
     std::map<std::string, double> gains;
     for (const auto& [joint, motor] : config.arm.value().joints) gains[joint] = motor.gain;
-    pickers_.push_back(std::make_unique<RobotPicker>(robot->context(), arms_, config_.packages(), *check_, srf_engine::msgs::Transform{{at.x, at.y, robot->body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(world_, at), robot->body().joint_positions(), belt(), bins[robot->body().name], *seen, gains, line_["middle"].as_double()));
+    pickers_.push_back(std::make_unique<RobotPicker>(robot->context(), arms_, config_.packages(), *check_, srf_engine::msgs::Transform{{at.x, at.y, robot->body().z}, srf_engine::math::from_yaw(at.theta)}, obstacle_map(world_, at), robot->body().joint_positions(), belt(), bins[robot->body().name], *seen, gains, line_["middle"].as_double(), RobotPicker::Policy{policy_, &truth_}));
     pickers_.back()->start();
   }
 }
