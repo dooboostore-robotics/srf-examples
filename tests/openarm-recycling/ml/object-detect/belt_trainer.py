@@ -1,10 +1,11 @@
 from pathlib import Path
 
+import torch
 from belt_score import BeltScore
 from detector import decode_centernet  # rl_recycling/object-detector-server (cfg 가 자리를 알려 준다)
 from labels import load
 from srf_gym.detect.trainer import DetectorTrainer
-from srf_gym.supervised import load_checkpoint
+from srf_gym.supervised import averaged
 
 
 class BeltTrainer(DetectorTrainer):
@@ -14,7 +15,7 @@ class BeltTrainer(DetectorTrainer):
     def make_net(self):
         net = super().make_net()
         if self.cfg.start:
-            load_checkpoint(net, self.cfg.start)
+            net.start_from(averaged(torch.load(self.cfg.start, map_location="cpu", weights_only=True)))
         return net
 
     def decode(self, *answer, **options):

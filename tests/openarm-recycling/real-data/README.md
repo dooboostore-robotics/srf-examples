@@ -48,6 +48,27 @@ Right answers at 0.4, seeds 0 and 1:
 
 v8 is within what the seed alone changes. A larger `w_teacher` was not tried.
 
+## More pictures and more epochs: tried, not used
+
+- **v9** = v7 + 5000 drawn pictures of the robots as they stand on the belt now (turned by 20 degrees, hands looking upstream): 3000 from the wrists close to things, with as many of each kind, and 2000 from the waiting pose.
+- **36 epochs** instead of 12 on the pictures of v7.
+
+Each network is counted at the score where it has as many ghosts as v7 (seed 0) has at 0.4 on the same pictures (RECLAIM: at 0.4, there are too few ghosts to match). v7 with seeds 0 and 1, the others with one seed:
+
+| right | v7 | v9 | 36 epochs | teacher |
+|---|---|---|---|---|
+| wrist, nearer than 0.35 m (2187) | 903, 947 | 985 | 1013 | 1368 |
+| paper cups there called metal (211) | 27, 33 | 32 | 26 | 32 |
+| waiting pose (2873) | 1053, 1038 | 1166 | 1106 | 1425 |
+| RECLAIM PET (78) | 42, 45 | 44 | 35 | 62 |
+| PET called film | 26, 19 | 23 | 36 | 11 |
+| RECLAIM cans (33) | 21, 23 | 19 | 16 | 26 |
+| RealDirt (406) | 53, 43 | 41 | 64 | 35 |
+
+- v9 is not used: it sees a little more from the new pose, but it still calls paper cups metal as often as v7, and on real photos it is no better.
+- 36 epochs are not used: real PET and cans get worse.
+- **Why more pictures help so little:** v9 gets only 53 % of the things nearer than 0.35 m right on the very pictures it was taught, and v7, which never saw them, 48 %. The network does not hold what it is shown, so a deeper one is tried next (`deep`, `more` in the cfg).
+
 ## Whose they are
 
 | Set | Author | Licence | Used for |
