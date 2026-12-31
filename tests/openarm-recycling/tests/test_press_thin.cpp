@@ -1,5 +1,6 @@
 // 얇고 넓은 단단한 것은 press_thin (PickStyle::presses) 을 켰을 때만 눌러 모을 것이 된다. 손에 들어오는 것과 두꺼운 것은 켜도 그대로
 //   팔의 모델이 있어야 돈다: test_press_thin artifacts/app.yaml configs/worlds/line.yaml
+#include <unistd.h>
 #include <QGuiApplication>
 
 #include <cstdio>
@@ -31,7 +32,7 @@ int main(int argc, char** argv) {
   const QGuiApplication application(argc, argv);  // 물건의 겉그림의 글꼴
   const auto config = srf_engine::AppConfig::load(std::filesystem::absolute(argv[1]).string());
   BeltLineOptions options;
-  options.world_file = argv[2], options.port = 9798;
+  options.world_file = argv[2], options.port = 20000 + getpid() % 10000;  // 옆에서 도는 다른 시험과 안 겹치게
   BeltLine line(config, options);
   line.run(0.01);  // 물리 모델이 선 뒤라야 지도를 그린다
   const auto& robot = line.robots()[0]->body();
