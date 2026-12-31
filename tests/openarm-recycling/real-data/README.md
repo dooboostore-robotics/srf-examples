@@ -10,6 +10,7 @@ Public photos and scanned things for the belt of openarm-recycling: to score the
 | `photo_split.yaml` | which photos are kept for scoring and never taught, and which are left out because a person or an address can be read |
 | `photo_items.yaml`, `scans.yaml` | which things become items, with their real size and weight |
 | `photos/`, `scan/` | reading the sets, cutting out, pasting; meshes and convex pieces |
+| `teacher/` | a larger network (RF-DETR Small) that looks at the training photos; tried twice, no help (below) |
 
 ```sh
 python3 -I fetch.py DIR                                       # everything, or the names after DIR. Stops below 60 GB of free disk
@@ -26,6 +27,26 @@ python3 -I test_real_data.py                                  # the checks, with
 - Do not pick the epoch by simulator pictures alone once real photos are in the mix: that picks the first epoch.
 - A photo from above does not know the side of a thing: only flat things become items this way. Sizes come from 0.449 mm a pixel, an estimate; those from TACO are drawn from the usual range of that thing. Weights are estimates. The enhanced photos show about 25 different things again and again: the things were picked by eye, up to three photos of each.
 - Trademarks can be seen on the photos. Do not publish the pictures or the items made from them.
+
+## A teacher: tried, not used
+
+RF-DETR Small, trained on the same pictures, sees more than our network but takes 13 ms instead of 5. It was tried as a teacher only:
+
+- **Its boxes where answers are missing** (`see.py`, `trust.py`, `fill.py`): with a kind right 90 % of the time on at least 30 boxes, only 69 boxes were left for 5818 photos, and 24 of them were doubtful by eye. Not trained. `trust.py` counts only boxes that lie on a human one: it does not see ghosts.
+- **Its scores of the kinds at the human boxes** (`agree.py`, then `w_teacher=1.0`): v8 = v7 with this one change. Where the teacher names another kind, the human answer stands alone.
+
+Right answers at 0.4, seeds 0 and 1:
+
+| right | v7 | v8 | teacher |
+|---|---|---|---|
+| RECLAIM PET (78) | 42, 45 | 45, 41 | 62 |
+| PET called film | 26, 19 | 23, 28 | 11 |
+| RECLAIM cans (33) | 21, 23 | 22, 23 | 26 |
+| RECLAIM cartons (19) | 5, 4 | 5, 4 | 10 |
+| AI4Waste (2117) | 89, 90 | 87, 97 | 160 |
+| RealDirt (406) | 53, 43 | 45, 44 | 45 |
+
+v8 is within what the seed alone changes. A larger `w_teacher` was not tried.
 
 ## Whose they are
 
