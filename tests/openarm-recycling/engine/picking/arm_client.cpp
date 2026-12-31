@@ -100,6 +100,8 @@ std::string ArmClient::move(const Motion& motion, double when) {
   auto from = motion.points.front();  // 첫 점까지의 빠르기를 셀 자리: 때를 정한 길은 앞의 길이 데려다 놓을 곳, 아니면 지금 잰 곳
   const auto begins = weight_(from);
   const auto measured = pose();
+  auto told = from;  // 제어기가 지금 시키는 자리: 손이 걸렸으면 잰 자리에서 멀다
+  if (const std::lock_guard lock(mutex_); when <= 0.0) told.assign(state_.desired.positions.begin(), state_.desired.positions.end());
   for (std::size_t j = 0; j < joints_.size(); ++j) from[j] = when > 0.0 ? from[j] + begins[j] + sent_sag_[j] : measured.at(joints_[j]);
   openarm_srf::ArmGoals::Goal goal;
   if (when > 0.0) goal.trajectory.header.stamp = when - lag();
@@ -112,7 +114,7 @@ std::string ArmClient::move(const Motion& motion, double when) {
     double soonest = kFirst;
     for (std::size_t j = 0; j < joints_.size(); ++j) {
       point.positions[j] += known[j] + sent_sag_[j] + (sag_[j] - sent_sag_[j]) * std::min(1.0, t / kBlend);
-      soonest = std::max(soonest, std::abs(point.positions[j] - from[j]) / most_);  // 제어기는 잰 자리에서 첫 점까지의 빠르기도 본다. 처진 만큼이 더 들어 있다
+      soonest = std::max(soonest, std::max(std::abs(point.positions[j] - from[j]), when > 0.0 ? 0.0 : std::abs(point.positions[j] - told[j])) / most_);  // 제어기는 잰 자리에서 첫 점까지의 빠르기도 본다. 처진 만큼이 더 들어 있다
     }
     if (goal.trajectory.points.empty() && t < soonest && k + 1 < motion.points.size()) continue;
     point.time_from_start = goal.trajectory.points.empty() ? std::max(t, soonest) : t;

@@ -46,6 +46,7 @@ class PickPlanner {
   [[nodiscard]] std::optional<Pick> still(const Pick& pick, const std::vector<BeltItem>& all_items, const srf_manipulation::Joints& from, const srf_manipulation::Pose& now) const;
   // 쥔 물건을 from 에서 통 위로. 곧게 못 가면 hub 를 거쳐서
   [[nodiscard]] std::optional<Motion> deliver(const Pick& pick, const srf_manipulation::Joints& from, const srf_manipulation::Pose& now) const;
+  [[nodiscard]] std::optional<Motion> up(const srf_manipulation::Joints& from, const srf_manipulation::Pose& now) const;  // 걸린 손이 곧게 위로. 벨트나 물건에 닿은 채 떠나도 된다: 로봇의 몸끼리만 본다
   [[nodiscard]] std::optional<Motion> back(const srf_manipulation::Joints& from, const srf_manipulation::Joints& ready, const srf_manipulation::Pose& now) const;  // 빈손으로 ready 로. 곧게 못 가면 hub 를 거쳐서
 
  private:

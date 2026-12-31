@@ -229,6 +229,22 @@ std::optional<Motion> PickPlanner::back(const Joints& from, const Joints& ready,
   return out;
 }
 
+std::optional<Motion> PickPlanner::up(const Joints& from, const Pose& now) const {
+  constexpr double kHigh = 0.12, kTime = 1.2;  // m, s
+  const auto tip = arm_.tip(from);
+  Motion out;
+  out.add(0.0, from);
+  for (double t = kStep; t < kTime + kStep / 2; t += kStep) {
+    auto at = tip;
+    at.translation.z += kHigh * smooth(std::min(1.0, t / kTime));
+    Joints q;
+    if (!arm_.follow(at, out.points.back(), q)) break;  // 여기까지라도: 걸린 것에서는 벗어난다
+    out.add(t, std::move(q));
+  }
+  if (out.points.size() < 2 || out.fastest() > pace_.following || !check_.path(arm_.joints(), {out.points.begin(), out.points.end()}, with(now, arm_.joints(), from)).empty()) return std::nullopt;
+  return out;
+}
+
 std::optional<Motion> PickPlanner::go(const Joints& from, const Joints& to, const Pose& now, const Pace& pace) const {
   auto motion = Motion::straight(from, to, pace);
   if (!clear(motion) || !check_.path(arm_.joints(), {to}, with(now, arm_.joints(), from)).empty()) return std::nullopt;

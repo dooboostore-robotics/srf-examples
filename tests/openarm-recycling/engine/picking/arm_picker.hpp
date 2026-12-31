@@ -33,6 +33,7 @@ class ArmPicker {
   [[nodiscard]] int into_middle() const { return into_middle_; }  // 가운데까지 가는 길로 집으러 간 수
   [[nodiscard]] int yielded() const { return yielded_; }  // 다른 팔의 길과 만나서 안 간 길
   [[nodiscard]] int corrected() const { return corrected_; }  // 내려가며 길을 고친 수
+  [[nodiscard]] int backed_off() const { return backed_off_; }  // 손이 걸려 위로 빠진 수
   [[nodiscard]] double lag() const { return arm_.lag(); }    // s: 팔이 시킨 자리를 늦게 따라간 만큼 (잰 값)
   [[nodiscard]] double worked() const { return worked_; }    // s: 집으러 가고 나르는 데 쓴 시간
   [[nodiscard]] int kept() const { return kept_picks_; }     // 잡아 두었다가 떠난 길
@@ -55,12 +56,14 @@ class ArmPicker {
   bool enter(const Pick& pick);
   [[nodiscard]] std::vector<ArmWay::Leg> onward(ArmWay::Leg leg) const;  // 가던 길이 아직 안 끝났으면 그것과, 이어 갈 길
   void stand();  // at_ 에 서 있다고 적는다
-  [[nodiscard]] srf_engine::msgs::Vector3 drift(const Pick& pick) const;  // m: 손이 grasp 의 길에서 벗어난 만큼 (있어야 할 자리 − 있는 자리)
+  [[nodiscard]] srf_engine::msgs::Vector3 drift() const;  // m: 손이 마지막에 시킨 길에서 벗어난 만큼 (있어야 할 자리 − 있는 자리)
   [[nodiscard]] std::optional<BeltItem> see(const std::string& name, double closing) const;  // 그 물건을 지금 아는 대로. 손목 카메라가 있으면 자리는 거기서 잰 것으로
   bool correct(Pick& pick);  // 내려가는 길을 지금 본 것으로 고친다. false: 더 고칠 수 없다
   void let_go(double falls, const std::stop_token& stop);  // 손을 벌리고, 손가락이 쥐던 데서 벌어져 물건이 떨어질 때까지 (falls 초)
   void carry_out(const Pick& pick, const std::stop_token& stop);
-  bool wait_until(double time, const std::stop_token& stop) const;  // false: 그만두라거나 가던 길이 끊겼다
+  bool wait_until(double time, const std::stop_token& stop);  // false: 그만두라거나, 가던 길이 끊겼거나, 손이 걸렸다
+  bool caught();  // 집는 길에서 손이 무엇에 걸려 못 따라온다. back_off() 할 때까지 그대로다
+  void back_off(const std::stop_token& stop);  // 밀지 않고 잰 자리에서 벌리고 곧게 위로
   void refuse(const std::string& why, const std::stop_token& stop);
   bool move(const Motion& motion, const std::stop_token& stop, double when = 0.0);  // when: 떠날 때, 0 이면 지금. 거절되면 세고 1 초 쉰다
 
@@ -78,10 +81,12 @@ class ArmPicker {
   ArmWay::Leg going_{};          // 마지막에 시킨 길
   double arrives_ = 0.0;         // s: 그 길이 끝나는 때. 거절되어 선 뒤에는 선 때
   srf_manipulation::Joints at_;  // 처짐을 뺀, 마지막에 시킨 자리
+  bool grasping_ = false;        // 마지막에 시킨 길이 집는 길이다 (내려가고, 닫고, 든다)
+  bool caught_ = false;
   std::string last_;             // 마지막에 집으려던 것
   std::string landed_;           // 손가락이 위에 내려앉았던 것: 한 번만 더 집는다
   std::map<std::string, PickCount> counts_;
-  int refused_ = 0, stopped_ = 0, into_middle_ = 0, yielded_ = 0, corrected_ = 0, kept_picks_ = 0, dropped_ = 0;
+  int refused_ = 0, stopped_ = 0, into_middle_ = 0, yielded_ = 0, corrected_ = 0, backed_off_ = 0, kept_picks_ = 0, dropped_ = 0;
   std::optional<Kept> kept_;
   std::jthread thread_;
 };

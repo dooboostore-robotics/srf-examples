@@ -33,6 +33,11 @@ With `--detector http://127.0.0.1:8771/detect/belt_v5` the cameras of each robot
 
 Each robot is its own App and runs the nodes of [examples/openarm](../../examples/openarm) (controllers, limits, collision check, E-STOP), compiled from there.
 
+## Unfinished
+
+- A hand that something holds back more than 4 cm behind its way opens and goes straight up instead of pushing on. It is not proven yet: test_caught_hand passes on some runs and fails on others (the hand is pushed 0.16 to 0.31 rad off, the limit is 0.23; before the change it was 0.93 to 0.96). No belt runs with it.
+- Arms that sagged before the start do not begin: they find no way over a bin. test_start_pose shows it and is expected to fail.
+
 ## Build and run
 
 The arm model v1.0 is not in this repository. `make-config.sh` takes its URDF and packages from where you have them and writes `artifacts/` (not in git): the packages, and a copy of the URDF.
