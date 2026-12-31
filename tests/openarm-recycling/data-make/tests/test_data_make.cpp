@@ -11,6 +11,7 @@
 #include "camera/camera_rig.hpp"
 #include "items/item_shop.hpp"
 #include "output/picture_writer.hpp"
+#include "robot/arm_poses.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "world/line_world.hpp"
 
@@ -113,6 +114,36 @@ void a_wider_belt_and_robots_further_away() {
   check(std::abs(belt().b - 1.5 * wide) < 1e-9 && std::abs(belt().a - 2.0) < 1e-9, "only the width of the belt changes");
   check(std::abs(stand(1) + 0.5) < 1e-9 && std::abs(stand(2) - 0.5) < 1e-9, "each robot moves away on its own side");
 }
+
+// 팔 일곱 마디의 작은 로봇: 손이 벨트보다 높이 있어 어느 자세든 벨트를 뚫지 않는다
+void a_robot_that_waits() {
+  std::string urdf = "<robot name=\"small\"><link name=\"base\"/>";
+  for (const std::string side : {"left", "right"}) {
+    std::string parent = "base";
+    const auto add = [&](const std::string& joint, const std::string& type, const std::string& link, const std::string& at) {
+      const std::string arm = "openarm_" + side + "_";
+      urdf += "<link name=\"" + arm + link + "\"/><joint name=\"" + arm + joint + "\" type=\"" + type + "\"><parent link=\"" + parent + "\"/><child link=\"" + arm + link + "\"/><origin xyz=\"" + at + "\"/><axis xyz=\"0 0 1\"/><limit lower=\"-3\" upper=\"3\" effort=\"1\" velocity=\"1\"/></joint>";
+      parent = arm + link;
+    };
+    for (int i = 1; i <= 7; ++i) add("joint" + std::to_string(i), "revolute", "link" + std::to_string(i), i > 1 ? "0 0 0.01" : side == "left" ? "0 0.3 2" : "0 -0.3 2");
+    add("hand", "fixed", "hand", "0 0 0.01"), add("tcp", "fixed", "hand_tcp", "0 0 0.01");
+  }
+  const auto file = std::filesystem::temp_directory_path() / "openarm_recycling_small.urdf";
+  std::ofstream(file) << urdf << "</robot>";
+  const RobotFigure robot(file.string(), {});
+  std::filesystem::remove(file);
+  const auto config = srf_engine::yaml::parse("{waiting: {chance: 1, off: 0.1, poses: {one: {left: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], right: [-1, -1, -1, -1, -1, -1, -1]}}}, working: 0, at_item: 0, attempts: 5, hands_apart: 0.2, touch: 0.03, belt: {edge: -0.27, gap: 0.09}}");
+  const ArmPoses arms(robot, config, 0.86);
+  Dice dice(5);
+  for (int i = 0; i < 20; ++i) {
+    const auto joints = arms.pose("one", srf_simulator::render::Pose{}, {}, "left", 1.0, dice);
+    check(joints.has_value(), "a robot that waits needs no thing to look at");
+    for (int j = 1; j <= 7; ++j) {
+      check(std::abs(joints->at("openarm_left_joint" + std::to_string(j)) - 0.1 * j) <= 0.1 + 1e-9, "each joint is near its waiting pose");
+      check(std::abs(joints->at("openarm_right_joint" + std::to_string(j)) + 1.0) <= 0.1 + 1e-9, "each arm has its own waiting pose");
+    }
+  }
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -122,6 +153,7 @@ int main(int argc, char** argv) {
   made_items();
   every_shape_of_the_config();
   a_wider_belt_and_robots_further_away();
+  a_robot_that_waits();
   stretched_item();
   axis_on_the_picture();
   std::puts("ok");

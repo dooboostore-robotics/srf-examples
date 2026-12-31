@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "srf_engine/math.hpp"
+
 namespace openarm_recycling::data_make {
 
 using srf_engine::Json;
@@ -19,24 +21,30 @@ const std::vector<std::string> kArm{"link3", "link4", "link5", "link6", "link7",
 
 }  // namespace
 
-std::optional<ArmPoses::Joints> ArmPoses::pose(const Pose& stands, const std::vector<Thing>& around, const std::string& looking, double wide, Dice& dice) const {
-  // 벨트의 어느 쪽에 섰든 같은 숫자로 보게 +y 를 보고 선 자리로 돌린다
-  const Pose facing = Pose::yaw(std::atan2(1.0, 0.0) - std::atan2(stands.r[1][0], stands.r[0][0]));
+std::optional<ArmPoses::Joints> ArmPoses::pose(const std::string& name, const Pose& stands, const std::vector<Thing>& around, const std::string& looking, double wide, Dice& dice) const {
+  // 벨트의 어느 쪽에 섰든 같은 숫자로 보게 +y 쪽에 벨트가 오는 자리로 돌린다. 몸이 비스듬히 선 것은 그대로 남는다
+  const Pose facing = Pose::yaw(stands.r[1][0] > 0.0 ? 0.0 : srf_engine::math::kPi);
+  const Json& waiting = config_["waiting"];
   const Pose base = facing * stands;
   auto things = around;
   for (auto& thing : things) thing.center = facing.rotate(thing.center), thing.axis = facing.rotate(thing.axis);
   Joints out;
   for (const std::string side : {"left", "right"}) {
-    const bool eye = side == looking, work = dice.chance(config_["working"]), at_item = dice.chance(config_["at_item"]);
+    const bool eye = side == looking, work = dice.chance(config_["working"]), at_item = dice.chance(config_["at_item"]), waits = dice.chance(waiting["chance"]);
     bool found = false;
     for (int attempt = 0; attempt < static_cast<int>(config_["attempts"].as_int()) && !found; ++attempt) {
       Joints arm = out;
       for (const auto& joint : robot_.urdf().joints)
         if (joint.movable() && joint.name.starts_with(link_of(side, ""))) arm[joint.name] = dice.range(joint.lower, joint.upper);
+      if (waits) {
+        const double off = waiting["off"].as_double();
+        const auto& at = waiting["poses"][name][side].as_array();
+        for (std::size_t j = 0; j < at.size(); ++j) arm[link_of(side, "joint" + std::to_string(j + 1))] = at[j].as_double() + dice.range(-off, off);
+      }
       arm[link_of(side, "finger_joint2")] = arm[link_of(side, "finger_joint1")];  // 두 손가락은 같이 움직인다
       const Poses poses = robot_.links(base, arm);
       if (!clear(poses, side, things, wide)) continue;
-      found = eye ? looks(poses, side, base.t.x, things, at_item, wide) : work ? working(poses, side, base.t.x, wide) : resting(poses, side, wide);
+      found = waits || (eye ? looks(poses, side, base.t.x, things, at_item, wide) : work ? working(poses, side, base.t.x, wide) : resting(poses, side, wide));
       if (found && !out.empty()) {  // 두 손이 겹치지 않는다
         const Vec3 a = poses.at(link_of("left", "hand")).t, b = poses.at(link_of("right", "hand")).t;
         found = std::hypot(a.x - b.x, a.y - b.y, a.z - b.z) > config_["hands_apart"].as_double();

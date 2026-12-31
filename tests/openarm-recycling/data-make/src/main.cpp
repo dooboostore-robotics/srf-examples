@@ -16,6 +16,7 @@
 #include "scene/belt_scene.hpp"
 #include "scene/scene_maker.hpp"
 #include "srf_engine/app_config.hpp"
+#include "srf_engine/math.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_engine/util/yaml.hpp"
 
@@ -69,17 +70,18 @@ int run(const srf_engine::Args& args) {
 
   PictureWriter writer(out);
   const int views = static_cast<int>(config["views"].as_int());
+  int missed = 0;  // 잇달아 못 찍은 장면
   for (std::uint32_t scene_at = 0; writer.written() < count; ++scene_at) {
     const std::uint32_t scene_seed = seed * 1000 + scene_at;
     Dice dice(scene_seed);
     const std::size_t mine = dice.index(stands.size());  // 이 장면을 보는 로봇
     const auto& raise = config["robot"]["raise"].as_array();
     const double raised = dice.range(0.0, 1.0), half = line["belt"]["half"].as_double(), near = std::abs(stands[mine].object.pose.y);
-    Stance stance{raise.at(0).as_double() + raised * (raise.at(1).as_double() - raise.at(0).as_double()), dice.range(config["robot"]["back"]), dice.range(config["belt"]["width"]) / (2.0 * half)};
+    Stance stance{raise.at(0).as_double() + raised * (raise.at(1).as_double() - raise.at(0).as_double()), dice.range(config["robot"]["back"]), dice.range(config["robot"]["turn"]) * srf_engine::math::kPi / 180.0, dice.range(config["belt"]["width"]) / (2.0 * half)};
     stance.back = std::max(stance.back, half * stance.wide + config["robot"]["clear"].as_double() - near);  // 넓은 벨트 속에 서지 않는다
     const auto base_of = [&](std::size_t i) {
       const auto& at = stands[i].object.pose;
-      return Pose::rpy({at.x, at.y + (at.y < 0.0 ? -stance.back : stance.back), at.z + stance.raise}, {0.0, 0.0, at.yaw});
+      return Pose::rpy({at.x, at.y + (at.y < 0.0 ? -stance.back : stance.back), at.z + stance.raise}, {0.0, 0.0, at.yaw + (at.y < 0.0 ? stance.turn : -stance.turn)});  // 마주 선 둘은 서로 반대로 돈다
     };
     const SettledBelt settled = maker.make(base_of(mine), stance, dice);
     const BeltScene scene(*settled.world, settled.items, settled.speed);
@@ -93,16 +95,18 @@ int run(const srf_engine::Args& args) {
         shot.reset();
         for (std::size_t i = 0; i < stands.size(); ++i) {
           const Pose base = base_of(i);
-          const auto joints = arms.pose(base, scene.things(), i == mine ? looking : "", stance.wide, dice);
+          const auto joints = arms.pose(stands[i].object.name, base, scene.things(), i == mine ? looking : "", stance.wide, dice);
           if (!joints) break;
           add_robot(robot, base, *joints, dice.range(config["robot"]["shade"]), robots);
           if (i == mine) shot = rig.aim(camera, robot, base, *joints, raised, dice);
         }
         if (shot) picture = rig.take(*shot, scene, robots);
       }
+      if (picture.rgb.empty() && ++missed < 20) break;  // 이 장면은 손이 닿지 않는다 (가까이 볼수록 잦다): 다음 장면으로
       if (picture.rgb.empty()) throw std::runtime_error("no arm pose found for " + camera + " (scene " + std::to_string(scene_seed) + "): raise robot.attempts");
       Json values = Json::object();
       values["seed"] = static_cast<std::int64_t>(scene_seed), values["belt_speed"] = scene.speed(), values["exposure"] = shot->exposure, values["raised"] = stance.raise, values["distance"] = near + stance.back, values["belt_width"] = 2.0 * half * stance.wide;
+      missed = 0;
       writer.write(*shot, picture, values);
     }
   }
