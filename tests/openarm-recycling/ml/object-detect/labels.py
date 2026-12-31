@@ -22,6 +22,7 @@ def load(folder, classes, limit=0):
                          "angle": np.array([math.nan if o["axis_deg"] is None else math.radians(o["axis_deg"]) for o in things], np.float32),
                          "visible": np.array([o["visible_ratio"] for o in things], np.float32), "distance": np.array([o["distance"] for o in things], np.float32),
                          "truncated": np.array([o["truncated"] for o in things], bool), "crushed": np.array([o["crushed"] for o in things], bool), "lying": np.array([o["lying"] for o in things], bool),
+                         "teacher": np.array([o.get("teacher", [0.0] * len(classes)) for o in things], np.float32).reshape(-1, len(classes)),
                          "hidden": np.array([o["bbox"] for o in hidden], np.float32).reshape(-1, 4)})
             if limit and len(rows) == limit:
                 break
