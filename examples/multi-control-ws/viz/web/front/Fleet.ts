@@ -18,7 +18,7 @@ export interface Fleet extends HTMLElement {
 
 const STATE: Record<string, SrfViz.Said> = { waiting: t('multi-control-ws.fleet.not_connected'), map: t('multi-control-ws.fleet.sending_the_map'), ready: t('multi-control-ws.fleet.ready'), error: t('multi-control-ws.fleet.error') };
 // 노드가 주는 까닭은 영어 "글: 값" 이다: 글만 번역한다
-const told = (text: string) => { const at = text.indexOf(': '); return at < 0 ? t(text) : t((tr) => tr(text.slice(0, at)) + text.slice(at)); };
+export const told = (text: string) => { const at = text.indexOf(': '); return at < 0 ? t(text) : t((tr) => tr(text.slice(0, at)) + text.slice(at)); };
 const after = (seconds: number | undefined) => (seconds === undefined ? '-' : `+${Number(seconds).toFixed(1)}`);
 
 export default (w: Window) => {

@@ -30,6 +30,35 @@ void TrafficSchedulerNode::place(const std::string& name, const std::string& ver
   robot.mutexes = mutexes_for(robot.at, -1);
 }
 
+bool TrafficSchedulerNode::driving(const std::string& robot) const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto it = robots_.find(robot);
+  return it != robots_.end() && (it->second.heading >= 0 || !it->second.path.empty());
+}
+
+void TrafficSchedulerNode::leave(const std::string& name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto it = robots_.find(name);
+  if (it == robots_.end() || it->second.heading >= 0 || !it->second.path.empty()) return;  // 미션이 모는 중: 그대로 (RTS 가 먼저 거절한다)
+  it->second = {};  // 끊겼다 다시 붙은 로봇이 가던 정점 (toward) 도 놓는다: 새 목표가 옛 목표를 밀어냈다
+  it->second.waiting = srf_engine::i18n::english("multi-control-ws.traffic_scheduler.off_the_graph");
+}
+
+void TrafficSchedulerNode::settle(const std::string& name, double x, double y, double tolerance) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto it = robots_.find(name);
+  if (it == robots_.end() || it->second.at >= 0) return;
+  int best = -1;
+  double best_distance = tolerance;
+  for (std::size_t v = 0; v < graph_.vertices().size(); ++v) {
+    const auto& vertex = graph_.vertices()[v];
+    const double distance = std::hypot(vertex.x - x, vertex.y - y);
+    if (distance <= best_distance && vertex_free(name, static_cast<int>(v))) best = static_cast<int>(v), best_distance = distance;
+  }
+  if (best < 0) return;  // 정점 가까이가 아니다 (또는 다른 로봇이 섰다): 그래프 밖 그대로
+  it->second.at = best, it->second.mutexes = mutexes_for(best, -1), it->second.waiting.clear();
+}
+
 bool TrafficSchedulerNode::assign(const std::string& name, const std::string& goal, const std::string& order, std::function<void()> done) {
   {
     std::lock_guard<std::mutex> lock(mutex_);

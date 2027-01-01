@@ -11,7 +11,11 @@
 #include "iphone_srf_web_plugin.hpp"
 #include "lds03_srf_web_plugin.hpp"
 #include "fleet_web_plugin.hpp"
+#include "group_web_plugin.hpp"
+#include "rts_web_plugin.hpp"
 #include "nodes/dispatcher/dispatcher_node.hpp"
+#include "nodes/group/group_node.hpp"
+#include "nodes/rts/rts_node.hpp"
 #include "nodes/traffic_scheduler/traffic_scheduler_node.hpp"
 #include "srf_map/codecs.hpp"
 #include "srf_nav/codecs.hpp"
@@ -87,20 +91,31 @@ int main(int argc, char** argv) {
   srf_map::register_codecs();  // 배차가 로봇의 map_catalog 를 부른다
 
   // 관제 (중앙 서버) 노드 — App 이 만들고 가진다 (이 App 의 fleet/ 에 그래프 · 미션이 있을 때): 교통 관제 → 배차 (배차가 교통 관제를 쓴다. App 은 반대 차례로 지운다)
+  multi_control::RtsNode* rts = nullptr;
+  multi_control::GroupNode* group = nullptr;
   srf_engine::App app(
-      [](srf_engine::Context& context) {
+      [&rts, &group](srf_engine::Context& context) {
         std::vector<std::unique_ptr<srf_engine::Node>> nodes;
+        multi_control::TrafficSchedulerNode* traffic_of_mission = nullptr;
         const std::string fleet_dir = context.artifacts_directory() + "/fleet";
         try {
           const auto mission = multi_control::fleet::Mission::load(fleet_dir + "/mission.json");
           auto traffic = std::make_unique<multi_control::TrafficSchedulerNode>(context, multi_control::fleet::Graph::load(fleet_dir + "/" + mission.graph));
           auto dispatcher = std::make_unique<multi_control::DispatcherNode>(context, *traffic, mission, context.artifacts_directory());
+          traffic_of_mission = traffic.get();
           nodes.push_back(std::move(traffic));
           nodes.push_back(std::move(dispatcher));
           std::puts(srf_engine::i18n::text("multi-control-ws.main.viz_web_fleet_map_robots", mission.map.c_str(), mission.robots.size(), fleet_dir.c_str()).c_str());
         } catch (const std::exception& error) {
           std::fprintf(stderr, "%s\n", srf_engine::i18n::text("multi-control-ws.main.viz_web_no_fleet", error.what()).c_str());
         }
+        // RTS · 무리는 미션이 없어도 쓴다. RTS 는 교통 관제를 부르니 그 뒤에 만들어 먼저 지운다
+        auto rts_node = std::make_unique<multi_control::RtsNode>(context, traffic_of_mission);
+        rts = rts_node.get();
+        nodes.push_back(std::move(rts_node));
+        auto group_node = std::make_unique<multi_control::GroupNode>(context);
+        group = group_node.get();
+        nodes.push_back(std::move(group_node));
         return nodes;
       },
       app_options);
@@ -114,6 +129,8 @@ int main(int argc, char** argv) {
   srf_nav::viz::register_web_plugins(registry, {"slam"});
   srf_map::viz::register_web_plugins(registry, {"maps"});
   srf_nav::viz::register_web_plugins(registry, {"navigation"});  // teleop: 오른쪽 패널 (뷰를 보며 몬다) — 다른 패널처럼 맨 위 "App" 에서 고른 로봇에게 보낸다
+  registry.add("rts", [r = rts, &context = app.context()] { return std::make_unique<multi_control::RtsWebPlugin>(r, context); });  // 여러 로봇 몰기 — navigation 뒤: 목표 찍기가 켜져 있으면 그 도구가 왼쪽 클릭을 먼저 받는다
+  registry.add("group", [g = group] { return std::make_unique<multi_control::GroupWebPlugin>(g); });  // 무리 — RTS 탭 바로 뒤
   srf_teleop::viz::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop"});
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);

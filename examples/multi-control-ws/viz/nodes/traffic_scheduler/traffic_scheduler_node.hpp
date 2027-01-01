@@ -29,6 +29,11 @@ class TrafficSchedulerNode final : public srf_engine::Node {
 
   // 로봇을 정점에 둔다 (출발점 — 그 정점과 공용 구간을 잡는다). 앞에 알던 자리는 잊는다
   void place(const std::string& robot, const std::string& vertex);
+  [[nodiscard]] bool driving(const std::string& robot) const;  // 이 로봇을 지금 몰고 있다 (가는 중이거나 남은 경로가 있다) — RTS 가 끼어들지 않게
+  // RTS (사람이 화면에서 모는 것) 와 맞추기: 그래프 밖으로 몰면 선 정점 · 공용 구간을 놓고 (다른 로봇이 빈 정점 앞에서 기다리지 않게),
+  //   목표가 정점 가까이 (tolerance) 면 그 정점에 다시 선다 — 그래프 밖에 있는 로봇에게 온 주문은 정점에 다시 설 때까지 기다린다 (assign 이 거절)
+  void leave(const std::string& robot);
+  void settle(const std::string& robot, double x, double y, double tolerance);
   // 목적지로 보낸다. 다 가면 done (스레드: 이 노드의 걸음). 가는 중이면 false
   bool assign(const std::string& robot, const std::string& goal, const std::string& order, std::function<void()> done);
   std::string cancel_all();  // 모든 로봇의 경로를 비우고 주행 목표를 취소한다. 돌려주는 것 = 취소가 안 닿은 로봇 ("a, b")

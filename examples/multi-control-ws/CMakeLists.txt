@@ -83,7 +83,7 @@ foreach(lib srf-map srf-tf srf-localization srf-nav realsense-srf lds03-srf open
   add_subdirectory(${_libs}/${lib}/viz ${CMAKE_CURRENT_BINARY_DIR}/${lib}_viz)
 endforeach()
 # viz 중앙 서버 (관제): 배차 · 교통 관제 노드 (viz/nodes/ — 노드마다 폴더) + 웹. App 이름 viz, 파일 = artifacts/viz (공유 지도 · 그래프 · 미션)
-add_executable(multi_control_viz_web viz/web/main.cpp viz/web/fleet_web_plugin.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp)
+add_executable(multi_control_viz_web viz/web/main.cpp viz/web/fleet_web_plugin.cpp viz/web/rts_web_plugin.cpp viz/web/group_web_plugin.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp viz/nodes/rts/rts_node.cpp viz/nodes/rts/gather.cpp viz/nodes/group/group_node.cpp)
 target_include_directories(multi_control_viz_web PRIVATE viz)
 target_link_libraries(multi_control_viz_web PRIVATE srf_nav::srf_nav srf_map::srf_map srf_viz::web srf_teleop::viz_web srf_map::viz_web srf_tf::viz_web srf_localization::viz_web srf_nav::viz_web realsense_srf::viz_web lds03_srf::viz_web opencr_srf::viz_web
   iphone_srf::viz_web android_srf::viz_web picam_srf::viz_web)
@@ -94,8 +94,8 @@ srf_viz_web_library(multi_control_viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/
 
 srf_engine_translations(multi_control_viz_web)  # artifacts/lang
 
-# 시험: 배차 · 교통 관제 (cmake --build build --target multi_control_tests && build/multi_control_tests)
-add_executable(multi_control_tests EXCLUDE_FROM_ALL tests/test_dispatcher.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp ${_libs}/srf-engine/tests/test_main.cpp)
+# 시험: 배차 · 교통 관제 · RTS (cmake --build build --target multi_control_tests && build/multi_control_tests)
+add_executable(multi_control_tests EXCLUDE_FROM_ALL tests/test_dispatcher.cpp tests/test_rts.cpp viz/nodes/rts/rts_node.cpp viz/nodes/rts/gather.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp ${_libs}/srf-engine/tests/test_main.cpp)
 target_include_directories(multi_control_tests PRIVATE viz ${_libs}/srf-engine/tests)
 target_link_libraries(multi_control_tests PRIVATE srf_nav::srf_nav srf_map::srf_map)
 target_compile_definitions(multi_control_tests PRIVATE MULTI_CONTROL_VIZ_ARTIFACTS="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz")
