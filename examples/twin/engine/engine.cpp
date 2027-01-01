@@ -125,6 +125,7 @@ void Engine::add_navigation(bool depth) {
              {"SmacHybrid.minimum_turning_radius", 0.2}, {"plan_3d", false}}));
   add(std::make_unique<srf_nav::ControllerServerNode>(context_, local, "controller_server",
       Params{{"controller_plugins", Strings{"FollowPath"}}, {"cmd_vel_topic", std::string("cmd_vel_nav")}, {"controller_frequency", 50.0},
+             {"failure_tolerance", 3.0},  // 앞이 막혀 보이면 이만큼은 서서 다시 본다 (recycling-ws 와 같다): 뎁스 카메라가 잘못 찍은 헛점 한 장에 경로를 포기하고 물러났다 (시뮬: 목표 24 개에 2 번)
              {"progress_checker.movement_time_allowance", 60.0}, {"general_goal_checker.xy_goal_tolerance", 0.20}, {"general_goal_checker.yaw_goal_tolerance", 0.35}, {"max_linear_accel", 0.0}, {"max_angular_accel", 0.0},
              {"FollowPath.plugin", std::string("nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController")},
              {"FollowPath.desired_linear_vel", 0.26}, {"FollowPath.lookahead_dist", 0.35}, {"FollowPath.use_collision_detection", true}, {"FollowPath.allow_reversing", false},
