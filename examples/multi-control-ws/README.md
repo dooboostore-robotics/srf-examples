@@ -105,6 +105,7 @@ The robots that receive commands are chosen in one place, **Targets** at the top
 | **Map markers · zones** panel | Markers · zones of the reference robot (place · edit · save). In 2D · 3D each robot's own are drawn |
 | **Teleop** panel | The same command to all targets. The stop-all button goes to every connected robot |
 | **Fleet · mission** panel (web · Qt) | Dispatch and traffic ([below](#mission-dispatch-and-traffic)) |
+| **RTS** panel | Choose several robots on the 2D map and send them with a right click ([below](#driving-several-robots-rts)) |
 
 ![3D map: the same mission, the 3D surface and the path each robot built up](docs/images/multi-3d.png)
 
@@ -118,6 +119,20 @@ The robots that receive commands are chosen in one place, **Targets** at the top
 - Every map has an **origin** and an **id** (`map.id`). When it is first made, `origin = id`; a copy inherits the origin, and editing or saving the map again changes only the id. Maps whose origin and id are both the same count as "the same map".
 - The viz on the PC reads the files from one robot (`get_map_file`) and writes them to the other (`put_map_file`).
 - To use a copy: `Copy and use` (load → localization after copying), or `Copy only` and then load it from the list.
+
+### Driving several robots (RTS)
+
+Turn on `RTS` above the 2D map. The robots must be on the same map.
+
+| Mouse · key | What |
+|---|---|
+| Left click · left drag | Choose a robot · the robots in the box (Shift adds or takes out) |
+| Right click · right drag | The chosen robots gather around that point, 0.6 m apart, in free cells of the map · drag = the direction they face |
+| Shift + right click | Add a stop on the way |
+| `S` · `Esc` | Stop the chosen · stop every RTS goal and the mission |
+
+- The node is `viz/nodes/rts` (goals, places to gather). Each robot drives there on its own with `navigate_to_pose`: the vertices and shared sections of the mission are not looked at.
+- A robot that a mission drives is refused. A robot sent off the graph gives its vertex back, and takes one again when it stops within 0.25 m of a free vertex.
 
 ## Mission: dispatch and traffic
 
