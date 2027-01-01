@@ -11,7 +11,7 @@ const PAGE = async () => {
   const sent = [];
   let asked = 0;
   const host = { window, callService: async (method, params) => {
-    if (method === 'fleet/status') { asked += 1; return { robots: [] }; }
+    if (method === 'fleet/status') { asked += 1; return { robots: [{ key: 'A', name: 'pak', state: 'waiting', traffic: { at: 'nw' } }, { key: 'B', name: 'pa23', state: 'waiting', traffic: null }, { key: 'C', name: 'sikpi', state: 'ready', traffic: { at: 'home3' } }] }; }
     sent.push([method, params]);
     return { ok: true };
   } };
@@ -19,9 +19,11 @@ const PAGE = async () => {
   document.body.append(fleet);
   const step = async (name, run) => { sent.length = asked = 0; await run(); await wait(700); got[name] = { sent: [...sent], asked: asked > 0 }; };
   await step('shown', () => menu.connected(host, fleet));
+  got.lost = [...fleet.querySelectorAll('.robots .lost')].map((row) => row.cells[0].textContent);  // 붉은 테두리
   fleet.querySelector('.policy').value = 'keep';
   fleet.querySelector('.handoff').value = '7';
-  for (const button of ['show-plan', 'start', 'home', 'stop']) await step(button, () => fleet.querySelector('.' + button).click());
+  window.confirm = () => true;
+  for (const button of ['show-plan', 'start', 'home', 'stop', 'clear']) await step(button, () => fleet.querySelector('.' + button).click());
   await step('left', () => menu.disconnected(host, fleet));
   await step('back', () => menu.connected(host, fleet));
   return got;
@@ -32,10 +34,12 @@ await page.close();
 const chosen = { policy: 'keep', handoff: 7 };
 assert.deepEqual(got, {
   shown: { sent: [], asked: true },
+  lost: ['A pak'],
   'show-plan': { sent: [['fleet/plan', chosen]], asked: true },
   start: { sent: [['fleet/run', chosen]], asked: true },
   home: { sent: [['fleet/home', {}]], asked: true },
   stop: { sent: [['fleet/stop', {}]], asked: true },
+  clear: { sent: [['fleet/clear', { robot: 'pak' }]], asked: true },
   left: { sent: [], asked: false },
   back: { sent: [], asked: true },
 });

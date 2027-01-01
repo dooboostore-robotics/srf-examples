@@ -25,7 +25,15 @@ export class FleetPlugin implements SrfViz.PluginDefinition {
     disconnected: ({ window }) => window.clearInterval(this.timer),
   };
 
-  constructor(private readonly host: FleetHost) {}
+  constructor(private readonly host: FleetHost) {
+    // 이 패널 밖에서도: srf-viz 의 Apps 카드 · 대상 목록 · 로봇 표가 끊겼다고 표시한 것에 붉은 테두리
+    const { document } = host.window, style = document.createElement('style');
+    style.textContent = `
+      .apps-card.stale { border: 2px solid var(--danger, #e66); filter: none; }
+      .target-row:has(> .target-dot.off), .view-app:has(.dot.off), .app-panel > summary:has(> .dot.off) { outline: 2px solid var(--danger, #e66); outline-offset: -2px; border-radius: 4px; }
+    `;
+    document.head.append(style);
+  }
 
   private async refresh(fleet: Fleet) {
     const status = await this.host.callService('fleet/status', {}).catch(() => undefined);  // viz 가 다시 붙는 중

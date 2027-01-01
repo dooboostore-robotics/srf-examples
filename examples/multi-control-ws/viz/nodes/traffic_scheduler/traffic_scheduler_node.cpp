@@ -1,5 +1,6 @@
 #include "nodes/traffic_scheduler/traffic_scheduler_node.hpp"
 
+#include <algorithm>
 #include <any>
 #include <chrono>
 #include <cmath>
@@ -53,6 +54,10 @@ std::string TrafficSchedulerNode::cancel_all() {
   for (auto& [name, robot] : robots_) {
     robot.path.clear(), robot.done = nullptr, robot.order.clear(), robot.goal.clear(), robot.waiting.clear();
     if (robot.handle || robot.unsure) {
+      if (context().services().owners(nav_.name() + "/cancel_goal", srf_engine::net::app_named(name)).empty()) {  // 끊겼다. ActionClient 는 받을 곳이 없어도 조용하다
+        robot.unsure = true, failed += (failed.empty() ? "" : ", ") + name;
+        continue;
+      }
       srf_engine::net::detail::PublishTargetScope scope(srf_engine::net::app_named(name));  // 그 로봇의 bt_navigator 에게만 (ActionClient 에 받을 App 인자가 없다 — srf-viz web_rpc 와 같은 방법)
       try {
         if (robot.handle) nav_.cancel(robot.handle->goal_id());
@@ -77,6 +82,29 @@ void TrafficSchedulerNode::disconnected(const std::string& name) {
   robot.handle.reset();
   robot.unsure = robot.toward >= 0;  // 아직 가고 있을 수 있다: 멈추기는 다시 붙은 뒤에도 이 로봇에게 말한다
 }
+
+void TrafficSchedulerNode::remove(const std::string& name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  robots_.erase(name);
+}
+
+bool TrafficSchedulerNode::blocked(const std::string& name, const std::string& goal, const std::set<std::string>& by) const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto it = robots_.find(name);
+  const auto path = it == robots_.end() ? std::vector<int>{} : graph_.path(it->second.at, graph_.find(goal));
+  for (std::size_t i = 1; i < path.size(); ++i) {
+    const auto need = mutexes_for(path[i], path[i - 1]);
+    for (const auto& other : by) {
+      const auto robot = robots_.find(other);
+      if (robot == robots_.end()) continue;
+      const Robot& there = robot->second;
+      if (there.at == path[i] || there.toward == path[i] || std::any_of(need.begin(), need.end(), [&there](const auto& m) { return there.mutexes.count(m) != 0; })) return true;
+    }
+  }
+  return path.empty();
+}
+
+void TrafficSchedulerNode::cancel_goals(const std::string& name) { nav_.cancel_all_goals(srf_engine::net::app_named(name)); }
 
 std::set<std::string> TrafficSchedulerNode::mutexes_for(int vertex, int from) const {
   std::set<std::string> out;
@@ -151,7 +179,7 @@ void TrafficSchedulerNode::step() {
         }
       } else if (status == srf_engine::GoalStatus::Aborted || status == srf_engine::GoalStatus::Rejected || status == srf_engine::GoalStatus::Canceled ||
                  status == srf_engine::GoalStatus::Unknown) {
-        if (status == srf_engine::GoalStatus::Unknown) robot.toward = robot.heading;  // 끊겼다: 로봇은 계속 간다
+        if (status == srf_engine::GoalStatus::Unknown) robot.toward = robot.heading, robot.unsure = true;  // 끊겼다: 로봇은 계속 간다
         robot.heading = -1, robot.handle.reset(), robot.retry_at = t + 1.0;  // 다시 보낸다 (잡은 것은 그대로)
         if (!robot.path.empty()) {  // 비었으면 cancel_all 이 멈춘 것이다: 다시 보낼 것이 없다
           robot.waiting = status == srf_engine::GoalStatus::Unknown ? srf_engine::i18n::english("multi-control-ws.traffic_scheduler.disconnected_sent_again_when_it") : srf_engine::i18n::english("multi-control-ws.traffic_scheduler.the_drive_failed_sending_again");

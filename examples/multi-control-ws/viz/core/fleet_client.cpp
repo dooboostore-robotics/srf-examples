@@ -36,6 +36,7 @@ Json FleetClient::status() const { return read(call<msgs::String>("status", msgs
 Json FleetClient::plan(const std::string& policy, double handoff) const { return read(call<msgs::String>("plan", mission(policy, handoff))); }
 msgs::TriggerResponse FleetClient::run(const std::string& policy, double handoff) const { return call<msgs::TriggerResponse>("run", mission(policy, handoff)); }
 msgs::TriggerResponse FleetClient::go_home() const { return call<msgs::TriggerResponse>("go_home", msgs::TriggerRequest{}); }
+msgs::TriggerResponse FleetClient::clear(const std::string& robot) const { return call<msgs::TriggerResponse>("clear", msgs::String{robot}); }
 msgs::TriggerResponse FleetClient::stop() const {
   const auto owners = context_.services().owners("dispatcher/stop", owner_);
   if (owners.size() < 2) return call<msgs::TriggerResponse>("stop", msgs::TriggerRequest{});

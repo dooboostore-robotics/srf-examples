@@ -148,13 +148,14 @@ sequenceDiagram
 ```
 
 - E-STOP on one robot of the mission ends the whole mission, and also the way to the start positions: the other robots stop driving too (they are not locked), and the reset starts nothing. Start it again yourself.
-- There is one dispatcher, in viz-web. The panel in Qt calls its services (`dispatcher/status` · `plan` · `run` · `go_home` · `stop`), so attach Qt to viz-web too: `SERVERS="127.0.0.1:9000 127.0.0.1:9001 127.0.0.1:9002 127.0.0.1:9003 127.0.0.1:9100" ./run-viz-qt.sh`. A mission started in one shows in the other. Any App attached to viz-web can call these services: switch security on to prevent it.
+- There is one dispatcher, in viz-web. The panel in Qt calls its services (`dispatcher/status` · `plan` · `run` · `go_home` · `stop` · `clear`), so attach Qt to viz-web too: `SERVERS="127.0.0.1:9000 127.0.0.1:9001 127.0.0.1:9002 127.0.0.1:9003 127.0.0.1:9100" ./run-viz-qt.sh`. A mission started in one shows in the other. Any App attached to viz-web can call these services: switch security on to prevent it.
 - Dispatch (`viz/nodes/dispatcher`): `keep` = the first owner stays, `reassign` = J17 goes to the robot that finishes earliest.
 - Traffic (`viz/nodes/traffic_scheduler`): vertices and shared sections (C · E · D · W) are used by one robot at a time.
-- A robot that disconnects during a mission ends the sending of orders; robots on their way finish theirs. Its last vertex, the vertex it was driving to and its shared sections stay closed, because it still stands there or drives on to its last goal. The others wait in front of it; no way around is searched.
-  - Only the connection was lost: it is ready again where it is, without a new map, and starts nothing by itself. `Go home` takes it from there.
+- A robot that disconnects during a mission gets a red border in the panel, and the mission goes on: a robot that has done its own orders and stands still takes the order over, the nearest one first. If the way there leads through the place of the disconnected robot, the order waits and the panel says why. Its last vertex, the vertex it was driving to and its shared sections stay closed, because it still stands there or drives on to its last goal. The others wait in front of it; no way around is searched.
+  - Only the connection was lost: it is ready again where it is, without a new map, and starts nothing by itself. It gets no more orders of this mission. `Go home` takes it from there.
   - Its program was started again: it gets the map and counts as standing at its start, so put it there first.
-  - It was carried away and stays off: its place opens when `./run-viz-web.sh` is started again.
+  - It was carried away: `Taken away: free its place` opens its place. Press it only when the robot is out of the arena. When it connects again it gets the map, drops its old goal and counts as standing at its start.
+  - `Stop` does not reach a disconnected robot: the panel names it, and it may still drive to its last goal.
 - Simulation: start `./run-viz-web.sh`, then `./run-mission.sh` puts four robots at their start positions with the names in `mission.json` (`pak` · `pa23` · `sikpi` · `turtle11`). With other names the dispatcher does not recognize the robots.
 
 ## Measured

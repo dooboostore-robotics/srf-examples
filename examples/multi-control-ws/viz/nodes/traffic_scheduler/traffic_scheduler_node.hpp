@@ -38,6 +38,10 @@ class TrafficSchedulerNode final : public srf_engine::Node {
   // 연결이 끊겼다: 맡은 일은 버리고 자리는 막아 둔다. 로봇은 거기 서 있거나, 받은 목표까지 마저 간다 → 떠난 정점, 가던 정점, 공용 구간 모두
   //   같은 App 이 다시 붙으면 거기서 이어 간다. 새로 켠 App 이면 place
   void disconnected(const std::string& robot);
+  void remove(const std::string& robot);        // 사람이 치웠다: 막아 둔 자리를 푼다. 다시 오면 place
+  // 그 로봇이 목적지로 가는 길에 이 로봇들이 막아 둔 자리가 있나
+  [[nodiscard]] bool blocked(const std::string& robot, const std::string& goal, const std::set<std::string>& by) const;
+  void cancel_goals(const std::string& robot);  // 그 로봇이 받은 주행 목표를 모두 거둔다 (번호를 모르는 것도). 못 하면 예외
   [[nodiscard]] srf_engine::Json status() const;  // 로봇마다 정점 · 다음 정점 · 기다림 · 잡은 공용 구간
   [[nodiscard]] const fleet::Graph& graph() const { return graph_; }
 

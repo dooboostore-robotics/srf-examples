@@ -22,6 +22,7 @@ class FleetClient {
   srf_engine::msgs::TriggerResponse run(const std::string& policy, double handoff) const;
   srf_engine::msgs::TriggerResponse go_home() const;
   srf_engine::msgs::TriggerResponse stop() const;
+  srf_engine::msgs::TriggerResponse clear(const std::string& robot) const;  // 끊긴 로봇을 치웠다: 막아 둔 자리를 푼다
 
  private:
   template <class Response, class Request>
