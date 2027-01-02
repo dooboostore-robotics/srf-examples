@@ -5,6 +5,8 @@
 #
 #   결과: <과제>/runs/<시각>[_이름]/{checkpoints/model_N.pt, params/{env,agent}.yaml, log.jsonl, report.html, policy/}
 #   --checkpoint  그 모델에서 이어 배운다 (새 run 폴더에서)
+#   --picture_interval 60 --picture_envs 4    60 초마다 배우던 세상 4 개의 그림
+#   --video_interval 100 --video_envs 4       iteration 100 번마다 아무 세상 4 개의 영상 (ffmpeg)
 #   예: ./run-training.sh rl_reach --num_envs 16 --max_iterations 2 env.device=cpu env.eval_num_envs=16     # 짧게 확인
 #
 #   PYTHON=<파이썬>  다른 파이썬으로 (기본 libs/srf-gym/.venv)

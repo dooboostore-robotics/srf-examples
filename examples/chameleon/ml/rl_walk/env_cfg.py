@@ -31,10 +31,11 @@ class CommandCfg:
 class CourseCfg:
     """It learns in a square pit, each world in another one: from the rim ten steps down, a landing, ten steps down, the bottom with sills lying about, and up again on the other side.
     All four sides are alike, and the pit lies turned before it, so it comes to the steps at an angle too. legged_gym calls this an inverted pyramid.
+    One world in four is a field instead: flat, with blocks, pucks and bumps all over it. They lie on the bottom and the landings of the pits too. legged_gym has such a field beside its stairs (discrete obstacles), Isaac Lab one of boxes, cylinders and cones.
     Two other things in a row on the flat (rail, bricks, plank, platform) it only meets when it is scored: what it has never seen.
     `level` of each world goes from 0 (flat) to 1 (as high as written here) as it gets over them. A world always begins at the same place (rim, landing or bottom), as in legged_gym and mjlab each keeps its kind of terrain:
     going down is easy, and when both shared one level the steps up were soon too high to learn from"""
-    pit = 1.0                   # the share of worlds with one
+    pit = 1.0                   # the share of worlds with one, or with a field
     steps = 10                  # of each of the two flights
     step = 0.10                 # m, each so high at most
     tread = [0.25, 0.45]        # m, and so deep
@@ -43,6 +44,9 @@ class CourseCfg:
     bottom = [1.5, 2.0]         # m, from the middle to the first step
     sill = 0.10                 # m, how high at most
     sills = 3
+    lying = 0.06                # m, a block, a puck or a bump, how high at most
+    lying_wide = [0.03, 0.10]   # m, from its middle to its side
+    field = 5.2                 # m, how long one is
     turned = 0.35               # rad, the pit against the way it walks
 
     first = [0.50, 0.90]        # m, from the middle of the chameleon to the first thing

@@ -22,7 +22,7 @@ PYTHON_SERVER=<서버의 파이썬> object-detect/run-all.sh v1 <견줄 모델 �
 
 | 파일 | 하는 일 |
 |---|---|
-| `detector_cfg.py` | 이 과제의 값. 망 · 학습의 값과 까닭은 [`srf_gym/detect/cfg.py`](../../../../libs/srf-gym/srf_gym/detect/cfg.py) 에 |
+| `detector_cfg.py` | 이 과제의 값. 망 · 학습의 값과 까닭은 [`srf_gym/detect/cfg.py`](../../../../libs/srf-gym/src/srf_gym/detect/cfg.py) 에 |
 | `model.py` | 망과 손실을 `srf_gym.detect` 에서 가져온다 |
 | `data.py` | 정답 읽기 (종류 17, 긴 축의 투영) |
 | `train.py` · `export.py` · `report.py` | 공통 검출기 학습 (`srf_gym.detect`) 에 넣을 이 과제의 것 (정답 읽기 · 풀기 · 채점) · 내보내기 · 보고서 |

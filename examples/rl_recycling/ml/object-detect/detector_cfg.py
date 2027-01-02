@@ -6,7 +6,7 @@ from pathlib import Path
 from data import CLASSES
 
 HERE = Path(__file__).resolve().parent
-sys.path.append(str(HERE.parents[3] / "libs/srf-gym"))  # 채점은 srf-gym 의 venv 가 아닌 파이썬으로도 돈다
+sys.path.append(str(HERE.parents[3] / "libs/srf-gym/src"))  # 채점은 srf-gym 의 venv 가 아닌 파이썬으로도 돈다
 from srf_gym.detect.cfg import DetectorCfg  # noqa: E402
 
 RECYCLING = HERE.parents[1]                                     # examples/rl_recycling

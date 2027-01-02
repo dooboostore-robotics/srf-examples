@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.append(str(HERE.parents[2] / "libs/srf-gym"))
+sys.path.append(str(HERE.parents[2] / "libs/srf-gym/src"))
 from srf_gym.synthetic.photo import photo  # noqa: E402, F401 (test_make)
 from srf_gym.synthetic.picture_set import PictureSet, seeds  # noqa: E402, F401
 

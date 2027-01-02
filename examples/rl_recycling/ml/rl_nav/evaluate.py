@@ -3,10 +3,26 @@ import html
 
 import torch
 from srf_gym.evaluate import BaseEvaluation, random, summary, zero
+from srf_gym.report import Measure
 
-FIELDS = {"arrive": "도착", "contact": "닿음", "time_out": "시간 초과", "progress": "간 길의 비율", "still": "제자리 비율", "turns": "한 판에 돈 바퀴", "detour": "간 거리 / 길 길이", "jump": "질러가 건너뛴 길의 비율", "seconds": "걸린 시간 s",
-          "edge": "끝 값 명령의 몫", "change_v": "한 걸음의 명령 변화 m/s", "change_w": "한 걸음의 명령 변화 rad/s", "accel_v": "가속 m/s²", "accel_w": "각가속 rad/s²",
-          "replans": "길을 다시 낸 횟수", "waited": "길이 없어 서서 기다린 s"}
+FIELDS = {  # 글은 lang/
+    "arrive": Measure(1, "%"),
+    "contact": Measure(-1, "%"),
+    "time_out": Measure(-1, "%"),
+    "progress": Measure(1, "%"),
+    "still": Measure(-1, "%"),
+    "turns": Measure(-1, "turns"),
+    "detour": Measure(-1, "times"),
+    "jump": Measure(0, "%"),
+    "seconds": Measure(-1, "s"),
+    "edge": Measure(-1, "%"),
+    "change_v": Measure(-1, "m/s"),
+    "change_w": Measure(-1, "rad/s"),
+    "accel_v": Measure(-1, "m/s²"),
+    "accel_w": Measure(-1, "rad/s²"),
+    "replans": Measure(-1, "count"),
+    "waited": Measure(-1, "s"),
+}
 
 
 def pursuit(env):
@@ -40,7 +56,7 @@ def figure(env, track, result, count=6):
         path = " ".join(point(*p) for p in env.command.path[scene, : env.command.last[scene] + 1].tolist())
         way = " ".join(point(*p) for p in track[i].tolist())
         start, goal = env.command.start[scene].tolist(), env.command.goal[scene].tolist()
-        end = next((FIELDS[name] for name in ("arrive", "contact", "time_out") if result[name][i]), "")
+        end = next((FIELDS[name].title for name in ("arrive", "contact", "time_out") if result[name][i]), "")
         sx, sy = point(*start[:2]).split(",")
         gx, gy = point(*goal[:2]).split(",")
         out.append(f'<figure><figcaption>씨 {int(env.command.seed[scene])}: {html.escape(end)}</figcaption><svg viewBox="0 0 {2.4 * size:.0f} {2 * size}" role="img" aria-label="주행 자취">{walls}{boxes}'
@@ -54,7 +70,7 @@ class RlNavEvaluation(BaseEvaluation):
     fields = FIELDS
     headline = ("arrive", "contact")
     main = ["Train/mean_reward", "evaluate/arrive", "evaluate/contact", "evaluate/progress", "evaluate/still", "evaluate/turns", "Train/mean_episode_length", "Policy/mean_std", "Perf/total_fps"]
-    baselines = {"zero": ("가만히", zero), "random": ("아무렇게나", random), "pursuit": ("단순한 길 따라가기", pursuit)}
+    baselines = {"zero": zero, "random": random, "pursuit": pursuit}
 
     def begin(self):
         env, n = self.env, self.env.num_envs
@@ -94,11 +110,10 @@ class RlNavEvaluation(BaseEvaluation):
         }
 
     def groups(self):
-        return {**super().groups(), "그 가운데 상자가 길을 막은 장면": self.env.command.blocked[self.env.scene].cpu()}
+        return {**super().groups(), "blocked": self.env.command.blocked[self.env.scene].cpu()}
 
     def curves(self, result):
-        *_, blocked = self.groups().values()
-        hard = summary(result, blocked)
+        hard = summary(result, self.groups()["blocked"])
         return super().curves(result) | {f"evaluate/blocked_{name}": hard[name] for name in ("arrive", "contact")}
 
     def figures(self, result):

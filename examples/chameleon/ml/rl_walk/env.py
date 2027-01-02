@@ -38,7 +38,9 @@ HIPS = [[0.064, 0.1], [0.064, -0.1], [-0.064, 0.1], [-0.064, -0.1]]  # m, link1 
 OUT, UP = 0.012, 0.0765                                         # m, from link1 to joint2
 UPPER, FORE, HAND = (0.024, 0.128), 0.124, 0.1467               # m, joint2 to joint3 to joint4 to the tip
 LINKS = ((0.16321, 0.0103, 0.1017), (0.15642, 0.0909), (0.17119, 0.0458))  # kg and m of link3, link4 and the hand: where their weight is, from the joint before
-BOXES = 88                                                      # kBoxes in world/export_world.cpp: the steps of a pit, four sides each, and eight for what lies on the floor
+STEPS, BLOCKS, ROUNDS = 80, 16, 32                              # the steps of a pit, four sides each; blocks; pucks and as many bumps
+BOXES = STEPS + 8 + BLOCKS                                      # the 8: sills in a pit, things on the flat. kBoxes and kRounds in world/export_world.cpp
+LYING = BLOCKS + ROUNDS                                         # what lies about everywhere
 HALF_DEEP = 0.25                                                # m, of a box: the rest of it is under the floor
 VARIED = ("body_pos", "body_quat", "geom_size", "geom_rbound", "geom_aabb", "geom_friction", "body_mass", "actuator_gainprm", "actuator_biasprm")
 
@@ -93,13 +95,17 @@ class RlWalkEnv(BaseEnv):
         self.box_bodies = [m.body(f"box_{i}").id for i in range(BOXES)]
         self.box_geoms = [int(m.body_geomadr[b]) for b in self.box_bodies]
         for i, geom in enumerate(self.box_geoms):  # only for the eye: every other step darker, what lies at the bottom orange
-            m.geom_matid[geom], m.geom_rgba[geom] = -1, (0.75, 0.38, 0.10, 1) if i >= BOXES - 8 else (0.48, 0.50, 0.54, 1) if i // 4 % 2 else (0.30, 0.36, 0.45, 1)
+            m.geom_matid[geom], m.geom_rgba[geom] = -1, (0.30, 0.55, 0.35, 1) if i >= STEPS + 8 else (0.75, 0.38, 0.10, 1) if i >= STEPS else (0.48, 0.50, 0.54, 1) if i // 4 % 2 else (0.30, 0.36, 0.45, 1)
+        self.round_bodies = [m.body(f"round_{i}").id for i in range(ROUNDS)]
+        self.round_geoms = [int(m.body_geomadr[b]) for b in self.round_bodies]
+        for i, geom in enumerate(self.round_geoms):
+            m.geom_matid[geom], m.geom_rgba[geom] = -1, (0.15, 0.15, 0.17, 1) if i < ROUNDS // 2 else (0.70, 0.25, 0.25, 1)
         m.vis.headlight.ambient[:] = 0.35
         self.leg_bodies = torch.tensor(self.leg_u, device=device)
 
         names = [m.body(b).name for b in m.geom_bodyid]
         mask = lambda wanted: torch.tensor([bool(wanted(name)) for name in names], device=device)
-        ground = mask(lambda name: name == "world" or name.startswith("box_"))
+        ground = mask(lambda name: name == "world" or name.startswith(("box_", "round_")))
         solid = torch.from_numpy((m.geom_contype != 0) | (m.geom_conaffinity != 0)).to(device)
         hands = [mask(lambda name: name.startswith(leg) and ("gripper" in name or name.endswith("link5"))) for leg in LEGS]
         self.feet_geoms = (torch.stack(hands).any(0) & solid).nonzero().flatten().tolist()
@@ -114,13 +120,15 @@ class RlWalkEnv(BaseEnv):
         zeros = lambda *shape, **kw: torch.zeros(n, *shape, device=device, **kw)
         self.default = {name: self.world.field(name)[0].clone() for name in VARIED}
         self.level = torch.randint(0, int(round(cfg.course.start_level * cfg.course.levels)) + 1, (n,), generator=self.random, device=device) if cfg.course.start_level < 1 else zeros(dtype=torch.long) + cfg.course.levels
-        self.kind = torch.arange(n, device=device) % 3  # where in a pit this world begins
+        self.kind = torch.arange(n, device=device) % 4  # where in a pit this world begins. 3: a field
         self.boxes = zeros(BOXES, 6)  # x, y, yaw, half long, half wide, top
+        self.rounds = zeros(ROUNDS, 4)  # x, y, radius, top
+        self.rise = zeros(ROUNDS)       # m, a bump: from the floor under it to its top
         self.pit = zeros(2)           # x of its middle, yaw
         self.edges = zeros(2 * cfg.course.steps) + 1e3  # m, from the middle to each step
         self.tops = zeros(2 * cfg.course.steps)         # m, how high each is over the bottom
         self.ends = zeros(2)          # m, where each of the two things ends
-        self.begins, self.start = zeros(dtype=torch.long) - 1, zeros()  # where in the pit it begins (0 rim, 1 landing, 2 bottom; -1: no pit), and how high that is
+        self.begins, self.start = zeros(dtype=torch.long) - 1, zeros()  # where in the pit it begins (0 rim, 1 landing, 2 bottom; 3: a field, -1: things), and how high that is
         self.command, self.delay, self.stiffness, self.shift = zeros() + 0.1, zeros(dtype=torch.long), zeros() + 1.0, zeros(2)
         self.drift = zeros()
         self.told = zeros(7, 16)      # what the boards were told in the last 70 ms, the newest first
@@ -189,12 +197,13 @@ class RlWalkEnv(BaseEnv):
         self.fresh |= mask
         hard = self.level.float() / c.levels * self.uniform(0.7, 1.0)
         things, things_ends = self.things(hard)
-        pit, edges, tops, steps, sills, ends, begins, start = self.dig(hard)
+        pit, edges, tops, steps, sills, blocks, rounds, rise, ends, begins, start = self.dig(hard)
         flat = self.uniform(0, 1) >= c.pit
         pick = lambda new, old: torch.where(mask.view(-1, *[1] * (old.dim() - 1)), new, old)
         either = lambda on_flat, in_pit: torch.where(flat.view(-1, *[1] * (in_pit.dim() - 1)), on_flat, in_pit)
         self.pit, self.edges, self.tops = pick(pit, self.pit), pick(edges, self.edges), pick(either(0 * tops, tops), self.tops)
-        self.boxes = pick(torch.cat([either(self.nothing(n, BOXES - 8), steps), either(things, sills)], 1), self.boxes)
+        self.boxes = pick(torch.cat([either(self.nothing(n, STEPS), steps), either(things, sills), either(self.nothing(n, BLOCKS), blocks)], 1), self.boxes)
+        self.rounds, self.rise = pick(either(rounds.new_tensor([0.0, 0.0, 0.1, -1.0]).expand_as(rounds), rounds), self.rounds), pick(rise, self.rise)
         self.ends, self.begins, self.start = pick(either(things_ends, ends), self.ends), pick(either(-1 + 0 * begins, begins), self.begins), pick(either(0 * start, start), self.start)
         self.write_boxes()
 
@@ -204,14 +213,16 @@ class RlWalkEnv(BaseEnv):
         return boxes
 
     def dig(self, hard):
-        """The bottom of the pit is the floor, and each step is four boxes around it that reach out to the rim. It begins on the rim, on the landing of the way down or on the bottom, and has two flights before it"""
+        """The bottom of the pit is the floor, and each step is four boxes around it that reach out to the rim. It begins on the rim, on the landing of the way down or on the bottom, and has two flights before it.
+        Every fourth world is a field: no steps, and everything that lies about is on its way"""
         c, n, count, every = self.cfg.course, self.num_envs, self.cfg.course.steps, torch.arange(self.num_envs, device=self.device)
         landing, half, yaw = self.between(c.landing), self.between(c.bottom), self.uniform(-c.turned, c.turned)
         treads, tops = self.between(c.tread)[:, None] * self.between(c.uneven, 2 * count), (hard[:, None] * c.step * self.between(c.uneven, 2 * count)).cumsum(1)
         treads[:, count - 1] = landing
         edges = half[:, None] + treads.cumsum(1) - treads
         rim, room = edges[:, -1] + 1.6, 0.45                                     # m. room: from the middle of the chameleon to the edge behind it
-        begins = self.kind.clone()
+        field = self.kind == 3
+        begins = self.kind % 3
         bottom = torch.where(self.uniform(0, 1) < c.near, self.between(c.first) + 0.2 - half, half - room)
         middle = torch.stack([edges[:, -1] + room, edges[:, count] - room, bottom], 1)[every, begins] / yaw.cos()
         flats = torch.stack([-edges[:, count], -half, edges[:, count - 1], edges[:, -1]], 1)  # where it is flat again: landing, bottom, landing, rim
@@ -235,7 +246,24 @@ class RlWalkEnv(BaseEnv):
         some[..., 2], some[..., 3], some[..., 4] = yaw[:, None] + self.uniform(-0.6, 0.6, c.sills), self.uniform(0.015, 0.05, c.sills), self.uniform(0.3, 0.8, c.sills)
         some[..., 5] = torch.where((along + middle[:, None]).abs() < 0.8, -1.0, (hard * c.sill)[:, None] * self.uniform(0.3, 1.0, c.sills))  # none under it
         start = torch.stack([tops[:, -1], tops[:, count - 1], 0 * half], 1)[every, begins]
-        return torch.stack([middle, yaw], 1), edges, tops, steps.flatten(1, 2), sills, ends, begins, start
+
+        wide = self.between(c.lying_wide, LYING, 2)                              # m. Half of it lies on the bottom, the rest on the two landings
+        where, free = torch.arange(LYING, device=self.device) % 4, landing[:, None] / 2 - c.lying_wide[1] - 0.02
+        x = self.uniform(-1, 1, LYING) * torch.where(where < 2, half[:, None] - c.lying_wide[1] - 0.02, free)
+        x = x + (where - 2.5).sign() * (where >= 2) * (edges[:, count - 1] + landing / 2)[:, None]
+        x, y = place(x, self.uniform(-0.55, 0.55, LYING))
+        x = torch.where(field[:, None], 0.5 + (torch.arange(LYING, device=self.device) * 7 % LYING + self.uniform(0, 1, LYING)) / LYING * (c.field - 0.5), x)
+        y = torch.where(field[:, None], self.uniform(-0.45, 0.45, LYING), y)
+        rise = (hard * c.lying)[:, None] * self.uniform(0.3, 1.0, LYING)
+        under = torch.where((where >= 2) & ~field[:, None], tops[:, count - 1:count], 0.0)
+        top = torch.where((x.abs() < 0.5) | (rise < 0.002), -1.0, under + rise)  # none under it
+        blocks = torch.stack([x, y, self.uniform(-math.pi, math.pi, LYING), wide[..., 0], wide[..., 1], top], -1)[:, :BLOCKS]
+        rounds = torch.stack([x, y, wide[..., 0], top], -1)[:, BLOCKS:]
+
+        none = lambda of: torch.where(field.view(-1, *[1] * (of.dim() - 1)), 0.0, of)
+        flat_ends = torch.tensor([c.field / 2, c.field], device=self.device)
+        steps, sills = (torch.where(field[:, None, None], self.nothing(1, 1), of) for of in (steps.flatten(1, 2), sills))
+        return none(torch.stack([middle, yaw], 1)), edges, none(tops), steps, sills, blocks, rounds, rise[:, BLOCKS:], torch.where(field[:, None], flat_ends, ends), self.kind.clone(), none(start)
 
     def things(self, hard):
         c, n = self.cfg.course, self.num_envs
@@ -273,14 +301,25 @@ class RlWalkEnv(BaseEnv):
         self.world.field("geom_rbound")[:, self.box_geoms] = size.norm(dim=-1)
         around = self.world.field("geom_aabb").view(n, -1, 6)
         around[:, self.box_geoms] = torch.cat([torch.zeros_like(size), size], -1)
+        r, half = self.rounds, ROUNDS // 2
+        deep = torch.cat([torch.full_like(self.rise[:, :half], HALF_DEEP), self.rise[:, half:].clamp(min=0.001)], 1)  # a bump is the upper half of an ellipsoid
+        size = torch.cat([torch.stack([r[:, :half, 2], deep[:, :half], 0 * deep[:, :half]], -1), torch.stack([r[:, half:, 2], r[:, half:, 2], deep[:, half:]], -1)], 1)
+        self.world.field("body_pos")[:, self.round_bodies] = torch.stack([r[..., 0], r[..., 1], r[..., 3] - deep], -1)
+        self.world.field("geom_size")[:, self.round_geoms] = size
+        bounds = torch.stack([r[..., 2], r[..., 2], deep], -1)
+        self.world.field("geom_rbound")[:, self.round_geoms] = bounds.norm(dim=-1)
+        around[:, self.round_geoms] = torch.cat([torch.zeros_like(bounds), bounds], -1)
 
     def floor(self, points, more=0.0):
-        """How high it is at (worlds, points, 2). more: m, each box so much bigger to all sides"""
-        b = self.boxes[:, None, -8:]
+        """How high it is at (worlds, points, 2). more: m, each thing so much bigger to all sides"""
+        b, r, half = self.boxes[:, None, STEPS:], self.rounds[:, None], ROUNDS // 2
         dx, dy = points[..., None, 0] - b[..., 0], points[..., None, 1] - b[..., 1]
         cos, sin = torch.cos(b[..., 2]), torch.sin(b[..., 2])
         inside = ((cos * dx + sin * dy).abs() <= b[..., 3] + more) & ((cos * dy - sin * dx).abs() <= b[..., 4] + more)
         things = torch.where(inside, b[..., 5], 0.0).amax(2).clamp(min=0.0)
+        away = ((points[..., None, :] - r[..., :2]).norm(dim=-1) - more).clamp(min=0.0) / r[..., 2]  # 1: at its side
+        high = torch.cat([r[..., :half, 3].expand_as(away[..., :half]), r[..., half:, 3] - self.rise[:, None, half:] * (1 - (1 - away[..., half:] ** 2).clamp(min=0.0).sqrt())], -1)
+        things = torch.maximum(things, torch.where(away <= 1, high, 0.0).amax(2))
         x, yaw = self.pit[:, None].unbind(2)
         dx, dy = points[..., 0] - x, points[..., 1]
         out = torch.maximum((yaw.cos() * dx + yaw.sin() * dy).abs(), (yaw.cos() * dy - yaw.sin() * dx).abs())

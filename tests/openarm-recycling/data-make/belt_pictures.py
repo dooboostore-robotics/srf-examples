@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
-sys.path.append(str(HERE.parents[2] / "libs/srf-gym"))
+sys.path.append(str(HERE.parents[2] / "libs/srf-gym/src"))
 from srf_gym.synthetic.picture_set import PictureSet  # noqa: E402
 
 from label_check import faults, summary  # noqa: E402

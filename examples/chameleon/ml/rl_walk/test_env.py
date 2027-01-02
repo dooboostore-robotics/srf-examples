@@ -78,7 +78,7 @@ class RlWalk(unittest.TestCase):
         env.cfg.course.pit = 1.0
         env.lay(torch.ones(300, dtype=torch.bool))
         near = env.ends[:, 0] < told
-        self.assertTrue(near[env.kind < 2].all())
+        self.assertTrue(near[(env.kind < 2) | (env.kind == 3)].all())
         self.assertGreater(near[env.kind == 2].float().mean(), 0.35)  # from the far side of the bottom it is only the way there
         self.assertTrue((env.begins == env.kind).all())
         env.level[:], env.passed[:] = course.levels, 1
@@ -87,28 +87,30 @@ class RlWalk(unittest.TestCase):
 
     def test_it_stands_on_a_box(self):
         env = make(2)
-        env.boxes[:] = torch.tensor([0.0, 0.0, 0.0, 0.1, 0.1, -1.0])
+        env.boxes[:], env.rounds[..., 3] = torch.tensor([0.0, 0.0, 0.0, 0.1, 0.1, -1.0]), -1.0
         env.boxes[:, 0] = torch.tensor([0.0, 0.0, 0.0, 1.0, 1.0, 0.1])
         env.write_boxes()
         everyone = torch.ones(2, dtype=torch.bool)
-        env.qpos0[env.root_q + 2] += 0.1
+        env.start[:] = 0.1
         env.place_body(everyone)
         for _ in range(25):
             env.step(torch.zeros(2, 16))
         self.assertTrue((env.place[:, 2] > 0.19).all(), env.place)
 
     def test_a_pit(self):
-        """From each place it begins at: two flights of ten, and nothing else than sills between"""
+        """From each place it begins at: two flights of ten, and nothing else than what lies about between. In a field no steps at all"""
         env = make(64)
-        env.boxes[:, -8:, 5] = -1.0  # no sills
+        way = torch.cartesian_prod(torch.arange(0.5, 5.0, 0.05), torch.arange(-0.25, 0.26, 0.05)).expand(64, -1, 2)
+        self.assertGreater((env.floor(way) > 0.005).float().mean(1)[env.begins == 3].min(), 0.03)  # a field: things are always in its way
+        env.boxes[:, 80:, 5], env.rounds[..., 3] = -1.0, -1.0
         x = torch.arange(0.0, 14.0, 0.005)
         high = env.floor(torch.stack([x, 0 * x], 1).expand(64, -1, 2))
         for i in (env.begins >= 0).nonzero().flatten().tolist():
             change, before = high[i].diff(), x[1:] < env.ends[i, 1] + 0.02
             up, down = int(((change > 0.01) & before).sum()), int(((change < -0.01) & before).sum())
-            self.assertEqual((up, down), {0: (0, 20), 1: (10, 10), 2: (20, 0)}[int(env.begins[i])])
+            self.assertEqual((up, down), {0: (0, 20), 1: (10, 10), 2: (20, 0), 3: (0, 0)}[int(env.begins[i])])
             self.assertAlmostEqual(high[i, 0].item(), env.start[i].item(), delta=0.001)
-        self.assertEqual(set(env.begins.tolist()), {-1, 0, 1, 2})
+        self.assertEqual(set(env.begins.tolist()), {-1, 0, 1, 2, 3})
 
 
 if __name__ == "__main__":

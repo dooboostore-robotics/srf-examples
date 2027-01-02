@@ -22,7 +22,7 @@ Each run leaves in `runs/<time>/`: `params/detector.yaml` (the merged values) ·
 
 | File | What it does |
 |---|---|
-| `detector_cfg.py` | The values of this task. Network and training values, with the reasons, are in [`srf_gym/detect/cfg.py`](../../../../libs/srf-gym/srf_gym/detect/cfg.py) |
+| `detector_cfg.py` | The values of this task. Network and training values, with the reasons, are in [`srf_gym/detect/cfg.py`](../../../../libs/srf-gym/src/srf_gym/detect/cfg.py) |
 | `model.py` | Takes the network and the loss from `srf_gym.detect` |
 | `data.py` | Reading the ground truth (17 classes, projection of the long axis) |
 | `train.py` · `export.py` · `report.py` | What the shared detector trainer (`srf_gym.detect`) needs from this task: labels, decoding, score · exporting · report |

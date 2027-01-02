@@ -1,4 +1,4 @@
-// Takes the world to learn in out of the simulator as it is, without window and camera: export_world <configs/app.yaml> <ground.yaml> <folder>  →  world.xml (floor, boxes, the chameleon standing) and qpos0.txt
+// Takes the world to learn in out of the simulator as it is, without window and camera: export_world <configs/app.yaml> <ground.yaml> <folder>  →  world.xml (floor, boxes, pucks, bumps, the chameleon standing) and qpos0.txt
 #include <mujoco/mujoco.h>
 
 #include <cstdio>
@@ -14,19 +14,21 @@
 #include "srf_simulator/world.hpp"
 
 namespace {
-constexpr int kBoxes = 88;  // BOXES in env.py
+constexpr int kBoxes = 104;  // BOXES in env.py
+constexpr int kRounds = 32;  // ROUNDS in env.py: the first half pucks, the others bumps
 
-// Boxes under the floor. Where they come up, how long, wide and high each is, says env.py
-void add_boxes(mjSpec* spec) {
-  for (int i = 0; i < kBoxes; ++i) {
+// Boxes, pucks (cylinders) and bumps (ellipsoids) under the floor. Where they come up, how long, wide and high each is, says env.py
+void add_things(mjSpec* spec) {
+  for (int i = 0; i < kBoxes + kRounds; ++i) {
+    const int round = i - kBoxes;
     auto* body = mjs_addBody(mjs_findBody(spec, "world"), nullptr);
-    mjs_setString(body->name, ("box_" + std::to_string(i)).c_str());
+    mjs_setString(body->name, (round < 0 ? "box_" + std::to_string(i) : "round_" + std::to_string(round)).c_str());
     body->pos[2] = -2.0;
-    auto* box = mjs_addGeom(body, nullptr);
-    box->type = mjGEOM_BOX;
-    for (double& size : box->size) size = 0.1;
-    box->friction[0] = 0.3;  // as the floor: MuJoCo takes the larger one, so the foot decides
-    box->rgba[0] = 0.75F, box->rgba[1] = 0.55F, box->rgba[2] = 0.15F;
+    auto* thing = mjs_addGeom(body, nullptr);
+    thing->type = round < 0 ? mjGEOM_BOX : round < kRounds / 2 ? mjGEOM_CYLINDER : mjGEOM_ELLIPSOID;
+    for (double& size : thing->size) size = 0.1;
+    thing->friction[0] = 0.3;  // as the floor: MuJoCo takes the larger one, so the foot decides
+    thing->rgba[0] = 0.75F, thing->rgba[1] = 0.55F, thing->rgba[2] = 0.15F;
   }
 }
 
@@ -67,7 +69,7 @@ int main(int argc, char** argv) {
     char error[1000] = "";
     mjSpec* spec = mj_copySpec(physics.spec());
     spec->option.timestep = 0.005;  // sim_dt in env_cfg.py. As legged_gym: more than twice as fast as with the 2 ms of the simulator
-    add_boxes(spec), let_legs_touch(spec), draw_floor(spec);
+    add_things(spec), let_legs_touch(spec), draw_floor(spec);
     if (mj_compile(spec, nullptr) == nullptr) return std::fprintf(stderr, "mj_compile: %s\n", mjs_getError(spec)), 1;
     if (mj_saveXML(spec, (out + "/world.xml").c_str(), error, sizeof error) != 0) return std::fprintf(stderr, "mj_saveXML: %s\n", error), 1;
     std::FILE* file = std::fopen((out + "/qpos0.txt").c_str(), "w");

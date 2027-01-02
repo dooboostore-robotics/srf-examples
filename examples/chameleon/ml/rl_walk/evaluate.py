@@ -3,7 +3,8 @@ from pathlib import Path
 
 import mujoco
 import torch
-from srf_gym.evaluate import BaseEvaluation, random, summary
+from srf_gym.evaluate import BaseEvaluation, random
+from srf_gym.report import Measure
 
 
 def stand(env):
@@ -52,10 +53,17 @@ def picture(env):
 
 
 class RlWalkEvaluation(BaseEvaluation):
-    fields = {"passed": "over both", "things": "things it got over", "fallen": "fell", "board_dead": "board went off", "way": "how far m", "ampere": "most A of a board", "slipped": "feet slid m", "stood": "stood still though told to walk"}
+    fields = {  # what each one is called and means: lang/
+        "passed": Measure(1, "%"), "things": Measure(1, "count"), "fallen": Measure(-1, "%"), "board_dead": Measure(-1, "%"),
+        "way": Measure(1, "m"), "ampere": Measure(-1, "A", limit=4.5), "slipped": Measure(0, "m"), "stood": Measure(-1, "%"),
+    }
+    notes = {
+        "end/fallen": Measure(-1, "%"), "end/board_dead": Measure(-1, "%"), "end/arrived": Measure(1, "%"), "end/time_out": Measure(0, "%"),
+        **{f"reward/{name}": Measure(1) for name in ("forward", "passed", "fell", "power", "board", "turned", "touch")},
+    }
     headline = ("passed",)
     main = ["Train/mean_reward", "evaluate/passed", "evaluate/things", "evaluate/fallen", "evaluate/way", "evaluate/ampere", "evaluate/stood", "Policy/mean_std", "Perf/total_fps"]
-    baselines = {"stand": ("stands still", stand), "random": ("anything", random)}
+    baselines = {"stand": stand, "random": random}
     extras = {"picture": picture}
 
     def begin(self):
@@ -74,10 +82,7 @@ class RlWalkEvaluation(BaseEvaluation):
         t["board_dead"] += alive * last["board_dead"]
 
     def groups(self):
-        return {title: self.begins == which for which, title in {-1: "things on the flat", 0: "20 steps down", 1: "10 down, sills, 10 up", 2: "sills, 20 steps up"}.items() if (self.begins == which).any()}
+        return {name: self.begins == which for which, name in {-1: "flat", 0: "down", 1: "pit", 2: "up", 3: "shapes"}.items() if (self.begins == which).any()}
 
     def finish(self):
         return self.totals | {"stood": self.totals["stood"] / self.totals["time"].clamp(min=self.env.dt)}
-
-    def curves(self, result):
-        return {f"evaluate/{name}": value for name, value in summary(result).items()}

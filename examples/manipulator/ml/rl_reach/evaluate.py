@@ -5,6 +5,7 @@ import math
 
 import torch
 from srf_gym.evaluate import BaseEvaluation, random, summary, zero
+from srf_gym.report import Measure
 
 from .env import inverse
 
@@ -17,10 +18,10 @@ def by_inverse(env):
 
 
 class RlReachEvaluation(BaseEvaluation):
-    fields = {"arrived": "도착", "distance": "남은 거리 mm", "pitch": "남은 각 °", "seconds": "닿기까지 s", "fastest": "가장 빠른 관절 rad/s", "touched": "작업대에 닿은 s"}
+    fields = {"arrived": Measure(1, "%"), "distance": Measure(-1, "mm"), "pitch": Measure(-1, "°"), "seconds": Measure(-1, "s"), "fastest": Measure(-1, "rad/s"), "touched": Measure(-1, "s")}  # 글은 lang/
     headline = ("arrived",)
     main = ["Train/mean_reward", "evaluate/arrived", "evaluate/distance", "evaluate/pitch", "evaluate/seconds", "Policy/mean_std", "Perf/total_fps"]
-    baselines = {"zero": ("가만히", zero), "random": ("아무렇게나", random), "inverse": ("역기구학으로 곧게", by_inverse)}
+    baselines = {"zero": zero, "random": random, "inverse": by_inverse}
 
     def begin(self):
         env = self.env

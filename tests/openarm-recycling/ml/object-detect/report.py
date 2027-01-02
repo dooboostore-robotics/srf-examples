@@ -1,8 +1,6 @@
 """학습이 끝난 run 의 보고서 한 장: 채점 (evaluate.py 의 scores.json) · 학습 곡선 · 틀린 것. 밖에서 받는 것이 없는 HTML 이다.
   report.py <run 폴더> [--beside <다른 run 폴더>]    → <run 폴더>/report.html. 둘은 같은 묶음으로 채점한 것이어야 한다"""
 import argparse
-import base64
-import html
 import json
 from pathlib import Path
 
@@ -10,7 +8,7 @@ import cv2
 
 from cfg import BeltDetectorCfg
 from belt_score import PICKED
-from srf_gym.report import SCRIPT, STYLE, Report, chart, table
+from srf_gym.report import Report, jpeg, section, write_page
 
 CURVES = {"val/mAP50-95": "집는 것 mAP50-95", "val/mAP50": "집는 것 mAP50", "val/precision": "정밀도 (문턱 0.4)", "val/recall": "재현율 (문턱 0.4)", "val/angle_median": "긴 축 오차 가운데 (도)", "loss/total": "손실"}
 SETS = {"test_new": "처음 보는 물건", "test_v2": "지어낸 물건의 새 장면", "test_v1": "v1 물건의 새 장면", "test": "새 장면", "real": "진짜 사진 (다른 로봇의 손목)"}
@@ -34,7 +32,7 @@ class BeltReport:
 
     def rows(self, head, lines):
         """lines: [(이름, 점수 → 칸들)]. 이름마다 run 하나에 한 줄"""
-        return table([["", "망", *head], *[[name, run.cfg.name, *line(run.scores)] for name, line in lines for run in self.runs]])
+        return [["", "망", *head], *[[name, run.cfg.name, *line(run.scores)] for name, line in lines for run in self.runs]]
 
     def parts(self, places):
         """places: [(이름, 묶음, 그 안의 부분)]"""
@@ -60,30 +58,28 @@ class BeltReport:
     def taken_for(self):
         """처음 보는 물건: 가로 = 무엇이라 했나, 세로 = 정답. 물건의 수"""
         said = self.run.scores["test_new"]["taken_for"]
-        return table([["정답", *[f"{k} 라 함" for k in self.run.cfg.classes], "못 찾음"], *[[kind, *said[kind].values()] for kind in self.run.cfg.classes]])
+        return [["정답", *[f"{k} 라 함" for k in self.run.cfg.classes], "못 찾음"], *[[kind, *said[kind].values()] for kind in self.run.cfg.classes]]
 
     @staticmethod
-    def picture(path, words):
+    def picture(path):
         image = cv2.imread(str(path))
         image = cv2.resize(image, None, fx=min(1, 1600 / image.shape[1]), fy=min(1, 1600 / image.shape[1]), interpolation=cv2.INTER_AREA)
-        data = base64.b64encode(cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1]).decode()
-        return f'<img alt="{html.escape(words)}" style="width:100%" src="data:image/jpeg;base64,{data}">'
+        return jpeg(cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes())
 
     def write(self):
         run, series = self.run, Report(self.run.folder).series()
         new = [one.scores["test_new"]["all"]["each"] for one in self.runs]
         tiles = [(f"{new[0][k][what]:.0%}", f"처음 보는 {k} {name}" + (f" ({self.runs[1].cfg.name} {new[1][k][what]:.0%})" if len(new) > 1 else "")) for k in PICKED for what, name in (("recall", "재현율"), ("precision", "정밀도"))]
-        parts = [f"<h1>{html.escape(run.cfg.name)}: 벨트 위 분리수거 검출기</h1><div class='tiles'>" + "".join(f"<div><b>{v}</b><span>{k}</span></div>" for v, k in tiles) + "</div>",
-                 "<p>재현율 = 있는 것 가운데 찾은 몫, 정밀도 = 찾았다고 한 것 가운데 맞은 몫. 문턱 0.4 · IoU 0.5 · 종류까지 맞아야. mAP 는 집는 것 (통이 있는 종류) 의 평균. 진짜 사진 말고는 모두 시뮬레이터 그림이다</p>",
-                 "<h2>묶음마다</h2>" + self.parts([(SETS.get(split, split), split, "all") for split in run.scores]),
-                 "<h2>처음 보는 물건, 카메라마다</h2>" + self.parts([(PLACES[name], "test_new", name) for name in run.scores["test_new"] if name in PLACES]),
-                 "<h2>처음 보는 물건, 종류마다</h2>" + self.kinds(), "<h2>무엇을 무엇이라 했나 (처음 보는 물건, 문턱 0.4)</h2>" + self.taken_for()]
-        parts.append("<h2>문턱을 바꾸면 (처음 보는 물건)</h2>" + table([["문턱", "정밀도", "재현율", "헛것"], *[[t, v["precision"], v["recall"], v["false"]] for t, v in run.scores["test_new"]["thresholds"].items()]]))
-        parts.append("<h2>학습 곡선</h2><p>가로는 에폭, 채점은 val 로</p><div class='grid'>" + "".join(chart(tag, series[tag], name) for tag, name in CURVES.items() if tag in series) + "</div>")
-        parts += [f"<h2>가장 나쁘게 틀린 것: {html.escape(SETS.get(split, split))}</h2><p>빨강 = 놓친 것 · 자주 = 헛것 · 녹색 = 정답</p>" + self.picture(run.model / f"misses_{split}.jpg", f"{split} 에서 틀린 것") for split in run.scores]
-        path = run.folder / "report.html"
-        path.write_text(f"<!doctype html><html lang='ko'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>{html.escape(run.cfg.name)}</title><style>{STYLE}</style><body><main class='viz-root'>{''.join(parts)}</main><script>{SCRIPT}</script></body></html>", encoding="utf-8")
-        return path
+        return write_page(run.folder / "report.html", f"{run.cfg.name}: 벨트 위 분리수거 검출기", tiles, [
+            section("묶음마다", "재현율 = 있는 것 가운데 찾은 몫, 정밀도 = 찾았다고 한 것 가운데 맞은 몫. 문턱 0.4 · IoU 0.5 · 종류까지 맞아야. mAP 는 집는 것 (통이 있는 종류) 의 평균. 진짜 사진 말고는 모두 시뮬레이터 그림이다",
+                    self.parts([(SETS.get(split, split), split, "all") for split in run.scores])),
+            section("처음 보는 물건, 카메라마다", rows=self.parts([(PLACES[name], "test_new", name) for name in run.scores["test_new"] if name in PLACES])),
+            section("처음 보는 물건, 종류마다", rows=self.kinds()),
+            section("무엇을 무엇이라 했나 (처음 보는 물건, 문턱 0.4)", rows=self.taken_for()),
+            section("문턱을 바꾸면 (처음 보는 물건)", rows=[["문턱", "정밀도", "재현율", "헛것"], *[[t, v["precision"], v["recall"], v["false"]] for t, v in run.scores["test_new"]["thresholds"].items()]]),
+            section("학습 곡선", "가로는 에폭, 채점은 val 로", curves=[(name, series[tag]) for tag, name in CURVES.items() if tag in series]),
+            *[section(f"가장 나쁘게 틀린 것: {SETS.get(split, split)}", pictures=[("빨강 = 놓친 것 · 자주 = 헛것 · 녹색 = 정답", self.picture(run.model / f"misses_{split}.jpg"))]) for split in run.scores],
+        ])
 
 
 def main():

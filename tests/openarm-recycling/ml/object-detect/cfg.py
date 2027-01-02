@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path += [str(HERE.parents[3] / "libs/srf-gym"), str(HERE.parents[3] / "examples/rl_recycling/object-detector-server")]  # 뒤의 것: 서버와 같은 풀기 (detector.py)
+sys.path += [str(HERE.parents[3] / "libs/srf-gym/src"), str(HERE.parents[3] / "examples/rl_recycling/object-detector-server")]  # 뒤의 것: 서버와 같은 풀기 (detector.py)
 from labels import MIN_RATIO  # noqa: E402
 from srf_gym.detect.cfg import DetectorCfg  # noqa: E402
 

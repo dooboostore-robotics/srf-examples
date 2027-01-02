@@ -1,0 +1,12 @@
+extends: ./default.yaml
+translation:
+  "evaluate/arrived": "도착"
+  "evaluate/distance": "남은 거리"
+  "evaluate/pitch": "남은 각"
+  "evaluate/seconds": "닿기까지"
+  "evaluate/fastest": "가장 빠른 관절"
+  "evaluate/fastest.about": "빠를수록 모터에 무리가 간다"
+  "evaluate/touched": "작업대에 닿은 시간"
+  "baseline/zero": "가만히"
+  "baseline/random": "아무렇게나"
+  "baseline/inverse": "역기구학으로 곧게"

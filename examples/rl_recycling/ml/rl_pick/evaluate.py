@@ -7,6 +7,7 @@ import math
 
 import torch
 from srf_gym.evaluate import BaseEvaluation, summary
+from srf_gym.report import Measure
 
 from .env import SHOULDER_X, inverse
 from .reward import APPROACH
@@ -37,14 +38,15 @@ def sweep(env):
     evaluation = RlPickEvaluation(env)
     for beyond in (-0.01, -0.005, 0.0, 0.0025, 0.005, 0.0075, 0.01, 0.0125, 0.015, 0.02):
         result, parts = evaluation.rollout(straight(env, (beyond, beyond))), evaluation.groups()
-        print(f"{beyond * 100:+.2f} cm 멀리: 선 것 {summary(result, parts['선 것'])['lifted']:.3f} · 누운 것 {summary(result, parts['누운 것'])['lifted']:.3f}", flush=True)
+        print(f"{beyond * 100:+.2f} cm 멀리: 선 것 {summary(result, parts['standing'])['lifted']:.3f} · 누운 것 {summary(result, parts['lying'])['lifted']:.3f}", flush=True)
 
 
 class RlPickEvaluation(BaseEvaluation):
-    fields = {"lifted": "집음", "missed": "못 집음", "pushed_away": "밀어냄", "time_out": "시간 초과", "pushed": "민 거리 cm", "seconds": "닫기까지 s"}
+    fields = {"lifted": Measure(1, "%"), "missed": Measure(-1, "%"), "pushed_away": Measure(-1, "%"), "time_out": Measure(-1, "%"), "pushed": Measure(-1, "cm"), "seconds": Measure(-1, "s")}  # 글은 lang/
+    notes = {"evaluate/standing": Measure(1, "%"), "evaluate/lying": Measure(1, "%")}
     headline = ("lifted",)
     main = ["Train/mean_reward", "evaluate/lifted", "evaluate/standing", "evaluate/lying", "evaluate/pushed", "Train/mean_episode_length", "Policy/mean_std", "Perf/total_fps"]
-    baselines = {"straight": ("곧게 내려가기", straight), "best": ("가장 나은 상수로 곧게", lambda env: straight(env, env.cfg.baseline.beyond))}
+    baselines = {"straight": straight, "best": lambda env: straight(env, env.cfg.baseline.beyond)}
     extras = {"sweep": sweep}
 
     def begin(self):
@@ -60,14 +62,9 @@ class RlPickEvaluation(BaseEvaluation):
 
     def groups(self):
         lying, kind = self.env.lying.cpu(), self.env.kind.cpu()
-        out = {"모두": torch.ones_like(lying), "선 것": ~lying, "누운 것": lying}
-        return out | {f"{shape} {'누움' if down else '섬'}": (kind == k) & (lying == down) for k, shape in enumerate(self.env.shapes) for down in (False, True)}
+        out = {"all": torch.ones_like(lying), "standing": ~lying, "lying": lying}
+        return out | {f"{shape}_{'lying' if down else 'standing'}": (kind == k) & (lying == down) for k, shape in enumerate(self.env.shapes) for down in (False, True)}
 
     def curves(self, result):
         parts = self.groups()
-        return super().curves(result) | {f"evaluate/{name}": summary(result, parts[part])["lifted"] for name, part in (("standing", "선 것"), ("lying", "누운 것"))}
-
-    def tables(self, results):
-        everyone = [["정책", *self.fields.values()], *[[name, *summary(r).values()] for name, r in results.items()]]
-        parts = [["물건", *results], *[[part, *[summary(r, mask)["lifted"] for r in results.values()]] for part, mask in self.groups().items()]]
-        return [(f"물건 {self.env.num_envs} 개에서 한 판씩", everyone), ("모양마다 집은 비율", parts)]
+        return super().curves(result) | {f"evaluate/{name}": summary(result, parts[name])["lifted"] for name in ("standing", "lying")}
