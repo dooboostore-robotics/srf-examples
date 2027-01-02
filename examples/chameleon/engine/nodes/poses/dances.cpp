@@ -1,5 +1,6 @@
 #include "engine/nodes/poses/dances.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <sstream>
@@ -82,11 +83,12 @@ std::array<Pose, 4> swim(double beat) {
 
 // Ready, take off, and it flies through curves. At the end it lands
 std::array<Pose, 4> superman(double beat) {
-  if (beat < 4.0) return {Pose{0.3, -0.25}, Pose{0.3, -0.25}, Pose{0.6, -0.25}, Pose{0.6, -0.25}};
   if (beat >= 60.0) return {Pose{0.8, 0.94, 0.6, 1.0}, Pose{0.8, 0.94, 0.6, 1.0}, Pose{0.8, 0.94, 0.6, 1.0}, Pose{0.8, 0.94, 0.6, 1.0}};
+  const double off = std::clamp((beat - 4.0) / 2.0, 0.0, 1.0), up = off * off * (3.0 - 2.0 * off);  // not all at once: four arms that jump take 3.2 A of each board
+  const auto from = [up](double toward, const Pose& fly) { return Pose{toward + (fly.toward - toward) * up, -0.25 + (fly.up + 0.25) * up}; };
   const double curve = 0.30 * wave((beat - 4.0) / 16.0), air = 0.05 * wave(beat / 2.0);
   const bool both = beat < 20.0 || beat >= 44.0;  // in between with one fist
-  return {Pose{1.50, 0.25 + curve + air}, both ? Pose{1.50, 0.25 - curve + air} : Pose{0.1, -0.20}, Pose{1.50, 0.22 + curve - air}, Pose{1.50, 0.22 - curve - air}};
+  return {from(0.3, {1.50, 0.25 + curve + air}), both ? from(0.3, {1.50, 0.25 - curve + air}) : Pose{0.1, -0.20}, from(0.6, {1.50, 0.22 + curve - air}), from(0.6, {1.50, 0.22 - curve - air})};
 }
 
 // All four are wings, the hands a little late

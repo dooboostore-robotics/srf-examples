@@ -85,7 +85,6 @@ class WalkController final : public srf_control::Controller {
   std::array<double, 2> aside_{};  // to the front and to the left, the share of the top speed: away from what is near
   Body wanted_body_{}, body_{};
   bool still_ = true;  // the body is where it shall be
-  double rest_ = 0.0;  // s, since anything but the arm has moved
   std::optional<std::array<Point, 4>> tips_;  // one cycle ago, over the floor and level
   Place place_, said_place_;  // on the floor, where the plate is, and where it was said to be last
   Angles arm_wanted_{}, arm_{}, arm_from_{};  // rad: as the topic says, as it is told to the motors, where it was when it had to become a foot
@@ -93,6 +92,7 @@ class WalkController final : public srf_control::Controller {
   std::array<Angles, 4> lie_wanted_{}, lie_{};  // the same of all four while it lies, and of their hands (m)
   std::array<double, 4> lie_grip_wanted_{}, lie_grip_{};
   double lying_ = 0.0;  // 0 the feet carry it … 1 it lies on the floor
+  double begun_ = 0.0;  // 0 … 1: how much of what the arms are told they do already
   double free_ = 0.0, back_ = 0.0, back_time_ = 0.0;  // free_: 0 a foot … 1 an arm. back_: s since it goes back
   std::string said_;
   bool is_tilted_ = false;
@@ -102,7 +102,7 @@ class WalkController final : public srf_control::Controller {
   std::atomic<std::size_t> which_{0};    // the leg that is the arm, of kLegs
   std::atomic<bool> on_three_{false};    // it is not a foot yet, or not any more
   std::array<Angles, 4> from_{}, to_{};
-  std::array<Angles, 4> sag_{};  // rad: what the motors are still off although the weight was counted in
+  std::array<Angles, 4> sag_{};  // rad: what it makes up for of what the motors are still off although the weight was counted in
   double phase_ = 0.0, gather_time_ = 1.0, now_height_ = 0.0, last_odometry_ = -1e18, last_body_ = -1e18;
 };
 

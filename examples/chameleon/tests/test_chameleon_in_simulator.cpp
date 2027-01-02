@@ -67,7 +67,11 @@ struct Chameleon {
     engine->start();
   }
   void walks_with(int feet) { app->context().parameters().set("controller_manager", "walk_controller.feet", srf_engine::ParamValue{static_cast<std::int64_t>(feet)}); }
-  ~Chameleon() { engine->stop(), camera ? camera->stop() : void(), simulator->stop(), node.reset(), engine.reset(), app->shutdown(), std::filesystem::remove_all(app->context().artifacts_directory()); }
+  ~Chameleon() {
+    std::printf("  12 V: the front board at most %.2f A (at %.1f s), the rear one %.2f A (at %.1f s)\n", most_supply[0].first, most_supply[0].second, most_supply[1].first, most_supply[1].second);
+    CHECK(std::max(most_supply[0].first, most_supply[1].first) < 3.5);  // whatever it does: the 12 V output of an OpenCR gives 4.5 A
+    engine->stop(), camera ? camera->stop() : void(), simulator->stop(), node.reset(), engine.reset(), app->shutdown(), std::filesystem::remove_all(app->context().artifacts_directory());
+  }
 
   void run(double seconds, double x = 0.0, double y = 0.0, double yaw = 0.0) {
     for (int i = 0; i < static_cast<int>(std::lround(seconds * 100)); ++i) {
@@ -82,8 +86,14 @@ struct Chameleon {
       touch_wall();
       const auto tilt = body.base_tilt();
       most_tilt = std::max(most_tilt, std::hypot(tilt[0], tilt[1]) * 57.2958);
-      for (const auto* board : {&front, &rear})
-        for (const auto& motor : board->motors()) most_current = std::max(most_current, std::abs(motor.current)), squares += motor.current * motor.current, ++samples;
+      for (const auto* board : {&front, &rear}) {
+        double supply = 0.4;  // A, of the 12 V: the board and ten motors that do nothing. A motor of the XM430-W350 has 5.2 ohm and turns 1.8 V into 1 rad/s. One that is pushed back gives nothing back
+        for (const auto& motor : board->motors()) {
+          most_current = std::max(most_current, std::abs(motor.current)), squares += motor.current * motor.current, ++samples;
+          if (std::isfinite(motor.current)) supply += std::max(0.0, motor.current * (5.2 * motor.current + 1.8 * motor.velocity) / 12.0);
+        }
+        if (auto& most = most_supply[board == &rear]; supply > most.first) most = {supply, node->now()};
+      }
     }
   }
   // How long and how hard it pushed against what stands around: everything of the world but the floor and the can
@@ -152,6 +162,7 @@ struct Chameleon {
   int scans = 0;
   double most_tilt = 0.0, most_current = 0.0, squares = 0.0;
   long samples = 0;
+  std::array<std::pair<double, double>, 2> most_supply{};  // A and s, of the front and the rear board
   std::set<std::string> touches;  // the legs and the body that hit each other
 };
 }  // namespace

@@ -22,13 +22,13 @@ constexpr double kTiltSpeed = 0.6, kBounceSpeed = 0.1;  // rad/s, m/s: of body_p
 constexpr double kHighest = 0.20, kMostTilt = 0.26, kMostTwist = 0.44;  // m, rad: of body_pose
 constexpr double kTilted = 0.03;       // rad: from here on the lidar would meet the floor nearby
 constexpr double kMostSag = 0.25;      // rad
-constexpr double kSettled = 1.5;       // s after the last movement it leaves the feet alone: they stick to the floor a little beside their places, and to push on only sets the motors against each other
 constexpr double kClosed = -0.010;     // m: the finger at its stop
 constexpr double kBack = 0.05, kAside = 0.02;  // m, the body away from the leg that is an arm, and its plate free of the rear foot across: about 5 cm inside the triangle of the other three feet, also with the arm stretched out and a can in its hand
 constexpr double kShiftSpeed = 0.03;   // m/s
 constexpr double kOpen = 0.0175, kSnapSpeed = 0.1;  // m, m/s: a hand while it lies
 constexpr double kGripSpeed = 0.04;     // m/s, one finger: faster, the first finger to touch knocks an empty can away
 constexpr double kArmSpeed = 3.0;      // rad/s, of the arms while it lies
+constexpr double kBegin = 1.5;         // s, in which they come from above their places into what they are told: all sixteen joints at full speed at once took 6 A of one board
 constexpr double kFreeTime = 0.6;      // s: to take the weight off that foot, and to put it on again
 constexpr double kOver = 0.05;         // m above its place the hand comes back, then it goes straight down
 constexpr double kHalfLong = 0.285, kHalfWide = 0.21, kBeside = 0.08;  // m: the body with its feet while it walks, and what shall be free around it
@@ -240,13 +240,14 @@ void WalkController::gather(bool sit) {
 }
 
 // The motors are springs: under the weight of the body they stay behind by a few degrees, the body tilts, and a foot that shall be in the air drags along the floor.
-// So each joint is told to go further by what its share of the weight will bend it
+// So each joint is told to go further by what its share of the weight will bend it. Of what is still wrong then a foot makes up for half, and only an arm for all of it:
+// feet stick to the floor a little beside their places, and to push on until every joint is right sets the legs against each other (two of them carried it all, with 3.8 A of one board, just to stand)
 void WalkController::command(const std::array<Angles, 4>& joints, const std::array<double, 4>& loads, double period) {
   for (std::size_t leg = 0; leg < 4; ++leg) {
     const auto lift = shapes_[leg].lift(joints[leg]), droop = shapes_[leg].droop(joints[leg]);
     const double hangs = std::max(lying_, leg == which_ ? free_ : 0.0);
     for (std::size_t i = 0; i < 4; ++i) {
-      if (std::isfinite(joints[leg][i]) && (rest_ < kSettled || hangs > 0.0)) sag_[leg][i] = std::clamp(sag_[leg][i] + (joints[leg][i] - measured_[leg][i]->get()) * period / sag_time_.value(), -kMostSag, kMostSag);
+      if (std::isfinite(joints[leg][i])) sag_[leg][i] = std::clamp(sag_[leg][i] + (joints[leg][i] - measured_[leg][i]->get() - (1.0 - hangs) * sag_[leg][i]) * period / sag_time_.value(), -kMostSag, kMostSag);
       commands_[leg][i]->set(joints[leg][i] + sag_[leg][i] - (weight_ * loads[leg] * lift[i] + hangs * droop[i]) / stiffness_.value());
     }
     grippers_[leg]->set(!std::isfinite(joints[leg][0]) ? kNaN : lying_ > 0.0 ? lie_grip_[leg] : leg == which_ && free_ >= 1.0 ? grip_ : kClosed + spread_.value());
@@ -306,7 +307,6 @@ void WalkController::update(double time, double period) {
   if (body_ == Body{}) toward_ = arm ? GaitOptions{}.toward : velocity.x != 0.0 || velocity.y != 0.0 || velocity.yaw != 0.0 ? is_wide() ? GaitOptions{}.toward : kNarrow : toward_;  // wide where three legs carry it
   gait_.advance(period, velocity, options(velocity));
   const auto was = body_;
-  const double height = now_height_, freed = free_;
   if (gait_.standing()) {
     if (free_ == 0.0) now_height_ += std::clamp(goal - now_height_, -kRiseSpeed * period, kRiseSpeed * period);
     for (std::size_t i = 0; i < body_.size(); ++i) {
@@ -334,7 +334,6 @@ void WalkController::update(double time, double period) {
     loads = Gait::share(feet, give);
   }
   still_ = body_ == was;
-  rest_ = gait_.standing() && still_ && now_height_ == height && free_ == freed ? rest_ + period : 0.0;
   command(joints, loads, period);
   measure(loads);
   publish_odometry(time);
@@ -363,13 +362,17 @@ void WalkController::lie(double period) {
   std::array<double, 4> loads = gait_.loads();
   for (double& load : loads) load *= 1.0 - lying_;
   double off = 0.0;
+  begun_ = stay && lying_ >= 1.0 ? std::min(1.0, begun_ + period / kBegin) : 0.0;
+  if (stay)
+    for (std::size_t leg = 0; leg < 4; ++leg)
+      for (std::size_t i = 0; i < 4; ++i) wanted[leg][i] = over[leg][i] + (wanted[leg][i] - over[leg][i]) * begun_ * begun_ * (3.0 - 2.0 * begun_);
   const double most = (stay ? kArmSpeed : kGatherSpeed) * period;
   for (std::size_t leg = 0; leg < 4 && lying_ >= 1.0; ++leg) {
     for (std::size_t i = 0; i < 4; ++i) lie_[leg][i] += std::clamp(wanted[leg][i] - lie_[leg][i], -most, most), off = std::max(off, std::abs(wanted[leg][i] - lie_[leg][i]));
     lie_grip_[leg] += std::clamp(std::clamp(grips[leg], kClosed, kOpen) - lie_grip_[leg], -kSnapSpeed * period, kSnapSpeed * period);
   }
   lying_ = std::min(1.0, lying_ + period / kFreeTime);
-  still_ = false, rest_ = 0.0;
+  still_ = false;
   command(lie_, loads, period);
   if (stay || lying_ < 1.0 || off > 0.0) return;
   lying_ = 0.0, sag_ = {};

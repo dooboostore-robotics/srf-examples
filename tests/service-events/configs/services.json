@@ -395,5 +395,30 @@
   "shown": {
    "action srf_manipulation::MOVE_ACTION": "a pose of the arm"
   }
+ },
+ "examples/chameleon/engine/nodes/legs/legs_node.cpp": {
+  "shown": {
+   "legs_.boards()[b]->name() + \"/buzzer\"": "tones"
+  }
+ },
+ "examples/chameleon/engine/nodes/pick/pick_node.cpp": {
+  "shown": {
+   "\"pick\"": "empty",
+   "\"stow\"": "empty",
+   "\"pick_stop\"": "empty"
+  }
+ },
+ "examples/chameleon/engine/nodes/poses/poses_node.cpp": {
+  "shown": {
+   "\"pose\"": "name of a pose or a dance"
+  }
+ },
+ "examples/chameleon/engine/walk/walk_controller.cpp": {
+  "shown": {
+   "\"stand\"": "empty",
+   "\"sit\"": "empty",
+   "\"lie\"": "empty",
+   "\"arm\"": "name of a leg"
+  }
  }
 }
