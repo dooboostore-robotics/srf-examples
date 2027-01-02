@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph IO["Sensor / 제어 층"]
     SM["DeviceManager<br/>imu · scan · camera"]
-    CM["DeviceManager (제어) + controller_manager"]
+    CM["DeviceManager (제어) + controller"]
   end
   subgraph EST["자기 위치 · 지도"]
     EKF["ekf_filter_node"]
@@ -90,7 +90,7 @@ Pi (`pak`, Ubuntu 26.04 arm64) 에서 바로 빌드하면 느려서, PC (x86) �
 | 스크립트 | 하는 일 |
 |---|---|
 | `tools/cross/build-pi.sh` | Docker 이미지 (`Dockerfile`, Ubuntu 26.04 + aarch64 도구 `aarch64.cmake`) 안에서 `./build.sh robot && ./build.sh tools` 를 돌린다 → `build-aarch64/srf_recycling_ws_real.stripped`. librealsense2 는 Pi 의 `/usr/local` (소스로 빌드한 것) 에서 `~/.cache/srf-cross/pi` 로 한 번 가져온다 |
-| `tools/cross/deploy-pi.sh` | 실행 파일 · `srf` · `engine/description` · `artifacts/srf_recycling_ws/maps` (있으면 덮어쓰지 않는다) · `artifacts/srf_recycling_ws/configs` (Pi 의 것이 더 새것이면 덮어쓰지 않는다) 와 `run.sh` 를 `PI_HOST:PI_ROOT/examples/recycling-ws/` 로 복사한다 |
+| `tools/cross/deploy-pi.sh` | 실행 파일 · `srf` · `configs/robots` · `artifacts/srf_recycling_ws/maps` (있으면 덮어쓰지 않는다) · `artifacts/srf_recycling_ws/configs` (Pi 의 것이 더 새것이면 덮어쓰지 않는다) 와 `run.sh` 를 `PI_HOST:PI_ROOT/examples/recycling-ws/` 로 복사한다 |
 | `tools/cross/ship-pak.sh [ref]` | 커밋된 코드 (기본 `origin/main`) 를 따로 꺼내 → 크로스 빌드 → 배포 → Pi 의 엔진을 다시 켜고 로그에 `ObjectDetector: ready` 가 나오기를 기다린다. 그 노드는 이제 PC 에서 돌기 때문에 엔진이 떠도 스크립트는 "엔진이 안 떴다" 로 끝난다 — `artifacts/logs/engine.log` 를 직접 본다 |
 
 - 기본값: `PI_HOST=pak`, `PI_ROOT=/home/pak/srf-robot`. 컨테이너 안에서 소스를 `PI_ROOT` 경로에 붙이므로, 실행 파일에 박힌 기본 경로가 Pi 에서도 맞는다.
@@ -226,8 +226,8 @@ Pi (`pak`, Ubuntu 26.04 arm64) 에서 바로 빌드하면 느려서, PC (x86) �
 | 노드 | 어디 것 | 켜는 것 | 하는 일 |
 |---|---|---|---|
 | (DeviceManager, 센서) | srf | 항상 | IMU 50 Hz · 라이다 10 Hz · 카메라 60 Hz 로 읽는다 → `imu` · `scan` · `camera/*` |
-| (DeviceManager, 제어) | srf | 항상 | 장치 읽기 / 쓰기 50 Hz + `controller_manager.update` 100 Hz |
-| `controller_manager` | srf | 항상 | `joint_state_broadcaster` · `diff_drive_controller` (+ 팔: `joint_trajectory_controller` · `arm_command_controller`) |
+| (DeviceManager, 제어) | srf | 항상 | 장치 읽기 / 쓰기 50 Hz + controller 100 Hz |
+| `joint_state_broadcaster` · `diff_drive_controller` (+ 팔: `joint_trajectory_controller` · `arm_command_controller`) | srf | 항상 | 제어 루프에 붙는 노드들 |
 | `opencr` · `lds03` · `realsense` | 드라이버 저장소 | 항상 · SLAM 센서에 라이다 · `camera` | 장치: 센서, 제어, `diagnostics` |
 | `depth_processor` | realsense-srf | `camera` | 손목 깊이를 다듬는다 → `camera/depth/image_rect_raw/process` |
 | `robot_status` | `engine/nodes/status/` | `status` | OpenCR · 라이다 진단, `arm_status`, 팔 토크 · 멈춤 · 되돌리기, 버저 · 멜로디. 켤 때 팔 토크를 켠다 (팔이 무게로 떨어지지 않게) |
@@ -317,7 +317,7 @@ map ──(cartographer_node)──▶ odom ──(ekf_filter_node)──▶ bas
 | `imu` | 토픽 Imu | OpenCrImuSensor | 50 Hz 로 읽음 (펌웨어 20 Hz), `imu_link` |
 | `scan` | 토픽 LaserScan | Lds03Sensor | 10 Hz, `base_scan` |
 | `camera/color/image_raw` · `camera/depth/image_rect_raw` | 토픽 Image | RealSenseSensor | JPEG · 16UC1 mm |
-| `odom` · `joint_states` | 토픽 | controller_manager | 바퀴 odometry · 관절 상태 |
+| `odom` · `joint_states` | 토픽 | `diff_drive_controller` · `joint_state_broadcaster` | 바퀴 odometry · 관절 상태 |
 | `diagnostics` | 토픽 | robot_status · 드라이버 · system agent | OpenCR · LDS-03 · D435 · 컴퓨터 자원 |
 | `arm_status` | 토픽 String | robot_status | `present=…;err=…` 팔 요약 (0.5 s) |
 | `cmd_vel_teleop` · `cmd_vel_nav` · `cmd_vel_recycle` → `cmd_vel` | 토픽 Twist | 6 절 | 바퀴 명령의 길 |
@@ -368,7 +368,7 @@ map ──(cartographer_node)──▶ odom ──(ekf_filter_node)──▶ bas
 
 | 무엇 | 빠르기 | 근거 |
 |---|---|---|
-| 제어 (`controller_manager.update`) | 100 Hz | `control_period 0.01` |
+| controller | 100 Hz | `control_period 0.01` |
 | 장치 읽기 · 쓰기 (OpenCR) | 50 Hz | `control_read/write_period 0.02` |
 | OpenCR → `S` · `I` · `M` 줄 | 20 Hz | 펌웨어 `STATUS_HZ` |
 | IMU 읽기 · EKF | 50 Hz | `imu_period` · `frequency` |

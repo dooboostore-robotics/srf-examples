@@ -5,16 +5,19 @@
 #include <stdexcept>
 #include <utility>
 
-#include "engine/controllers/rl_reach_controller.hpp"
+#include "engine/nodes/rl_reach/rl_reach_controller_node.hpp"
 #include "engine/gripper_mask.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
 #include "opencr_srf/nodes/torque_node.hpp"
-#include "opencr_srf/opencr_control.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
+#include "srf_control/nodes/forward_command_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
+#include "srf_control/nodes/joint_trajectory_controller_node.hpp"
+#include "srf_mux/nodes/joint_state_mux_node.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
@@ -54,34 +57,22 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
     return out;
   };
 
-  // 모터 보드와 제어기. 팔의 명령은 한 번에 한 제어기만 쥔다
+  // 모터 보드와 제어기. 관절에 쓰는 것은 arm_command_controller 하나, 누가 팔을 움직일지는 joint_state_mux 가 고른다
   const Strings joints{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"};
   auto opencr_node = std::make_unique<opencr_srf::OpenCrNode>(context, opencr, "opencr");
-  Params controllers{{"update_rate", 100.0},
-                     {"controller_plugins", Strings{"joint_state_broadcaster", "joint_trajectory_controller", "arm_command_controller", "rl_reach_controller"}},
-                     {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-                     {"joint_state_broadcaster.joints", Strings{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint", "gripper_right_joint"}},
-                     {"joint_trajectory_controller.type", std::string("joint_trajectory_controller/JointTrajectoryController")},
-                     {"joint_trajectory_controller.joints", joints},
-                     {"joint_trajectory_controller.goal_time_tolerance", 0.5},
-                     {"arm_command_controller.type", std::string("forward_command_controller/ForwardCommandController")},
-                     {"arm_command_controller.joints", joints},
-                     {"arm_command_controller.command_topic", std::string("arm_joint_command")},
-                     {"arm_command_controller.auto_activate", false},
-                     {"rl_reach_controller.type", std::string(RlReachController::kType)},
-                     {"rl_reach_controller.auto_activate", false},
-                     {"rl_reach_controller.robot_description", o.robot_description}};
-  for (auto& [name, value] : section("rl_reach")) controllers["rl_reach_controller." + name] = value;
-  if (auto& policy = std::get<std::string>(controllers.at("rl_reach_controller.policy")); !policy.empty()) {
-    policy = (std::filesystem::path(o.configs_directory) / policy).lexically_normal().string();
-    if (!std::filesystem::exists(policy + "/policy.yaml")) policy.clear();  // 아직 안 가르쳤다: rl_reach_controller 를 켤 때 거절한다
-  }
-  auto registry = srf_control::builtin_controllers();
-  registry.add(RlReachController::kType, [] { return std::make_unique<RlReachController>(); });
-  auto manager = std::make_unique<srf_control::ControllerManagerNode>(context, "controller_manager", std::move(controllers), opencr_node->control(), std::move(registry));
-  context_.devices().set_control_hook([manager = manager.get()](double time, double period) { manager->update(time, period); }, 0.01);
-  add(std::move(manager));
+  auto& motors = opencr_node->control();
   add(std::move(opencr_node));
+  add(std::make_unique<srf_control::JointStateBroadcasterNode>(context, motors, "joint_state_broadcaster", Params{{"joints", Strings{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint", "gripper_right_joint"}}}));
+  add(std::make_unique<srf_control::JointTrajectoryControllerNode>(context, motors, "joint_trajectory_controller", Params{{"joints", joints}, {"command_topic", std::string("arm_joint_command_moveit")}}));
+  Params reach = section("rl_reach");
+  reach["robot_description"] = o.robot_description;
+  if (auto& policy = std::get<std::string>(reach.at("policy")); !policy.empty()) {
+    policy = (std::filesystem::path(o.configs_directory) / policy).lexically_normal().string();
+    if (!std::filesystem::exists(policy + "/policy.yaml")) policy.clear();  // 아직 안 가르쳤다: 목표를 받으면 그렇게 말한다
+  }
+  add(std::make_unique<RlReachControllerNode>(context, motors, "rl_reach_controller", std::move(reach)));
+  add(std::make_unique<srf_mux::JointStateMuxNode>(context, "joint_state_mux", Params{{"topics", Strings{"moveit", "policy", "teleop"}}, {"policy.topic", std::string("arm_joint_command_policy")}, {"policy.priority", std::int64_t{40}}}));
+  add(std::make_unique<srf_control::ForwardCommandControllerNode>(context, motors, "arm_command_controller", Params{{"joints", joints}}));
   add(std::make_unique<opencr_srf::EStopNode>(context, opencr));
   add(std::make_unique<opencr_srf::TorqueNode>(context, opencr));
   add(std::make_unique<FixedBaseNode>(context));

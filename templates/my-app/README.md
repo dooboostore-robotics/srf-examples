@@ -46,9 +46,9 @@ done
 ```bash
 name=sweeper   # letters, digits and _
 grep -rlI my_app . --exclude-dir=libs --exclude-dir=build --exclude-dir=.git | while read -r file; do sed -i.bak "s/my_app/$name/g" "$file" && rm "$file.bak"; done
-mv engine/description/my_app_description "engine/description/${name}_description"
+mv configs/robots/my_app_description "configs/robots/${name}_description"
 ```
 
 3. Your node: copy `engine/nodes/nearest/`, add the `.cpp` to `my_app_engine` in `CMakeLists.txt` and one `add(...)` line to `engine/engine.cpp`.
 4. Another library: one more name in the `foreach(lib ...)` of `CMakeLists.txt`, its target in `target_link_libraries`, its nodes in `engine/engine.cpp`. Navigation, for example: `add_navigation` in [examples/twin/engine/engine.cpp](../../examples/twin/engine/engine.cpp). Its panel is added in `viz/web/main.cpp`.
-5. Another robot: `engine/description/`, `configs/robots/` and the device in `real/main.cpp` and `simulator/main.cpp`.
+5. Another robot: `configs/robots/`, `configs/simulator/robots/` and the device in `real/main.cpp` and `simulator/main.cpp`.

@@ -3,7 +3,7 @@
 // 손에 든 카메라 앱의 흐름 (켜기 → 시작 → 끝 → 다시 시작, 기록, --replay). 장치는 밖에서 만든다: 실기 = main.cpp, 시험 = real_app_test.cpp
 #include <string>
 
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #include "srf_engine/util/args.hpp"
 
 namespace rgbd_slam {

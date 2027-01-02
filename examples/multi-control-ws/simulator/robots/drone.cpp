@@ -42,7 +42,7 @@ SimRobot make_drone(const RobotArgs& a, bool lidar3d) {
   r.drivers.push_back(std::make_unique<DroneBridgeNode>(a.context, *drone));
   r.engine.robot_description = read_app_urdf("urdf/drone.urdf");
   r.engine.points_topic = lidar3d ? "lidar/points" : POINTS_TOPIC_NAME;
-  if (lidar3d) {  // 시뮬레이터 3D 라이다 (hardwares/lidar3d: ±45° · 3° 줄 · 5 m) 로 3D 지도의 옮겨진 물체 자국을 지운다
+  if (lidar3d) {  // 시뮬레이터 3D 라이다 (hardware/lidar3d: ±45° · 3° 줄 · 5 m) 로 3D 지도의 옮겨진 물체 자국을 지운다
     r.engine.clear_cloud_topic = "lidar/points", r.engine.clear_miss_range = 5.0;
     r.engine.clear_miss_min_deg = -45.0, r.engine.clear_miss_max_deg = 45.0, r.engine.clear_miss_ring_deg = 3.0;
   }

@@ -1,5 +1,5 @@
 // 계획기 견주기 (창 없이): seed 마다 물건이 다른 작업대에서 같은 길을 계획기마다 보내고, 갔나 · 거절했나 · 닿았나 (참값) 를 센다
-//   compare --config configs/app.yaml --world configs/worlds/random.yaml [--seeds 0-3]     (./run-compare.sh 가 여러 개를 나눠 돌린다)
+//   compare --config configs/app.yaml --world configs/simulator/worlds/random.yaml [--seeds 0-3]     (./run-compare.sh 가 여러 개를 나눠 돌린다)
 //   한 줄 = 길 하나: seed 계획기 길 결과 계획(ms) 움직임(s) 닿은 것. 끝에 계획기마다의 합계
 #include <array>
 #include <cstdio>
@@ -96,7 +96,7 @@ int run(const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: compare --config configs/app.yaml --world configs/worlds/random.yaml [--seeds 0-3]\n");
+    std::fprintf(stderr, "usage: compare --config configs/app.yaml --world configs/simulator/worlds/random.yaml [--seeds 0-3]\n");
     return args.help() ? 0 : 2;
   }
   try {

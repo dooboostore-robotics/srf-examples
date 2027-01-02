@@ -25,7 +25,7 @@
 #include <vector>
 
 #include "realsense_simulator_panel.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "android_srf/nodes/sensor_server/sensor_server_node.hpp"
 #include "android_srf/simulator/simulated_sensor_server.hpp"
 #include "iphone_srf/nodes/sensor_stream/sensor_stream_node.hpp"
@@ -145,7 +145,7 @@ constexpr const char* kUsage =
     "  --allow-no-texture-points: 색 화각 (70°) 밖의 깊이 점 (90° 까지) 도 rgb 0 으로 구름에 넣는다 (realsense2_camera 의 pointcloud.allow_no_texture_points)\n"
     "  --record FILE.mcap: SLAM 없이 (드라이버만) 재생에 필요한 토픽 (카메라 구름 · tf · tf_static · robot_description · sim/truth · 엔진 설정) 을 담는다 → rgbd_slam_replay\n"
     "  --duration S: 시뮬레이션 S 초 뒤 끝낸다 (기록 파일을 닫고)\n"
-    "  --world office|coworking|maze|classroom|FILE.yaml: 월드 파일 (configs/worlds — 물건, 몸의 출발 자리와 높이) 과 그 월드의 걷는 길 (routes.hpp — 루프가 닫히고 제자리 360° · 뒤돌아보기가 든다). 기본 office\n"
+    "  --world office|coworking|maze|classroom|FILE.yaml: 월드 파일 (configs/simulator/worlds — 물건, 몸의 출발 자리와 높이) 과 그 월드의 걷는 길 (routes.hpp — 루프가 닫히고 제자리 360° · 뒤돌아보기가 든다). 기본 office\n"
     "    다른 이름의 파일에는 길이 없다: 걷지 않는다 (--walk off)\n"
     "    classroom: 실물 녹화 (2026-12-22) 를 흉내낸 어수선한 방 — 0.8 m/s 로 한 바퀴 (60 초쯤), 카메라 수평, 맨벽 앞을 지난다\n"
     "  --tilt-deg D: 손 몸의 카메라가 아래로 기운 각. 기본은 월드가 정한다 (classroom 0, 나머지 10)\n"
@@ -191,8 +191,8 @@ int main(int argc, char** argv) {
   const std::string record_path = args.get("--record", std::string());
   const double duration = args.get("--duration", 0.0);
   const std::string config_path = args.get("--config", std::string());
-  std::string world_file = args.get("--world", std::string("office"));  // 이름이면 configs/worlds/<이름>.yaml
-  if (world_file.find_first_of("./") == std::string::npos) world_file = std::string(RGBD_SLAM_CONFIGS_DIR) + "/worlds/" + world_file + ".yaml";
+  std::string world_file = args.get("--world", std::string("office"));  // 이름이면 configs/simulator/worlds/<이름>.yaml
+  if (world_file.find_first_of("./") == std::string::npos) world_file = std::string(RGBD_SLAM_CONFIGS_DIR) + "/simulator/worlds/" + world_file + ".yaml";
   const std::string world_name = std::filesystem::path(world_file).stem().string();
   walk::WorldRoute route;
   if (!walk::world_route(world_name, turtlebot, route) && walk_mode != "off") {
@@ -208,7 +208,7 @@ int main(int argc, char** argv) {
     if (world_config.robots.size() != 1 || !world_config.robots[0].fly) throw std::runtime_error(world_file + ": robots 에는 떠다니는 몸 (fly) 하나만 둔다");
     if (turtlebot) {
       const auto written = world_config.robots[0].object;
-      world_config.robots[0] = srf_simulator::RobotConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/robots/turtlebot.yaml", paths);
+      world_config.robots[0] = srf_simulator::RobotConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/simulator/robots/turtlebot.yaml", paths);
       world_config.robots[0].name = world_config.robots[0].object.name = written.name, world_config.robots[0].object.pose = written.pose;
     }
     body_config = world_config.robots[0];

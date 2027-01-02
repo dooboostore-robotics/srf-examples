@@ -178,8 +178,7 @@ publish("cmd_vel_nav", zero);
   `party` melody + 5-joint wave
 - `wave`: 3 s. Base stopped + 5-joint wave
 
-`show` and `wave` switch to `arm_command_controller` and send `arm_joint_command` at 5 Hz.
-When they end, the controller goes back to `joint_trajectory_controller`. `정지` stops the base and arm at once through `dance_cancel_`.
+`show` and `wave` send `arm_joint_command_mission` at 5 Hz. `joint_state_mux` lets it win over MoveIt (50 over 10) until 0.5 s after the last one. `정지` stops the base and arm at once through `dance_cancel_`.
 
 ---
 
@@ -214,7 +213,7 @@ When they end, the controller goes back to `joint_trajectory_controller`. `정�
 llm_input::play_melody(name)
   → service buzzer/melody {name}
     → RobotStatus: plays the notes in order on a 20 ms timer
-      → OpenCR serial "B,<Hz>,<ms>"  (libs/opencr-srf/src/opencr_hardware.cpp)
+      → OpenCR serial "B,<Hz>,<ms>"  (libs/opencr-srf/src/hardware/opencr_hardware.cpp)
         → real robot: tone(BDPIN_BUZZER, Hz, ms)  (firmware turtlebot_opencr.ino)
         → simulator: Qt QAudioSink square wave
 ```

@@ -6,7 +6,7 @@ OpenCR 1.0 보드용 Arduino 스케치다. 목표는 **SBC (라즈베리파이) 
 srf 엔진은 ROS 없이 돌기 때문에 ROBOTIS 의 원래 펌웨어 (ROS 2 전용 프로토콜) 를 대신한다. 프로토콜이 사람이 읽을 수 있는 ASCII 줄이라 시리얼 모니터에서 바로 시험할 수 있다.
 
 - 소스: `turtlebot_opencr/turtlebot_opencr.ino` (Arduino 는 폴더 이름 = 파일 이름이어야 빌드한다) · 팔 설정 `turtlebot_opencr/arm_config.h`
-- 컴퓨터 쪽에서 이 펌웨어를 쓰는 코드: [`libs/opencr-srf/src/opencr_hardware.cpp`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/src/opencr_hardware.cpp) (`opencr_srf::OpenCrHardware`)
+- 컴퓨터 쪽에서 이 펌웨어를 쓰는 코드: [`libs/opencr-srf/src/hardware/opencr_hardware.cpp`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/src/opencr_hardware.cpp) (`opencr_srf::OpenCrHardware`)
 - 필요한 것: OpenCR 보드 패키지 1.5.3 (DynamixelSDK 가 들어 있다) — `setup.sh` 가 설치한다
 
 ## 하드웨어

@@ -10,11 +10,11 @@
 
 #include "engine/engine.hpp"
 #include "engine/app.hpp"
-#include "lds03_srf/lds03_hardware.hpp"
-#include "opencr_srf/opencr_hardware.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
+#include "opencr_srf/hardware/opencr_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #ifdef TWIN_TEST_HAS_REALSENSE
-#include "realsense_srf/realsense_hardware.hpp"
+#include "realsense_srf/hardware/realsense_hardware.hpp"
 #endif
 #include "srf_engine/util/args.hpp"
 

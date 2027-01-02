@@ -22,12 +22,13 @@ struct EngineOptions {
   std::string robot_description;  // URDF text
   bool stand_at_start = false;    // false: a person says "stand" first
   std::string maps_directory;
+  std::string policy_folder;  // what ml/rl_walk has learned (policy.yaml, policy.onnx). Empty: only the gait
 };
 
 class Engine {
  public:
   // camera: nullptr = none, it finds its way with the lidar alone
-  Engine(srf_engine::Context& context, LegBoard& front, LegBoard& rear, lds03_srf::LdsBaseHardware& lidar, realsense_srf::RealSenseBaseHardware* camera, const EngineOptions& options);
+  Engine(srf_engine::Context& context, LegBoard& left, LegBoard& right, lds03_srf::LdsBaseHardware& lidar, realsense_srf::RealSenseBaseHardware* camera, const EngineOptions& options);
   ~Engine();
   void start();  // runs the sensor and control loops. Throws std::runtime_error when it cannot
   void stop();

@@ -20,10 +20,10 @@
 
 #include "controllers/rl_nav_controller.hpp"
 #include "engine.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
 #include "nodes/rl_pick/rl_pick_node.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "robots/waffle_pi_arm.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/context.hpp"
@@ -91,7 +91,7 @@ int main(int argc, char** argv) try {
   if (args.help()) {
     std::cout << "usage: rl_recycling [--port 9700] [--seed N] [--items N] [--obstacles N] [--speed 1.0] [--duration SEC]\n"
                  "         [--params configs/rl_recycling.yaml] [--artifacts DIR] [--truth-period 0.5] [--relay]\n"
-                 "         [--world FILE.yaml]   (시설 · 로봇과 그 자리. 기본: configs/worlds/recycling-facility.yaml)\n"
+                 "         [--world FILE.yaml]   (시설 · 로봇과 그 자리. 기본: configs/simulator/worlds/recycling-facility.yaml)\n"
                  "  켜고 끄기: rl_pick/set_parameters enable · rl_controller_server/set_parameters FollowPath.enable\n";
     return 0;
   }
@@ -104,7 +104,7 @@ int main(int argc, char** argv) try {
   scene.rolling_resistance = args.get("--rolling-resistance", scene.rolling_resistance);
   const double target_speed = args.get("--speed", 1.0), duration = args.get("--duration", 0.0), truth_period = args.get("--truth-period", 0.5);
   const bool relay = args.flag("--relay");
-  const std::string world_file = args.get("--world", std::string());  // 비면 configs/worlds/recycling-facility.yaml
+  const std::string world_file = args.get("--world", std::string());  // 비면 configs/simulator/worlds/recycling-facility.yaml
   const auto params = srf_engine::yaml::load(args.get("--params", RL_RECYCLING_PARAMS));
   const std::string artifacts = args.get("--artifacts", RL_RECYCLING_ARTIFACTS_DIR);  // 엔진이 지도 · 일정을 여기에 쓴다 — 시험은 복사본으로
   for (const auto& list : {args.unknown(), args.positional()})

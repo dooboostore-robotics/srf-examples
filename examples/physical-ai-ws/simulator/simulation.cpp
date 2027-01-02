@@ -47,7 +47,7 @@ srf_simulator::WorldConfig world_config(const SimulationOptions& options) {
   if (file.empty()) {
     for (const auto& [on, name] : {std::pair{options.desk, "desk"}, {options.room, "room"}, {options.seams, "seams"}})
       if (on) file += (file.empty() ? "" : "-") + std::string(name);
-    file = std::string(PHYSICAL_AI_CONFIGS_DIR) + "/worlds/" + (file.empty() ? "floor" : file) + ".yaml";
+    file = std::string(PHYSICAL_AI_CONFIGS_DIR) + "/simulator/worlds/" + (file.empty() ? "floor" : file) + ".yaml";
   }
   auto config = srf_simulator::WorldConfig::load(file, paths());
   for (const auto& [name, start] : {std::pair{std::string("leader"), options.leader_start}, {std::string("follower"), options.follower_start}}) {

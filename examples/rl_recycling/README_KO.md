@@ -53,7 +53,7 @@ examples/rl_recycling/build/rl_recycling --port 9700 --relay          # 앱 (창
 examples/rl_recycling/run-viz-web.sh                                   # 웹 화면 http://localhost:8080/
 ```
 
-월드 파일: 시설 · 수거함 · 로봇과 출발 자리는 `configs/worlds/recycling-facility.yaml` 에 있다 (다른 파일은 `--world 파일.yaml`). 물품과 상자는 `--seed` 로 흩뿌린다. 손으로 고치거나 `srf_simulator_editor 파일.yaml --package rl_recycling_description=engine/description/rl_recycling_description` 로 고친다.
+월드 파일: 시설 · 수거함 · 로봇과 출발 자리는 `configs/simulator/worlds/recycling-facility.yaml` 에 있다 (다른 파일은 `--world 파일.yaml`). 물품과 상자는 `--seed` 로 흩뿌린다. 손으로 고치거나 `srf_simulator_editor 파일.yaml --package rl_recycling_description=configs/robots/rl_recycling_description` 로 고친다.
 
 ![웹 화면: 저장된 지도 위의 로봇, 찾는 자리와 통](docs/images/viz-2d.png)
 

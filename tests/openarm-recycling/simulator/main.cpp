@@ -97,7 +97,7 @@ int run(const srf_engine::Args& args, const sigset_t& stop) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: simulator --config artifacts/app.yaml --world configs/worlds/line.yaml [--layout NAME] [--seed 1] [--pick [--speed 1]] [--seconds 60 [--pictures DIR [--film VIEW] [--film-from 0] [--film-every 0.5]]] [--detector http://127.0.0.1:8771/detect/belt_v5] [--port 9000] [--bind 127.0.0.1]\n");
+    std::fprintf(stderr, "usage: simulator --config artifacts/app.yaml --world configs/simulator/worlds/line.yaml [--layout NAME] [--seed 1] [--pick [--speed 1]] [--seconds 60 [--pictures DIR [--film VIEW] [--film-from 0] [--film-every 0.5]]] [--detector http://127.0.0.1:8771/detect/belt_v5] [--port 9000] [--bind 127.0.0.1]\n");
     return args.help() ? 0 : 2;
   }
   sigset_t stop;

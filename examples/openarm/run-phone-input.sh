@@ -54,7 +54,7 @@ trap stop EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-"$here/build/simulator" --config "$here/artifacts/phone_input_simulator.yaml" --world "$here/configs/worlds/stand.yaml" --port "$port" "$@" > "$log" 2>&1 &
+"$here/build/simulator" --config "$here/artifacts/phone_input_simulator.yaml" --world "$here/configs/simulator/worlds/stand.yaml" --port "$port" "$@" > "$log" 2>&1 &
 pids+=($!)
 wait_for "$port"
 "$here/build/viz_web" --config "$here/artifacts/phone_input_viz_web.yaml" --server "127.0.0.1:$port" --port "$web_port" --bind "$bind" --https "$certificate" >> "$log" 2>&1 &

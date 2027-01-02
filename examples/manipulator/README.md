@@ -49,15 +49,14 @@ Fast-forwarding the simulator (4×) puts the pictures and the arm pose out of st
 
 ## Swapping policies in the controller
 
-`rl_reach_controller` is a srf-control controller that takes the same place as the trajectory controller. How to train, and what a policy folder is: [ml/README.md](ml/README.md).
+`rl_reach_controller` is a srf-control controller that moves the arm while it gets a target. How to train, and what a policy folder is: [ml/README.md](ml/README.md).
 
 ```text
-controller_manager/switch_controller   start [rl_reach_controller]  stop [joint_trajectory_controller]
-parameter controller_manager · rl_reach_controller.policy = <folder>   changes only the policy, while it runs. A folder that cannot be read is refused and the old policy stays
-topic rl_reach_controller/target_pose  (PoseStamped, base_link)        where the fingertip should go
+topic rl_reach_controller/target_pose  (PoseStamped, base_link)   where the fingertip should go. Keep sending it (20 Hz): the arm is let go 0.5 s after the last one
+parameter rl_reach_controller · policy = <folder>                 changes the policy, while it runs. A folder that cannot be read is refused and the old policy stays
 ```
 
-Switch back to the trajectory controller before using MoveIt again: MoveIt does not stop another controller that is running.
+`joint_state_mux` picks who moves the arm: the sliders of the page (100) win over the policy (40), the policy over MoveIt (10). To use MoveIt again, stop sending targets.
 
 The same 20 goals, one after another in one app (`./run-swap.sh --seed 2`, simulation):
 
@@ -88,6 +87,6 @@ The result, `artifacts/twin/<seed>/found.yaml`, is a physics file of the simulat
 
 ## Folders
 
-The same shape as the other apps ([the same folders in every app](../../README.md)). Only here: `engine/controllers/` the policy controller · `engine/policy/` reads policy folders · `twin/` · `tools/` (compare · swap). `configs/robots`, `configs/worlds`, `engine/description` and `firmware` are this app's own deliberate copies.
+The same shape as the other apps ([the same folders in every app](../../README.md)). Only here: `engine/nodes/` the policy controller · `engine/policy/` reads policy folders · `twin/` · `tools/` (compare · swap). `configs/simulator/robots`, `configs/simulator/worlds`, `configs/robots` and `firmware` are this app's own deliberate copies.
 
 It builds without ONNX Runtime; only the policies stay off (macOS: `brew install onnxruntime`, elsewhere `-DONNXRUNTIME_ROOT=`).

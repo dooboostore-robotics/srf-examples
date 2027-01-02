@@ -11,10 +11,10 @@
 #include "engine/app.hpp"
 #include "engine/engine.hpp"
 #include "engine/hardware/opencr_leg_board.hpp"
-#include "lds03_srf/lds03_hardware.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #ifdef CHAMELEON_HAS_REALSENSE
-#include "realsense_srf/realsense_hardware.hpp"
+#include "realsense_srf/hardware/realsense_hardware.hpp"
 #endif
 #include "srf_engine/util/args.hpp"
 
@@ -31,7 +31,7 @@ int run(const srf_engine::Args& args) {
   chameleon::EngineOptions options;
   options.robot_description = chameleon::read_urdf(config);
 
-  chameleon::OpenCrLegBoard front("front", {"FL", "FR"}, args.get("--front", "/dev/opencr_front")), rear("rear", {"RL", "RR"}, args.get("--rear", "/dev/opencr_rear"));
+  chameleon::OpenCrLegBoard left("left", {"FL", "RL"}, args.get("--left", "/dev/opencr_left")), right("right", {"FR", "RR"}, args.get("--right", "/dev/opencr_right"));
   lds03_srf::Lds03Hardware lidar(args.get("--lidar", ""));  // empty: finds it
   std::unique_ptr<realsense_srf::RealSenseBaseHardware> camera;
 #ifdef CHAMELEON_HAS_REALSENSE
@@ -43,7 +43,8 @@ int run(const srf_engine::Args& args) {
   std::fprintf(stderr, "[chameleon] built without RealSense (librealsense2): no camera, no 3D map\n");
 #endif
   options.maps_directory = context.artifacts_directory() + "/maps";
-  chameleon::Engine engine(context, front, rear, lidar, camera.get(), options);
+  options.policy_folder = chameleon::policy_folder(config, args.get("--config", ""));
+  chameleon::Engine engine(context, left, right, lidar, camera.get(), options);
   engine.start();
   std::printf("[chameleon] 0.0.0.0:%d\n", port);
   std::fflush(stdout);
@@ -56,7 +57,7 @@ int run(const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help() || !args.value("--config")) {
-    std::fprintf(stderr, "usage: chameleon_real --config configs/app.yaml [--name chameleon] [--port 9000] [--bind 0.0.0.0] [--artifacts artifacts] [--front /dev/opencr_front] [--rear /dev/opencr_rear] [--lidar PORT] [--serial REALSENSE]\n");
+    std::fprintf(stderr, "usage: chameleon_real --config configs/app.yaml [--name chameleon] [--port 9000] [--bind 0.0.0.0] [--artifacts artifacts] [--left /dev/opencr_left] [--right /dev/opencr_right] [--lidar PORT] [--serial REALSENSE]\n");
     return args.help() ? 0 : 2;
   }
   std::signal(SIGINT, [](int) { g_stop = true; }), std::signal(SIGTERM, [](int) { g_stop = true; });

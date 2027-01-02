@@ -1,9 +1,9 @@
 # 이 앱의 설정: real · simulator · viz 가 이 파일 하나를 읽는다 (--config). ./ · ../ 는 이 파일 기준, 앞에 없으면 base: 칸 (안 적으면 configs/ 를 가진 폴더) 기준
 configs:
-  robot: ./robots/arm.yaml
+  robot: ./simulator/robots/arm.yaml
   manipulation_simulator: ./manipulation_simulator.yaml   # 계획기와 3D 지도
   manipulation_real: ./manipulation_real.yaml
 packages:
-  manipulator_description: ../engine/description/manipulator_description
+  manipulator_description: ./robots/manipulator_description
 network:
   security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 secret_key_file · clients (srf-engine 의 docs/peer-network.md §5)

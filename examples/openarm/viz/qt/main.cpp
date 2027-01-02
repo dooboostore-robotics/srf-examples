@@ -67,6 +67,7 @@ int main(int argc, char** argv) try {
   app_options.executor_threads = 2;  // ArmTeleop 의 콜백은 팔의 답을 기다린다: 답을 읽는 스레드에서 돌면 안 된다
   for (const auto& server : servers) app_options.network.servers.emplace_back(server.find(':') == std::string::npos ? server + ":9000" : server, servers.size() == 1 ? options.server_public_key : std::string());
   app_options.packages = config.packages();  // URDF 메시
+  app_options.lang = config.lang();
   app_options.remappings = openarm_srf::viz::ArmTeleop::remappings(arms);
   config.add_tool_network(app_options.network, options.peer_port != 0, options.security);
   srf_engine::App app(nullptr, app_options);

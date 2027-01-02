@@ -27,9 +27,11 @@ constexpr double kOverBasket = 0.097, kDrop = 0.015;  // m: over the plate, lowe
 constexpr double kFolded[3] = {-0.7, -0.9, -1.7};                           // rad, joint2 … joint4: turned around like this nothing is nearer than 5 cm to the other legs and the lidar, a can in the hand included
 constexpr double kFootPan = -0.785;
 constexpr double kSeeX = 0.37;                       // m, from the middle of the body: from here the camera sees all of it
+constexpr double kBack = 0.15;                       // m, a step back to see what is too near
+constexpr double kLook = 0.6;                        // rad, to each side: the colour camera sees 35 degrees to each side of straight ahead
 constexpr double kNod = 0.25;                       // rad, the most the body tilts for that
-constexpr double kTakeX = 0.305, kTakeY = 0.01;      // m: here, seen from the body on four feet, the arm takes it. On three feet the body is 5 cm further back and 2 cm away from the arm: 1 cm more and the arm does not reach it. The camera sees things from about 17 cm on, so not the last centimetres
-constexpr double kReachX = 0.362;                    // m, on three feet: further away the hand closes in front of it
+constexpr double kTakeX = 0.292, kTakeY = 0.01;      // m: here, seen from the body on four feet, the arm takes it. On three feet the body is 5 cm further back and 2 cm away from the arm: 1 cm more and the arm does not reach it. The camera sees things from about 17 cm on, so not the last centimetres
+constexpr double kReachX = 0.362, kTakesX = 0.352;  // m, on three feet: further away the hand closes in front of it. And where it is best
 constexpr double kLens = 0.173;                     // m, the camera in front of the middle
 constexpr double kAbove = 0.08;                     // m over the place where it takes it, before and after
 double grip_at(double high) { return std::max(high - kGripBelow, 0.035); }  // m over what it stands on
@@ -84,6 +86,10 @@ void PickNode::shutdown() {
 }
 
 void PickNode::phase(const std::string& name, const std::string& why) {
+  {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    phase_ = name;
+  }
   logger().info("pick: %s%s%s", name.c_str(), why.empty() ? "" : ": ", why.c_str());
   publish("pick_status", srf_engine::msgs::String{why.empty() ? name : name + ": " + why}, srf_engine::QOS_LATCHED);
 }
@@ -101,7 +107,8 @@ TriggerResponse PickNode::start(const char* from, void (PickNode::*what)()) {
   if (running_) return {false, "It is busy with the last one"};
   {
     const std::lock_guard<std::mutex> state(mutex_);
-    if (legs_ != from) return {false, what == &PickNode::pick ? legs_ == "walking" ? "It is still walking: wait until it stands" : "Stand up first" : "Pick something up first"};
+    const bool shows = what == &PickNode::pick && (legs_ == "changing" || legs_ == "walking" || legs_ == "lying" || (legs_ == "arm" && phase_ != "holding"));  // in the middle of a show: pick() ends it
+    if (legs_ != from && !shows) return {false, what == &PickNode::pick ? "Stand up first" : "Pick something up first"};
     cloud_.reset();
   }
   if (thread_.joinable()) thread_.join();
@@ -122,6 +129,13 @@ void PickNode::run(void (PickNode::*what)()) {
 }
 
 void PickNode::pick() {
+  const auto legs_now = [this] { const std::lock_guard<std::mutex> lock(mutex_); return legs_; };
+  if (const auto they = legs_now(); they != "standing") {  // in the middle of a show
+    if (they == "lying" || they == "arm") context().services().call<TriggerRequest, TriggerResponse>("stand", {});
+    else context().services().call<srf_engine::msgs::String, TriggerResponse>("pose", {"level"});
+    for (const double until = now() + 15.0; legs_now() != "standing"; wait(0.05))
+      if (now() > until) throw std::runtime_error("It is still walking: wait until it stands");
+  }
   phase("look");
   auto thing = look();
   const bool left = srf_engine::math::apply(srf_engine::math::inverse(where("odom", "base_footprint")), thing.at).y >= 0.0;  // the front leg on the side where it stands
@@ -130,17 +144,22 @@ void PickNode::pick() {
     leg_ = left ? "FL" : "FR", side_ = left ? 1.0 : -1.0, current_ = 0.0;
   }
   std::optional<Thing> seen;
+  double stand = kTakeX;
+  bool close = false;  // it saw it from the last place: only the rest of the way, and not back and all of it again
   for (int times = 0; !seen; ++times) {  // it never takes what it does not see: after the last steps, without the camera, it may be a few centimetres off
     if (times == 3) throw std::runtime_error("it does not get near enough to it");
     if (times > 0) legs("stand", "standing");
-    phase("near"), near(thing, kSeeX, times == 0);
-    phase("aim"), aim(thing);
-    phase("near"), near(thing, kTakeX, false);
+    if (!close) {
+      phase("near"), near(thing, kSeeX, times == 0);
+      phase("aim"), aim(thing);
+    }
+    phase("near"), near(thing, stand, false);
     phase("pick"), legs("arm", "arm"), wait(0.6);
     seen = see("base_link", now() - 0.3, srf_engine::math::apply(srf_engine::math::inverse(where("odom", "base_link")), thing.at), 0.08);
+    close = seen.has_value();
     if (!seen) logger().info("pick: after the last steps it does not see it: again");
     else if (seen->at.x > kReachX) logger().info("pick: it is at %.3f of the body, %.3f is the furthest it reaches: again", seen->at.x, kReachX);
-    if (seen && seen->at.x > kReachX) thing.at = srf_engine::math::apply(where("odom", "base_link"), seen->at), seen.reset();  // the feet slipped: nearer, from where it really is
+    if (seen && seen->at.x > kReachX) thing.at = srf_engine::math::apply(where("odom", "base_link"), seen->at), stand -= seen->at.x - kTakesX, seen.reset();  // the feet slipped, or the body goes further back on three feet because its weight is another: nearer by that much
   }
   const Point at = seen->at;
   const double height = where("base_link", "base_footprint").translation.z + grip_at(thing.high);
@@ -246,13 +265,32 @@ std::optional<PickNode::Thing> PickNode::see(const std::string& frame, double ne
 }
 
 PickNode::Thing PickNode::look() {
-  for (const double until = now() + 3.0; now() < until; wait(0.1)) {
-    if (const auto one = see("odom", now() - 0.4)) {
-      wait(0.5);  // it stands: look again, so that a wrong point is not enough
-      if (const auto again = see("odom", now() - 0.3, one->at)) return *again;
+  // Nearer than 28 cm the D435 sees nothing, and not what stands beside a foot: two steps back, then it looks around to both sides
+  for (const auto& [ahead, around] : {std::pair{0.0, 0.0}, std::pair{-kBack, 0.0}, std::pair{-kBack, 0.0}, std::pair{0.0, -kLook}, std::pair{0.0, 2.0 * kLook}}) {
+    if (ahead != 0.0 || around != 0.0) step(ahead, around);
+    for (const double until = now() + 2.0; now() < until; wait(0.1)) {
+      if (const auto one = see("odom", now() - 0.4)) {
+        wait(0.5);  // it stands: look again, so that a wrong point is not enough
+        if (const auto again = see("odom", now() - 0.3, one->at)) return *again;
+      }
     }
   }
   throw std::runtime_error("there is nothing in front that fits the hand");
+}
+
+// So far ahead (m), turned by so much (rad), from where it is
+void PickNode::step(double ahead, double around) {
+  const auto from = where("odom", "base_footprint");
+  for (const double until = now() + 6.0; now() < until; wait(0.05)) {  // a wall behind: the walk controller holds it off, and the time runs out
+    const auto body = where("odom", "base_footprint");
+    const double went = srf_engine::math::apply(srf_engine::math::inverse(from), body.translation).x, turned = turn(srf_engine::math::yaw_of(body.rotation) - srf_engine::math::yaw_of(from.rotation));
+    if (std::abs(went) >= std::abs(ahead) && std::abs(turned) >= std::abs(around)) break;
+    srf_engine::msgs::Twist twist;
+    if (ahead != 0.0) twist.linear.x = std::copysign(0.08, ahead);
+    if (around != 0.0) twist.angular.z = std::copysign(0.4, around);
+    publish("cmd_vel_pick", twist, srf_engine::QOS_COMMAND);
+  }
+  stand_still();
 }
 
 void PickNode::near(Thing& thing, double x, bool watch) {

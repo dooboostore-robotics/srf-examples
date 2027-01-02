@@ -37,9 +37,9 @@
 #include <string>
 #include <vector>
 
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
 #include "realsense_srf/align_depth.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "nodes/mission/grasp.hpp"  // --pick-only: 미션 MoveIt 집기와 같은 계산 (쥘 높이 · 손목 각 차례)
 #include "nodes/vla/vla_pilot_node.hpp"  // --vla: 엔진 vla_pilot 과 같은 요청 (vla_request · parse_vla_reply)
 #include "srf_engine/util/http.hpp"

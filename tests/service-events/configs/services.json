@@ -66,15 +66,6 @@
    "action this->name()": "names of maps, and where each was placed"
   }
  },
- "libs/srf-control/src/nodes/controller_manager_node.cpp": {
-  "shown": {
-   "this->name() + \"/list_controllers\"": "names and states of controllers",
-   "this->name() + \"/list_controller_types\"": "names and states of controllers",
-   "this->name() + \"/load_controller\"": "names and states of controllers",
-   "this->name() + \"/configure_controller\"": "names and states of controllers",
-   "this->name() + \"/switch_controller\"": "names and states of controllers"
-  }
- },
  "libs/srf-engine/include/srf_engine/action/action_server.hpp": {
   "shown": {
    "name_ + \"/cancel_goal\"": "id of the goal",
@@ -363,7 +354,7 @@
    "\"object_detector/model\"": "the server address may hold a key"
   }
  },
- "libs/srf-control/src/controllers/joint_trajectory_controller.cpp": {
+ "libs/srf-control/src/nodes/joint_trajectory_controller_node.cpp": {
   "shown": {
    "action action_name": "joint angles over time"
   }
@@ -413,7 +404,7 @@
    "\"pose\"": "name of a pose or a dance"
   }
  },
- "examples/chameleon/engine/walk/walk_controller.cpp": {
+ "examples/chameleon/engine/nodes/walk/walk_controller_node.cpp": {
   "shown": {
    "\"stand\"": "empty",
    "\"sit\"": "empty",

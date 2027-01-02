@@ -1,0 +1,20 @@
+# Things to get over, one behind the other: only walk straight on. A rail, bricks on the floor, two steps up and two down (each 10 cm, 40 cm deep), and at the end a step of 20 cm, which is too high
+# Edit by hand, or: srf_simulator_editor configs/simulator/worlds/stairs.yaml --package chameleon_description=configs/robots/chameleon_description
+# Lengths m, angles rad
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}
+objects:
+  floor: {extends: package://srf_simulator/objects/floor.yaml, size: [8.2, 2.2, 0.003], texture: package://srf_simulator/textures/carpet_floor.jpg, color: [0.45, 0.46, 0.48], pose: {x: 3.0}}
+  north: {extends: package://srf_simulator/objects/wall.yaml, size: [8.2, 0.1, 0.5], pose: {x: 3.0, y: 1.05}}
+  south: {extends: package://srf_simulator/objects/wall.yaml, size: [8.2, 0.1, 0.5], pose: {x: 3.0, y: -1.05}}
+  east: {extends: package://srf_simulator/objects/wall.yaml, size: [2.0, 0.1, 0.5], pose: {x: 7.05, yaw: 1.570796}}
+  west: {extends: package://srf_simulator/objects/wall.yaml, size: [2.0, 0.1, 0.5], pose: {x: -1.05, yaw: 1.570796}}
+  rail: {extends: package://srf_simulator/objects/wall.yaml, size: [0.04, 2.0, 0.10], color: [0.75, 0.55, 0.15], pose: {x: 0.8}}
+  brick_1: {extends: package://srf_simulator/objects/wall.yaml, size: [0.10, 0.20, 0.06], color: [0.62, 0.30, 0.22], pose: {x: 1.90, y: 0.22}}
+  brick_2: {extends: package://srf_simulator/objects/wall.yaml, size: [0.10, 0.20, 0.06], color: [0.62, 0.30, 0.22], pose: {x: 2.10, y: -0.20}}
+  plank: {extends: package://srf_simulator/objects/wall.yaml, size: [0.06, 0.90, 0.04], color: [0.70, 0.55, 0.38], pose: {x: 2.50, yaw: 0.25}}
+  step_up: {extends: package://srf_simulator/objects/wall.yaml, size: [0.40, 2.0, 0.10], color: [0.55, 0.60, 0.66], pose: {x: 3.50}}
+  landing: {extends: package://srf_simulator/objects/wall.yaml, size: [0.90, 2.0, 0.20], color: [0.48, 0.53, 0.60], pose: {x: 4.15}}
+  step_down: {extends: package://srf_simulator/objects/wall.yaml, size: [0.40, 2.0, 0.10], color: [0.55, 0.60, 0.66], pose: {x: 4.80}}
+  too_high: {extends: package://srf_simulator/objects/wall.yaml, size: [0.60, 2.0, 0.20], color: [0.66, 0.30, 0.28], pose: {x: 6.30}}
+robots:   # name = the app's name
+  chameleon: {extends: ../robots/chameleon.yaml, pose: {x: 0.02, y: 0.02}}

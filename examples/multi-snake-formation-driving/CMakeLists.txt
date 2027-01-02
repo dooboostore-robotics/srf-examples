@@ -61,7 +61,6 @@ add_library(snake_formation_control_room STATIC viz/nodes/control_room_node.cpp 
   viz/formation/patrol.cpp viz/formation/free_space.cpp viz/formation/exit_order.cpp viz/formation/trail.cpp viz/formation/robot_list.cpp viz/formation/robot_settings.cpp viz/formation/charger_board.cpp)
 target_include_directories(snake_formation_control_room PUBLIC viz)
 target_link_libraries(snake_formation_control_room PUBLIC srf_nav::srf_nav srf_map::srf_map srf_tf::srf_tf PRIVATE opencr_srf::opencr_srf)
-srf_engine_translations(snake_formation_control_room)  # artifacts/lang
 target_compile_options(snake_formation_control_room PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(snake_formation_viz_web viz/web/main.cpp viz/web/formation_web_plugin.cpp)
@@ -70,7 +69,6 @@ target_link_libraries(snake_formation_viz_web PRIVATE snake_formation_control_ro
 target_compile_definitions(snake_formation_viz_web PRIVATE SNAKE_FORMATION_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz/web" SNAKE_FORMATION_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(snake_formation_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 srf_viz_web_library(snake_formation_viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/web/front/*.ts → artifacts/viz/web/multi_snake_formation_driving.js
-srf_engine_translations(snake_formation_viz_web)
 
 # cmake --build build --target snake_formation_tests && build/snake_formation_tests
 set(_engine_tests ${CMAKE_CURRENT_SOURCE_DIR}/../../libs/srf-engine/tests)

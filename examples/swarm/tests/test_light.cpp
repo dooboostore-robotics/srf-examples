@@ -1,5 +1,5 @@
 // 관제 화면의 색은 시킨 색이 아니라 LED 모듈이 내는 색이다
-#include "simulator/hardwares/simulated_light_hardware.hpp"
+#include "simulator/hardware/simulated_light_hardware.hpp"
 #include "test_framework.hpp"
 
 using namespace swarm;

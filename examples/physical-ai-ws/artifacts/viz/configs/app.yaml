@@ -1,5 +1,5 @@
 # viz App 설정 (run-viz-web.sh 가 --config 로 넘긴다). packages: 로봇 URDF 의 package:// 메시를 이 PC 에서 찾는 곳
 packages:
-  physical_ai_description: ../../../engine/description/physical_ai_description
+  physical_ai_description: ../../../configs/robots/physical_ai_description
 network:
   security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 secret_key_file · clients (srf-engine 의 docs/peer-network.md §5)

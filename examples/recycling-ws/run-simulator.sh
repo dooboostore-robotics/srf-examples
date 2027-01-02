@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PC에서 srf_recycling_ws 로봇 스택(DeviceManager/ControllerManager/nav2)을
+# PC에서 srf_recycling_ws 로봇 스택(DeviceManager/controller/nav2)을
 # 재활용 미션 월드(작업 영역·분리수거함·임의 배치 재활용품) 위에서 실행한다. Pi에서는 빌드하지 않는다.
 #   ./run-simulator.sh
 #   ./run-simulator.sh --seed 7 --scene multi --target can --items 5

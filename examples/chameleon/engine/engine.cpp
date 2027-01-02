@@ -5,21 +5,23 @@
 #include <stdexcept>
 #include <utility>
 
+#include "engine/nodes/floor/floor_node.hpp"
 #include "engine/nodes/legs/legs_node.hpp"
 #include "engine/nodes/pick/pick_node.hpp"
 #include "engine/nodes/poses/poses_node.hpp"
-#include "engine/walk/walk_controller.hpp"
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "engine/walk/legs_apart.hpp"
+#include "engine/nodes/walk/walk_controller_node.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
-#include "srf_control/controllers/joint_state_broadcaster.hpp"
-#include "srf_control/controllers/joint_trajectory_controller.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
+#include "srf_control/nodes/joint_trajectory_controller_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
+#include "srf_imu/nodes/imu_merge_node.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
 #include "srf_manipulation/nodes/move_group_node.hpp"
 #include "srf_manipulation/nodes/moveit_executor_node.hpp"
@@ -45,7 +47,6 @@ namespace chameleon {
 namespace {
 using Params = std::map<std::string, srf_engine::ParamValue>;
 using Strings = std::vector<std::string>;
-constexpr double kCycle = 0.01;  // s, of the control loop
 
 std::vector<bool> ekf_config(std::initializer_list<std::size_t> enabled) {
   std::vector<bool> config(15, false);
@@ -54,40 +55,28 @@ std::vector<bool> ekf_config(std::initializer_list<std::size_t> enabled) {
 }
 }  // namespace
 
-Engine::Engine(srf_engine::Context& context, LegBoard& front, LegBoard& rear, lds03_srf::LdsBaseHardware& lidar, realsense_srf::RealSenseBaseHardware* camera, const EngineOptions& o)
-    : context_(context), urdf_(srf_engine::parse_urdf(o.robot_description)), legs_(front, rear, urdf_) {
+Engine::Engine(srf_engine::Context& context, LegBoard& left, LegBoard& right, lds03_srf::LdsBaseHardware& lidar, realsense_srf::RealSenseBaseHardware* camera, const EngineOptions& o)
+    : context_(context), urdf_(srf_engine::parse_urdf(o.robot_description)), legs_(left, right, urdf_) {
   const auto add = [this](std::unique_ptr<srf_engine::Node> node) { nodes_.push_back(std::move(node)); };
   // Legs: the two boards, and the controller that turns cmd_vel into steps
   auto legs = std::make_unique<LegsNode>(context, legs_);
   const std::array<Leg, 4> shapes{Leg(urdf_, kLegs[0]), Leg(urdf_, kLegs[1]), Leg(urdf_, kLegs[2]), Leg(urdf_, kLegs[3])};
-  srf_control::ControllerRegistry types;  // only these: what writes to the motors without looking at the E-STOP cannot be loaded by name
-  types.add("joint_state_broadcaster/JointStateBroadcaster", [] { return std::make_unique<srf_control::JointStateBroadcaster>(); });
   double mass = 0.0;
   for (const auto& link : urdf_.links) mass += link.mass;
-  types.add("joint_trajectory_controller/JointTrajectoryController", [] { return std::make_unique<srf_control::JointTrajectoryController>(); });  // says to the walk controller (command_topic), not to the motors
-  types.add("chameleon/WalkController", [this, shapes, mass, camera] {
-    return std::make_unique<WalkController>(legs_, shapes, mass * 9.81, [this, sees = camera != nullptr](bool tilted) {  // the map does not know about the tilt: nothing into it until it is level again
-      context_.parameters().set("lds03", "enable_scan", srf_engine::ParamValue{!tilted});
-      if (sees) context_.parameters().set("point_cloud_reconstruction", "integrate_period", srf_engine::ParamValue{tilted ? 1e9 : 0.2});  // s. The camera goes on: the pick node looks through it while the body nods
-    });
-  });
-  Params control{{"update_rate", 1.0 / kCycle},
-             {"controller_plugins", Strings{"joint_state_broadcaster", "walk_controller", "FL_trajectory_controller", "FR_trajectory_controller"}},
-             {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-             {"walk_controller.type", std::string("chameleon/WalkController")},
-             {"walk_controller.stand_at_start", o.stand_at_start}};
-  for (const std::string leg : {"FL", "FR"})
-    control.insert({{leg + "_trajectory_controller.type", std::string("joint_trajectory_controller/JointTrajectoryController")},
-                    {leg + "_trajectory_controller.joints", Strings{leg + "_joint1", leg + "_joint2", leg + "_joint3", leg + "_joint4", leg + "_gripper_left_joint"}},
-                    {leg + "_trajectory_controller.goal_time_tolerance", 0.5}, {leg + "_trajectory_controller.command_topic", std::string("arm_joint_command")}});
-  auto controllers = std::make_unique<srf_control::ControllerManagerNode>(context, "controller_manager", std::move(control),
-      legs->control(), std::move(types));
-  context_.devices().set_control_hook([manager = controllers.get()](double time, double period) { manager->update(time, period); }, kCycle);
+  auto& motors = legs->control();
   add(std::move(legs));
-  add(std::move(controllers));
+  const auto tilted = [this, sees = camera != nullptr](bool now) {  // the map does not know about the tilt: nothing into it until it is level again
+    context_.parameters().set("lds03", "enable_scan", srf_engine::ParamValue{!now});
+    if (sees) context_.parameters().set("point_cloud_reconstruction", "integrate_period", srf_engine::ParamValue{now ? 1e9 : 0.2});  // s. The camera goes on: the pick node looks through it while the body nods
+  };
+  add(std::make_unique<srf_control::JointStateBroadcasterNode>(context, motors));
+  add(std::make_unique<WalkControllerNode>(context, motors, legs_, shapes, mass * 9.81, legs_apart(o.robot_description, context.packages()), tilted, "walk_controller", Params{{"stand_at_start", o.stand_at_start}, {"policy_folder", o.policy_folder}}));  // the only one that writes to the motors
+  for (const std::string leg : {"FL", "FR"})  // they tell the walk controller (command_topic), not the motors
+    add(std::make_unique<srf_control::JointTrajectoryControllerNode>(context, motors, leg + "_trajectory_controller", Params{{"joints", Strings{leg + "_joint1", leg + "_joint2", leg + "_joint3", leg + "_joint4", leg + "_gripper_left_joint"}}, {"command_topic", std::string("arm_joint_command")}}));
   add(std::make_unique<opencr_srf::EStopNode>(context, legs_));
+  add(std::make_unique<srf_imu::ImuMergeNode>(context, "imu_merge", Params{{"input_topics", Strings{"left/imu", "right/imu"}}}));  // both boards have one, each where its TF says. Turning, acceleration and tilt: everything takes them from here, and when one board is gone it goes on with the other
   add(std::make_unique<srf_localization::EkfNode>(context, "ekf_filter_node",  // steps: height, forward, sideways and turning speed, IMU: turning speed
-      Params{{"odom0", std::string("odom")}, {"odom0_config", ekf_config({2, 6, 7, 11})}, {"imu0", std::string("imu")}, {"imu0_config", ekf_config({11})}, {"two_d_mode", false}, {"frequency", 50.0}, {"publish_tf", true}}));
+      Params{{"odom0", std::string("odom")}, {"odom0_config", ekf_config({2, 6, 7, 11})}, {"imu0", std::string("imu/data")}, {"imu0_config", ekf_config({11})}, {"two_d_mode", false}, {"frequency", 50.0}, {"publish_tf", true}}));
   add(std::make_unique<srf_mux::TwistMuxNode>(context, "twist_mux",
       Params{{"cmd_vel_out", std::string("cmd_vel")}, {"topics", Strings{"teleop", "pick", "show", "navigation"}}, {"show.topic", std::string("cmd_vel_show")}, {"show.priority", std::int64_t{30}}, {"show.timeout", 0.3}, {"pick.topic", std::string("cmd_vel_pick")}, {"pick.priority", std::int64_t{50}}, {"pick.timeout", 0.3}, {"navigation.topic", std::string("cmd_vel_nav_safe")}, {"navigation.priority", std::int64_t{10}}, {"navigation.timeout", 0.3}, {"teleop.topic", std::string("cmd_vel_teleop")}, {"teleop.priority", std::int64_t{100}}, {"teleop.timeout", 0.5}}));
 
@@ -95,6 +84,7 @@ Engine::Engine(srf_engine::Context& context, LegBoard& front, LegBoard& rear, ld
   add(std::make_unique<lds03_srf::Lds03Node>(context, lidar, "lds03", Params{{"topic", std::string("scan")}, {"frame_id", std::string("base_scan")}, {"scan_filter.tf", true}}));
   if (camera != nullptr) {  // what it sees becomes the 3D map (map_surface), without the chameleon's own legs: they are taken out at the place where TF says they are
     add(std::make_unique<realsense_srf::RealSenseNode>(context, *camera, "realsense", Params{{"depth_period", 0.1}, {"pointcloud", true}, {"pointcloud_period", 0.2}}));
+    add(std::make_unique<FloorNode>(context));  // where the feet may stand: steps and edges
     add(std::make_unique<srf_point_cloud_reconstruction::PointCloudReconstructionNode>(context, "point_cloud_reconstruction", Params{{"slam_status_topic", std::string("slam_status")}, {"clear_range_m", 10.0}, {"voxel_size", 0.02}, {"truncation", 0.06}}));
   }
   add(std::make_unique<srf_tf::RobotStatePublisherNode>(context, "robot_state_publisher", Params{{"robot_description", o.robot_description}}));
@@ -119,7 +109,7 @@ void Engine::add_arm(const std::string& leg) {
   auto planner = arm;
   planner.insert({{"planner.plugin", std::string("srf_moveit/JointSpacePlanner")}, {"max_joint_speed", 0.8}, {"max_joint_accel", 2.0}});
   add(std::make_unique<srf_manipulation::MoveItPlannerNode>(context_, leg + "_moveit_planner", std::move(planner)));
-  add(std::make_unique<srf_manipulation::MoveItExecutorNode>(context_, leg + "_moveit_executor", Params{{"joint_names", joints}, {"controller_manager.trajectory_controller", leg + "_trajectory_controller"}, {"controller_manager.action", leg + "_trajectory_controller/follow_joint_trajectory"}, {"controller_manager.manual_controller", std::string()}}));
+  add(std::make_unique<srf_manipulation::MoveItExecutorNode>(context_, leg + "_moveit_executor", Params{{"joint_names", joints}, {"controller_manager.action", leg + "_trajectory_controller/follow_joint_trajectory"}}));
   add(std::make_unique<srf_manipulation::MoveGroupNode>(context_, leg + "_move_group", arm));
 }
 

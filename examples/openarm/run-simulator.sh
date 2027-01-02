@@ -6,4 +6,4 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 "$here/build.sh" simulator
 "$here/make-config.sh" "$here/artifacts/simulator.yaml" simulator
-exec "$here/build/simulator" --config "$here/artifacts/simulator.yaml" --world "$here/configs/worlds/stand.yaml" --port "${PORT:-9000}" "$@"
+exec "$here/build/simulator" --config "$here/artifacts/simulator.yaml" --world "$here/configs/simulator/worlds/stand.yaml" --port "${PORT:-9000}" "$@"

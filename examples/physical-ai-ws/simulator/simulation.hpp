@@ -8,9 +8,9 @@
 
 #include "engine/engine.hpp"
 #include "engine/robot_config.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "robots/hand_guided_turtlebot.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/time/simulated_time_source.hpp"
@@ -23,7 +23,7 @@ namespace physical_ai::sim {
 struct SimulationOptions {
   std::uint32_t seed = 42;
   bool noisy = true;
-  std::string world;                                          // 월드 파일. 비면 configs/worlds 에서 아래 셋으로 고른다 (desk · room · desk-room · room-seams …, 셋 다 아니면 floor)
+  std::string world;                                          // 월드 파일. 비면 configs/simulator/worlds 에서 아래 셋으로 고른다 (desk · room · desk-room · room-seams …, 셋 다 아니면 floor)
   bool desk = true, room = false, seams = false;              // 책상과 물체 셋 · 벽 · 바닥 이음매 (seams 는 room 과 같이)
   bool with_leader = true;                                    // 거짓 = 팔로워만 (되틀기)
   bool wrist_camera = false;                                  // 로봇마다 손목 D435 의 영상 · 깊이 · 점구름. 꺼도 카메라의 무게 · 모양은 몸에 있다

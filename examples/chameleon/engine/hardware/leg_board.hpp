@@ -1,6 +1,6 @@
 #pragma once
-// One OpenCR with two OpenMANIPULATOR-X on its motor bus. The real one (opencr_leg_board.hpp) and the simulated one (simulator/simulated_leg_board.hpp) are both this.
-// The chameleon has two: front (FL, FR) and rear (RL, RR), each with its own USB cable
+// One OpenCR with two OpenMANIPULATOR-X on its motor bus. The real one (opencr_leg_board.hpp) and the simulated one (simulator/hardware/simulated_leg_board.hpp) are both this.
+// The chameleon has two: left (FL, RL) and right (FR, RR), each with its own USB cable
 #include <array>
 #include <limits>
 #include <optional>

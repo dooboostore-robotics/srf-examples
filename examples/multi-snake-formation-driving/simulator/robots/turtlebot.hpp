@@ -3,8 +3,8 @@
 #include <string>
 
 #include "engine/engine.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_simulator/config/robot_config.hpp"
 #include "srf_simulator/simulator.hpp"

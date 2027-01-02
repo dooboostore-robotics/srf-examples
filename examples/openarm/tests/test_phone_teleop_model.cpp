@@ -54,7 +54,9 @@ class PhoneNode final : public srf_engine::LifecycleNode {
 SRF_TEST(phone_teleop_model_starts_stops_and_says_why_not) {
   openarm::testing::FakeArm arm;
   PhoneNode node(arm.context);
-  srf_engine::Context viz(arm.viewer("viz"));
+  auto screen = arm.viewer("viz");
+  screen.lang = {std::string(OPENARM_LANG)};  // 화면의 글 (앱은 app.yaml 의 lang 으로 받는다)
+  srf_engine::Context viz(screen);
   srf_engine::LifecycleServiceClient client(viz, openarm::PhoneTeleopModel::kNode);
   const auto config = srf_engine::Json::parse(R"({"arms": {"iphone_left": {"controller": "left_joint_trajectory_controller"}, "iphone_right": {"controller": "right_joint_trajectory_controller"}}})").value();
   openarm::PhoneTeleopModel model(viz, openarm::PhoneTeleopModel::phones_of(config), client);

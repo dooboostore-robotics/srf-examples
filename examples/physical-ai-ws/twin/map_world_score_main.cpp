@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "realsense_srf/simulator/depth_model.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "world/physical_ai_world.hpp"
 #include "srf_engine/util/args.hpp"
 #include "srf_simulator/objects/solid/solid.hpp"

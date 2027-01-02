@@ -1,8 +1,8 @@
 #pragma once
 // 앱의 노드 전부. real/ 과 simulator/ 가 같은 것을 돌리고 장치만 다르다
 //   카메라 → esdf (3D 지도) → moveit_planner → moveit_executor → joint_trajectory_controller ┐
-//   화면의 관절 슬라이더 → arm_command_controller                                          ├ 셋 가운데 하나만 팔을 쥔다 (controller_manager/switch_controller)
-//   rl_reach_controller/target_pose → rl_reach_controller (배운 정책)                        ┘
+//   rl_reach_controller/target_pose → rl_reach_controller (배운 정책)                        ├ joint_state_mux (10 · 40 · 100: 높은 것이 이긴다) → arm_joint_command → arm_command_controller
+//   화면의 관절 슬라이더 (arm_joint_command_teleop)                                          ┘
 #include <memory>
 #include <string>
 #include <vector>

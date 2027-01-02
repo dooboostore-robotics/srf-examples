@@ -89,7 +89,7 @@ Every drone has the plan and flies it by itself, so the show goes on while a lea
 - One order is a list of scenes, one point for each drone: a move, a patrol, a formation and a show are all the same thing ([flight.hpp](https://github.com/dooboostore-robotics/srf-drone-swarm/blob/main/include/srf_drone_swarm/flight.hpp)).
 - Who flies to which point is chosen so that the sum of the squared distances is the smallest. Then straight paths flown together do not meet, if the points are far enough apart (CAPT: Turpin, Michael, Kumar).
 - The plan goes to both leaders. Both calculate the same places from it, so the other one can go on at once.
-- Each drone has three devices, each behind its own interface: flight controller, LED module, battery ([srf-drone-swarm](https://github.com/dooboostore-robotics/srf-drone-swarm)). The same [Engine](engine/engine.hpp) runs on the simulated ones ([simulator/hardwares/](simulator/hardwares)) and on real ones ([real/](real)).
+- Each drone has three devices, each behind its own interface: flight controller, LED module, battery ([srf-drone-swarm](https://github.com/dooboostore-robotics/srf-drone-swarm)). The same [Engine](engine/engine.hpp) runs on the simulated ones ([simulator/hardware/](simulator/hardware)) and on real ones ([real/](real)).
 - The console shows what the devices say. The color on the console is the one the drone reads back from its LED module, not the one it was asked for. An empty circle is a dark LED, a dashed circle means the color is not known. To see a fault, put a drone in `broken_lights` of [simulator_devices.yaml](configs/simulator_devices.yaml).
 - Below 5 % battery a drone lands where it is, whatever the leader says.
 - The 2D and 3D map show the drones that are chosen in `Target` at the top.

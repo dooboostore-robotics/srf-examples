@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_engine/math.hpp"
@@ -672,11 +671,6 @@ void DataMaker::tick() {
             run_phase(pending);
           }
         } else {
-          try {
-            switch_controller(false);
-          } catch (const std::exception& exception) {
-            emit_log(QString("컨트롤러 복귀 실패(무시): %1").arg(qtext(exception.what())));
-          }
           close_session(true, QString("완료: %1장 (%2)").arg(captured_).arg(session_dir()));
         }
         return;
@@ -989,12 +983,11 @@ void DataMaker::connect_robot() {
 
   try {
     set_torque(true);
-    switch_controller(true);
   } catch (const std::exception& exception) {
     connect_attempts_ = std::max(1, connect_attempts_);
     state_since_ = now;
     if (connect_attempts_ % 5 == 0) {
-      emit_log(QString("컨트롤러 준비 재시도: %1").arg(qtext(exception.what())));
+      emit_log(QString("토크 준비 재시도: %1").arg(qtext(exception.what())));
     }
     return;
   }
@@ -1024,21 +1017,6 @@ void DataMaker::connect_robot() {
   } else {
     next_phase_ = 0;
     begin_smooth(drive_, AfterSmooth::StartPhase);
-  }
-}
-
-void DataMaker::switch_controller(bool manual) {
-  srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
-  request.start_controllers = manual ? std::vector<std::string>{"arm_command_controller"}
-                                     : std::vector<std::string>{"joint_trajectory_controller"};
-  request.stop_controllers = manual ? std::vector<std::string>{"joint_trajectory_controller"}
-                                    : std::vector<std::string>{"arm_command_controller"};
-  request.strictness = 0;
-  const auto response = node_->call_service<srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
-                                            srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
-      "controller_manager/switch_controller", request);
-  if (!response.ok) {
-    throw std::runtime_error(response.message.empty() ? "switch_controller 실패" : response.message);
   }
 }
 

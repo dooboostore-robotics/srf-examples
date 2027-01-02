@@ -46,9 +46,9 @@ done
 ```bash
 name=sweeper   # 영문 · 숫자 · _
 grep -rlI my_app . --exclude-dir=libs --exclude-dir=build --exclude-dir=.git | while read -r file; do sed -i.bak "s/my_app/$name/g" "$file" && rm "$file.bak"; done
-mv engine/description/my_app_description "engine/description/${name}_description"
+mv configs/robots/my_app_description "configs/robots/${name}_description"
 ```
 
 3. 내 노드: `engine/nodes/nearest/` 를 복사하고, `.cpp` 를 `CMakeLists.txt` 의 `my_app_engine` 에, `add(...)` 한 줄을 `engine/engine.cpp` 에 더한다.
 4. 라이브러리 더하기: `CMakeLists.txt` 의 `foreach(lib ...)` 에 이름, `target_link_libraries` 에 타깃, `engine/engine.cpp` 에 노드. 내비게이션의 보기는 [examples/twin/engine/engine.cpp](../../examples/twin/engine/engine.cpp) 의 `add_navigation`. 패널은 `viz/web/main.cpp` 에 더한다.
-5. 다른 로봇: `engine/description/`, `configs/robots/`, 그리고 `real/main.cpp` · `simulator/main.cpp` 의 장치.
+5. 다른 로봇: `configs/robots/`, `configs/simulator/robots/`, 그리고 `real/main.cpp` · `simulator/main.cpp` 의 장치.

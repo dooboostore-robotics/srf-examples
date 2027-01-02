@@ -5,7 +5,7 @@
 #include <string>
 
 #include "engine/app.hpp"
-#include "engine/controllers/rl_reach_controller.hpp"
+#include "engine/nodes/rl_reach/rl_reach_controller_node.hpp"
 #include "engine/policy/policy_folder.hpp"
 #include "srf_engine/util/json.hpp"
 #include "srf_engine/urdf.hpp"

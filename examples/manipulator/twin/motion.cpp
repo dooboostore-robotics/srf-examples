@@ -6,7 +6,6 @@
 #include <utility>
 
 #include "srf/bag/mcap.hpp"
-#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/net/topic_codec.hpp"
 #include "twin/physics.hpp"
 
@@ -120,13 +119,9 @@ Recording read_recording(const std::string& path) {
 }
 
 void settle(sim::Simulation& simulation, const JointState& first, double seconds) {
-  using namespace srf_engine::msgs::controller_manager_msgs;
   auto& context = simulation.app().context();
   const auto run = [&](double s) { for (const double end = simulation.world().time() + s; simulation.world().time() < end - 1e-6;) simulation.step(); };
   run(0.5);
-  SwitchControllerRequest request;
-  request.start_controllers = {"arm_command_controller"}, request.stop_controllers = {"joint_trajectory_controller"}, request.strictness = 1;
-  if (!context.services().call<SwitchControllerRequest, SwitchControllerResponse>("controller_manager/switch_controller", request).ok) throw std::runtime_error("arm_command_controller 를 켜지 못했다");
   Joints to{};
   for (std::size_t i = 0; i < to.size(); ++i) to[i] = srf_twin::value_of(first, kNames[i], first.position);
   context.topics().publish("arm_joint_command", command(to), srf_engine::QOS_COMMAND);

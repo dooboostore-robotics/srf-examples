@@ -11,11 +11,11 @@
 #include <thread>
 
 #include "engine.hpp"
-#include "lds03_srf/lds03_hardware.hpp"
-#include "opencr_srf/opencr_hardware.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
+#include "opencr_srf/hardware/opencr_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #ifdef PHYSICAL_AI_HAS_REALSENSE
-#include "realsense_srf/realsense_hardware.hpp"
+#include "realsense_srf/hardware/realsense_hardware.hpp"
 #endif
 #include "robot_config.hpp"
 #include "srf/bag/recorder.hpp"

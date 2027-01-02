@@ -11,7 +11,7 @@ namespace srf_recycling_ws::sim {
 
 // srf_recycling_ws 실기 모델 = srf-simulator 가 주는 ROBOTIS TurtleBot3 Manipulation (Waffle Pi + OpenMANIPULATOR-X) + 이 로봇의 부품:
 //   손목 RealSense D435 (3D 프린트 브라켓) · 차체 앞에 뒤집어 단 Pi 카메라 · 넓힌 팔 관절 한계 · 상자 모양 LDS.
-//   부품은 몸 설명 (engine/description/srf_recycling_ws_description — 제공 URDF 를 복사해 고친 것) 에 있고, 카메라 · 라이다 · 모터 보드 시뮬은
+//   부품은 몸 설명 (configs/robots/srf_recycling_ws_description — 제공 URDF 를 복사해 고친 것) 에 있고, 카메라 · 라이다 · 모터 보드 시뮬은
 //   srf_simulator/mounts 의 장착 자리 (realsense-srf/simulator · lds03-srf/simulator · opencr-srf/simulator) 에 붙는다.
 //   잡음은 장치 시뮬이 넣는다 (몸은 진실값만 — 두 번 넣지 않게)
 class WafflePiArm final : public srf_simulator::robots::ArmRobot {

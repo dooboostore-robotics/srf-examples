@@ -17,7 +17,7 @@ namespace physical_ai::sim {
 class VariedTurtleBot : public srf_simulator::robots::ArmRobot {
  public:
   using Base = srf_simulator::robots::ArmRobot;
-  using Base::Base;  // 몸 · 자리 · 움직이는 법은 월드 파일 (configs/worlds) 에서
+  using Base::Base;  // 몸 · 자리 · 움직이는 법은 월드 파일 (configs/simulator/worlds) 에서
 
   // 월드가 처음 걷기 전에. registers = 모터 레지스터의 칸 (각 4096 · 속도 0.229 rpm · 전류 2.69 mA) 으로 잘라 읽는다
   void set_physics(const RobotPhysics& physics, bool registers, const Unmodeled& unmodeled = {});

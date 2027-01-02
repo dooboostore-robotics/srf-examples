@@ -60,7 +60,7 @@ struct Options {
   std::string odom_topic = "odom";
   std::string joints_topic = "joint_states";
   std::string cmd_topic = "cmd_vel_teleop";
-  std::string arm_topic = "arm_joint_command";
+  std::string arm_topic = "arm_joint_command_teleop";  // joint_state_mux 에서 MoveIt 을 이긴다
 
   int forward_count = 5;
   double forward_distance = 1.5;  // m, 1단계 전진
@@ -195,7 +195,6 @@ class DataMaker final : public QObject {
   void tick();
   void start_session(bool manual);
   void connect_robot();
-  void switch_controller(bool manual);
   void set_torque(bool on);
 
   void begin_session();

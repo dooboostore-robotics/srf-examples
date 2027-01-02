@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
   if (help) return 0;
 
   srf_viz::web::VizWebPluginRegistry registry;
-  srf_manipulation::viz::register_web_plugins(registry, {"moveit", "manipulator"});
+  srf_manipulation::viz::register_web_plugins(registry, {"moveit", "manipulator"}, {.command_topic = "arm_joint_command_teleop"});  // joint_state_mux 의 teleop 칸
   srf_map::viz::register_web_plugins(registry, {"map"});
   srf_tf::viz::register_web_plugins(registry, {"tf"});
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});

@@ -25,7 +25,9 @@ class PosesNode final : public srf_engine::Node {
  private:
   using Goal = srf_engine::msgs::control::FollowJointTrajectoryGoal;
   using Arm = srf_engine::ActionClient<Goal, srf_engine::msgs::control::FollowJointTrajectoryFeedback, srf_engine::msgs::control::FollowJointTrajectoryResult>;
-  srf_engine::msgs::TriggerResponse start(const std::string& name);
+  srf_engine::msgs::TriggerResponse start(const std::string& name);  // also in the middle of another one: that one ends
+  srf_engine::msgs::TriggerResponse begin(const std::string& name);
+  srf_engine::msgs::TriggerResponse stop();
   void go_on();
   void play();
   void arm_on(const std::string& legs);
@@ -36,7 +38,8 @@ class PosesNode final : public srf_engine::Node {
   srf_engine::Subscription<srf_engine::msgs::Twist> teleop_subscription_, navigation_subscription_;
   srf_engine::ServiceServer pose_;
   std::mutex mutex_;  // all below
-  std::string legs_, pick_;
+  std::string legs_, pick_, wanted_;  // wanted_: begins when it stands
+  double wanted_until_ = 0.0;
   const Show* show_ = nullptr;
   std::size_t next_ = 0;
   std::array<std::size_t, 2> next_note_{};

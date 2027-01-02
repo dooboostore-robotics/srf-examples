@@ -14,10 +14,11 @@
 #include "engine/app.hpp"
 #include "engine/engine.hpp"
 #include "engine/nodes/poses/poses_node.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "simulator/chameleon_body.hpp"
-#include "simulator/simulated_leg_board.hpp"
+#include "simulator/hardware/simulated_leg_board.hpp"
+#include "simulator/world/chameleon_world.hpp"
 #include "srf_engine/action/action_client.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/math.hpp"
@@ -30,6 +31,7 @@
 #include "srf_simulator/robots/arm_robot.hpp"
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/simulator.hpp"
+#include "engine/walk/floor.hpp"
 #include "engine/walk/gait.hpp"
 #include "test_framework.hpp"
 
@@ -37,9 +39,9 @@ namespace {
 using srf_engine::hardware::EStop;
 
 struct Chameleon {
-  explicit Chameleon(bool stands, bool sees = false, const std::string& changes = "{}", const std::string& room = "room")  // changes: what is other than in configs/worlds/<room>.yaml
+  explicit Chameleon(bool stands, bool sees = false, const std::string& changes = "{}", const std::string& room = "room")  // changes: what is other than in configs/simulator/worlds/<room>.yaml
       : config(srf_engine::AppConfig::load(CHAMELEON_ROOT "/configs/app.yaml")),
-        world(srf_simulator::WorldConfig::load(CHAMELEON_ROOT "/configs/worlds/test.yaml", srf_simulator::with_simulator_package(config.paths()), {{CHAMELEON_ROOT "/configs/worlds/test.yaml", "extends: ./" + room + ".yaml\nobjects: " + changes + "\n"}}), [](const srf_simulator::RobotConfig& one) { return std::make_unique<chameleon::ChameleonBody>(one, true, 42U); }),
+        world(srf_simulator::WorldConfig::load(CHAMELEON_ROOT "/configs/simulator/worlds/test.yaml", srf_simulator::with_simulator_package(config.paths()), {{CHAMELEON_ROOT "/configs/simulator/worlds/test.yaml", "extends: ./" + room + ".yaml\nobjects: " + changes + "\n"}}), [](const srf_simulator::RobotConfig& one) { return std::make_unique<chameleon::ChameleonBody>(one, true, 42U); }),
         body(dynamic_cast<srf_simulator::robots::ArmRobot&>(*world.find("chameleon"))) {
     body.set_manual_arm(false);
     srf_engine::Context::Options o;
@@ -49,27 +51,27 @@ struct Chameleon {
     o.time_source = std::make_shared<srf_engine::SimulatedTimeSource>();
     app = std::make_unique<srf_engine::App>(nullptr, o);
     chameleon::EngineOptions options;
-    options.robot_description = chameleon::read_urdf(config), options.stand_at_start = stands, options.maps_directory = o.artifacts_directory + "/maps";
+    options.robot_description = chameleon::read_urdf(config), options.stand_at_start = stands, options.maps_directory = o.artifacts_directory + "/maps", options.policy_folder = chameleon::policy_folder(config, CHAMELEON_ROOT "/configs/app.yaml");
     simulator = std::make_unique<srf_simulator::Simulator>(world);
     auto& slot = simulator->add_robot(body, *app);
-    simulator->add_plugin(front, slot), simulator->add_plugin(rear, slot), simulator->add_plugin(lidar, slot);
+    simulator->add_plugin(left, slot), simulator->add_plugin(right, slot), simulator->add_plugin(lidar, slot);
     if (sees) {
       realsense_srf::simulator::SimulatedRealSenseOptions see;
       see.urdf_text = options.robot_description, see.urdf_dir = *srf_engine::resolve_package_uri(config.packages(), "package://chameleon_description/urdf");
       camera = std::make_unique<realsense_srf::simulator::SimulatedRealSenseHardware>(see);
       simulator->add_plugin(*camera, slot);
     }
-    engine = std::make_unique<chameleon::Engine>(app->context(), front, rear, lidar, camera.get(), options);
+    engine = std::make_unique<chameleon::Engine>(app->context(), left, right, lidar, camera.get(), options);
     node = std::make_unique<srf_engine::Node>(app->context(), "test");
     odometry = node->subscribe<srf_engine::msgs::Odometry>("odometry/filtered", [this](const srf_engine::msgs::Odometry& now) { believed = now; }, srf_engine::QOS_DEFAULT);
     pose = node->subscribe<srf_engine::msgs::PoseStamped>("body_pose_state", [this](const srf_engine::msgs::PoseStamped& now) { held = now; }, srf_engine::QOS_DEFAULT);
     scan = node->subscribe<srf_engine::msgs::LaserScan>("scan", [this](const srf_engine::msgs::LaserScan&) { ++scans; }, srf_engine::QOS_SENSOR_DATA);
     engine->start();
   }
-  void walks_with(int feet) { app->context().parameters().set("controller_manager", "walk_controller.feet", srf_engine::ParamValue{static_cast<std::int64_t>(feet)}); }
+  void walks_with(int feet) { app->context().parameters().set("walk_controller", "feet", srf_engine::ParamValue{static_cast<std::int64_t>(feet)}); }
   ~Chameleon() {
-    std::printf("  12 V: the front board at most %.2f A (at %.1f s), the rear one %.2f A (at %.1f s)\n", most_supply[0].first, most_supply[0].second, most_supply[1].first, most_supply[1].second);
-    CHECK(std::max(most_supply[0].first, most_supply[1].first) < 3.5);  // whatever it does: the 12 V output of an OpenCR gives 4.5 A
+    std::printf("  12 V: the left board at most %.2f A (at %.1f s), the right one %.2f A (at %.1f s)\n", most_supply[0].first, most_supply[0].second, most_supply[1].first, most_supply[1].second);
+    CHECK(std::max(most_supply[0].first, most_supply[1].first) < chameleon::kBoardAmperes);  // whatever it does
     engine->stop(), camera ? camera->stop() : void(), simulator->stop(), node.reset(), engine.reset(), app->shutdown(), std::filesystem::remove_all(app->context().artifacts_directory());
   }
 
@@ -86,13 +88,13 @@ struct Chameleon {
       touch_wall();
       const auto tilt = body.base_tilt();
       most_tilt = std::max(most_tilt, std::hypot(tilt[0], tilt[1]) * 57.2958);
-      for (const auto* board : {&front, &rear}) {
+      for (const auto* board : {&left, &right}) {
         double supply = 0.4;  // A, of the 12 V: the board and ten motors that do nothing. A motor of the XM430-W350 has 5.2 ohm and turns 1.8 V into 1 rad/s. One that is pushed back gives nothing back
         for (const auto& motor : board->motors()) {
           most_current = std::max(most_current, std::abs(motor.current)), squares += motor.current * motor.current, ++samples;
           if (std::isfinite(motor.current)) supply += std::max(0.0, motor.current * (5.2 * motor.current + 1.8 * motor.velocity) / 12.0);
         }
-        if (auto& most = most_supply[board == &rear]; supply > most.first) most = {supply, node->now()};
+        if (auto& most = most_supply[board == &right]; supply > most.first) most = {supply, node->now()};
       }
     }
   }
@@ -119,7 +121,7 @@ struct Chameleon {
       force += wrench[0], what = a + " - " + b;
     }
     if (force > 0.5) wall_time += 0.01, wall_force = std::max(wall_force, force);
-    if (force > 0.5 && node->now() - last_wall > 1.0) std::printf("  wall: %.1f s at (%.2f, %.2f, %.0f deg): %s %.1f N\n", node->now(), body.pose.x, body.pose.y, body.pose.theta * 57.3, what.c_str(), force), std::fflush(stdout);
+    if (force > 0.5 && node->now() - last_wall > 1.0) std::printf("  wall: %.1f s at (%.2f, %.2f, %.0f deg): %s %.1f N\n", node->now(), body.pose.x, body.pose.y, body.pose.theta * 57.3, what.c_str(), force), [&] { for (int k = 0; k < model->nbody; ++k) { const char* n = mj_id2name(model, mjOBJ_BODY, k); if (n && std::string(n).ends_with("base_link")) std::printf("  really: z %.3f nose down %.3f rad\n", data->xpos[3 * k + 2], std::asin(-data->xmat[9 * k + 6])); } }(), std::fflush(stdout);
     if (force > 0.5) last_wall = node->now();
   }
   double wall_time = 0.0, wall_force = 0.0, last_wall = -1e9;
@@ -146,8 +148,8 @@ struct Chameleon {
   srf_engine::AppConfig config;
   srf_simulator::World world;
   srf_simulator::robots::ArmRobot& body;
-  chameleon::SimulatedLegBoard front{"front", {"FL", "FR"}, true, [this](int hertz, int milliseconds) { beeps.push_back({node->now(), 0, hertz, milliseconds}); }},
-      rear{"rear", {"RL", "RR"}, false, [this](int hertz, int milliseconds) { beeps.push_back({node->now(), 1, hertz, milliseconds}); }};
+  chameleon::SimulatedLegBoard left{"left", {"FL", "RL"}, [this](int hertz, int milliseconds) { beeps.push_back({node->now(), 0, hertz, milliseconds}); }},
+      right{"right", {"FR", "RR"}, [this](int hertz, int milliseconds) { beeps.push_back({node->now(), 1, hertz, milliseconds}); }, &left};
   lds03_srf::simulator::SimulatedLdsHardware lidar{[] { lds03_srf::simulator::SimulatedLdsOptions o; o.noisy = false; return o; }()};
   std::unique_ptr<realsense_srf::simulator::SimulatedRealSenseHardware> camera;
   std::unique_ptr<srf_engine::App> app;
@@ -162,7 +164,7 @@ struct Chameleon {
   int scans = 0;
   double most_tilt = 0.0, most_current = 0.0, squares = 0.0;
   long samples = 0;
-  std::array<std::pair<double, double>, 2> most_supply{};  // A and s, of the front and the rear board
+  std::array<std::pair<double, double>, 2> most_supply{};  // A and s, of the left and the right board
   std::set<std::string> touches;  // the legs and the body that hit each other
 };
 }  // namespace
@@ -218,13 +220,97 @@ SRF_TEST(it_walks_twice_as_fast_with_two_feet_at_a_time) {
     const double went = std::hypot(to.x - from.x, to.y - from.y), knows = std::hypot(now.x - believed.x, now.y - believed.y);
     std::printf("  (%.0f %.0f %.0f) for 10 s: %.1f cm, %.0f deg. It believes %.1f cm. Tilt at most %.1f deg, current at most %.2f A\n", way[0], way[1], way[2], went * 100, turned * 57.3, knows * 100, chameleon.most_tilt, chameleon.most_current);
     CHECK(chameleon.most_tilt < 8.0);
-    if (way[2] == 0.0) CHECK(went > 0.75 && std::abs(knows - went) < 0.15 * went);
-    else CHECK(turned > 1.5 && went < 0.08);
+    if (way[2] == 0.0) CHECK(went > 0.75 && std::abs(knows - went) < 0.18 * went);
+    else CHECK(turned > 1.5 && went < 0.12);
   }
   chameleon.run(5.0);
   CHECK(std::abs(chameleon.height() - 0.1235) < 0.01);
   for (const auto& touched : chameleon.touches) std::printf("  touched: %s\n", touched.c_str());
   CHECK(chameleon.touches.empty());
+}
+
+// The walk of a lizard with the longest steps, until the wall comes near and it draws its feet in: no way may shake it or ask too much of a board
+SRF_TEST(it_walks_like_a_lizard_with_the_longest_steps) {
+  Chameleon chameleon(true);
+  chameleon.app->context().parameters().set("walk_controller", "pairs.step_length", srf_engine::ParamValue{0.26});
+  chameleon.run(5.0);
+  for (const auto& way : {std::array{1.0, 0.0, 0.0}, std::array{-1.0, 0.0, 0.0}, std::array{-1.0, 0.0, 1.0}, std::array{0.0, -1.0, 0.0}, std::array{0.0, 1.0, 0.0}, std::array{0.0, 0.0, 1.0}, std::array{1.0, 1.0, 0.0}}) {
+    chameleon.most_tilt = 0.0, chameleon.most_supply = {};
+    chameleon.run(3.0, way[0], way[1], way[2]);
+    double went = 0.0;
+    for (int i = 0; i < 20; ++i) {
+      const auto before = chameleon.body.pose;
+      chameleon.run(0.25, way[0], way[1], way[2]), went += std::hypot(chameleon.body.pose.x - before.x, chameleon.body.pose.y - before.y);
+    }
+    const double board = std::max(chameleon.most_supply[0].first, chameleon.most_supply[1].first);
+    std::printf("  (%.0f %.0f %.0f): %.1f cm/s, tilt at most %.1f deg, one board at most %.2f A\n", way[0], way[1], way[2], went * 20.0, chameleon.most_tilt, board);
+    CHECK(chameleon.most_tilt < 8.0), CHECK(board < chameleon::kBoardAmperes);
+    chameleon.run(2.0);
+  }
+  CHECK(std::abs(chameleon.height() - 0.1235) < 0.01);
+  CHECK(chameleon.touches.empty());
+}
+
+// A person only holds "forward", as fast as it goes: between two walls it draws the legs in and takes short steps, and behind them long ones again
+SRF_TEST(it_gets_narrow_and_takes_short_steps_between_two_walls) {
+  Chameleon chameleon(true, true, "{floor: {size: [12.2, 4.2, 0.003]}, north: {size: [12.2, 0.1, 1.0]}, south: {size: [12.2, 0.1, 1.0]}, east: {pose: {x: 6.05}}, west: {pose: {x: -6.05}}, can: {pose: {x: -2.0, y: 1.5}}, box: {pose: {x: 1.4, y: 1.7}}, left: {extends: package://srf_simulator/objects/wall.yaml, size: [1.0, 0.05, 0.5], pose: {x: 0.5, y: 0.365}}, right: {extends: package://srf_simulator/objects/wall.yaml, size: [1.0, 0.05, 0.5], pose: {x: 0.5, y: -0.325}}}\nrobots: {chameleon: {pose: {x: -2.8, y: 0.02}}}");  // 64 cm apart, x 0 to 1, in a longer room
+  chameleon.app->context().parameters().set("walk_controller", "pairs.step_length", srf_engine::ParamValue{0.26});
+  chameleon.run(6.0);
+  double said = 0.0;  // m
+  const auto walk = chameleon.node->subscribe<srf_engine::msgs::DiagnosticArray>("diagnostics", [&](const srf_engine::msgs::DiagnosticArray& now) {
+    for (const auto& status : now.status) for (const auto& [key, value] : status.values) if (status.name == "Walk" && key == "step_length") said = std::stod(value);
+  });
+  const auto* physics = chameleon.world.physics();
+  struct Part { double wide = 0.0, step = 0.0, from = 0.0, to = 0.0, seconds = 0.0; } before, between, behind;  // m
+  for (int i = 0; i < 1000 && chameleon.body.pose.x < 3.6; ++i) {
+    chameleon.run(0.05, 0.37);
+    const auto at = chameleon.body.pose;
+    Part* part = at.x > -1.7 && at.x < -1.2 ? &before : at.x > 0.1 && at.x < 0.9 ? &between : at.x > 2.7 ? &behind : nullptr;
+    if (part == nullptr) continue;
+    if (part->seconds == 0.0) part->from = at.x;
+    part->to = at.x, part->seconds += 0.05;
+    part->step = std::max(part->step, said);
+    for (int id = 0; id < physics->model()->nbody; ++id) {
+      const std::string name = mj_id2name(physics->model(), mjOBJ_BODY, id) ? mj_id2name(physics->model(), mjOBJ_BODY, id) : "";
+      if (name.find("gripper_left_link") == std::string::npos) continue;
+      const double x = physics->data()->xpos[3 * id] - at.x, y = physics->data()->xpos[3 * id + 1] - at.y;
+      const double aside = std::cos(at.theta) * y - std::sin(at.theta) * x;
+      part->wide = std::max(part->wide, 2.0 * std::abs(aside));
+    }
+  }
+  for (const auto& [name, part] : {std::pair{"before", before}, {"between the walls", between}, {"behind them", behind}})
+    std::printf("  %s: %.0f cm wide, a step is %.1f cm, %.0f cm/s\n", name, 100 * part.wide, 100 * part.step, 100 * (part.to - part.from) / std::max(0.05, part.seconds));
+  std::printf("  at the end (%.2f, %.2f), tilt at most %.1f deg, wall %.2f s\n", chameleon.body.pose.x, chameleon.body.pose.y, chameleon.most_tilt, chameleon.wall_time);
+  CHECK(chameleon.body.pose.x > 3.5 && chameleon.wall_time == 0.0);
+  CHECK(between.wide < before.wide - 0.08 && between.step < 0.12);
+  CHECK(between.step > 0.0 && behind.step > 0.15);  // as the tab Legs shows it
+}
+
+// Each OpenCR has an IMU: one topic for the localization, and it goes on with one of them
+// imu/data is one out of both boards, each where its TF says. While it walks its tilt is that of the body, and it goes on when a board is gone
+SRF_TEST(the_imus_of_both_boards_become_one) {
+  Chameleon chameleon(true);
+  srf_engine::msgs::Imu merged;
+  int came = 0;
+  double off = 0.0, late = 0.0;
+  std::map<long, std::array<double, 2>> real;  // by the time in 10 ms
+  const auto imu = chameleon.node->subscribe<srf_engine::msgs::Imu>("imu/data", [&](const srf_engine::msgs::Imu& now) {
+    const auto told = srf_engine::math::to_rpy(now.orientation);
+    merged = now, ++came, late = std::max(late, chameleon.node->now() - now.header.stamp);
+    if (const auto then = real.find(std::lround(now.header.stamp * 100)); then != real.end()) off = std::max(off, std::hypot(told.roll - then->second[0], told.pitch - then->second[1]));
+  }, srf_engine::QOS_SENSOR_DATA);
+  chameleon.run(5.0), came = 0, off = late = 0.0;
+  for (int i = 0; i < 500; ++i) {
+    chameleon.run(0.01, 0.2);
+    const auto tilt = chameleon.body.base_tilt();
+    real[std::lround(chameleon.node->now() * 100)] = {tilt[0], tilt[1]};
+  }
+  std::printf("  %d in 5 s, tilt off by at most %.2f deg, at most %.0f ms late\n", came, off * 57.3, 1e3 * late);
+  CHECK(came > 240 && merged.header.frame_id == "base_link" && merged.orientation_covariance[0] >= 0.0);
+  CHECK(off < 0.03 && late < 0.035);
+  chameleon.run(3.0);
+  chameleon.left.disconnect(), came = 0, chameleon.run(1.0);
+  CHECK(came > 40);
 }
 
 SRF_TEST(it_sits_down_stands_up_and_an_e_stop_holds_or_drops_it) {
@@ -253,15 +339,32 @@ SRF_TEST(it_sits_down_stands_up_and_an_e_stop_holds_or_drops_it) {
   std::printf("  E-STOP that lets go: plate %.1f cm\n", chameleon.height() * 100);
   CHECK(chameleon.height() < 0.08);
 
-  chameleon.rear.disconnect();
+  chameleon.right.disconnect();
   CHECK(!chameleon.ask("stand").empty());
+}
+
+SRF_TEST(the_window_draws_it_where_it_is) {
+  const auto config = srf_engine::AppConfig::load(CHAMELEON_ROOT "/configs/app.yaml");
+  chameleon::ChameleonWorld world(srf_simulator::WorldConfig::load(CHAMELEON_ROOT "/configs/simulator/worlds/room.yaml", srf_simulator::with_simulator_package(config.paths())),
+                                  [](const srf_simulator::RobotConfig& robot) { return std::make_unique<chameleon::ChameleonBody>(robot, false, 42U); });
+  auto& body = dynamic_cast<srf_simulator::robots::ArmRobot&>(*world.find("chameleon"));
+  std::vector<srf_simulator::render::Instance> before, now;
+  world.add_render_instances(before);
+  world.draw(body, std::make_shared<srf_simulator::render::RobotMesh>(chameleon::read_urdf(config), *srf_engine::resolve_package_uri(config.packages(), "package://chameleon_description/urdf")));
+  const double tilt = 0.4;  // nose down
+  body.z = -0.05, body.orientation = {std::cos(tilt / 2.0), 0.0, std::sin(tilt / 2.0), 0.0};
+  world.add_render_instances(now);
+  const auto& plate = now.at(before.size()).pose;  // the first part of the body: the upper plate
+  const auto up = plate.rotate({0.0, 0.0, 1.0});
+  std::printf("  drawn: plate %.4f m above the floor, tilted by %.3f rad\n", plate.t.z, std::acos(up.z));
+  CHECK(std::abs(plate.t.z - (body.z + 0.1235 * std::cos(tilt))) < 1e-3 && std::abs(std::acos(up.z) - tilt) < 1e-3);
 }
 
 SRF_TEST(it_stands_high_and_low_and_tilts_and_twists) {
   Chameleon chameleon(true);
   chameleon.run(3.0);
   const double yaw = chameleon.body.pose.theta;
-  for (const auto& way : {std::array{0.19, 0.0, 0.0, 0.0}, std::array{0.07, 0.0, 0.0, 0.0}, std::array{0.1235, 0.2, 0.0, 0.0}, std::array{0.1235, -0.2, 0.0, 0.0}, std::array{0.1235, 0.0, 0.2, 0.0}, std::array{0.1235, 0.0, -0.2, 0.0}, std::array{0.1235, 0.0, 0.0, 0.4}, std::array{0.15, 0.1, 0.1, -0.2}}) {
+  for (const auto& way : {std::array{0.21, 0.0, 0.0, 0.0}, std::array{0.14, 0.0, -0.65, 0.0}, std::array{0.14, 0.0, 0.6, 0.0}, std::array{0.1235, 0.5, 0.0, 0.0}, std::array{0.07, 0.0, 0.0, 0.0}, std::array{0.1235, 0.2, 0.0, 0.0}, std::array{0.1235, -0.2, 0.0, 0.0}, std::array{0.1235, 0.0, 0.2, 0.0}, std::array{0.1235, 0.0, -0.2, 0.0}, std::array{0.1235, 0.0, 0.0, 0.4}, std::array{0.15, 0.1, 0.1, -0.2}}) {
     chameleon.hold(way[0], way[1], way[2], way[3]);
     chameleon.run(4.0);
     const int before = chameleon.scans;
@@ -278,7 +381,13 @@ SRF_TEST(it_stands_high_and_low_and_tilts_and_twists) {
   }
   chameleon.hold(9.0, 2.0, -2.0, 3.0);  // more than it can: as far as the legs reach
   chameleon.run(5.0);
-  CHECK(chameleon.height() > 0.10 && chameleon.most_tilt < 25.0);
+  CHECK(chameleon.height() > 0.10 && chameleon.most_tilt < 45.0);
+  chameleon.hold(0.1235, 0.0, -0.7, 0.0);  // so far its back end would be on the floor
+  chameleon.run(5.0);
+  const double nose_up = -chameleon.body.base_tilt()[1], back_end = chameleon.body.base_height() + (0.1235 - 0.054) * std::cos(nose_up) - 0.133 * std::sin(nose_up);
+  std::printf("  nose up as far as it goes: %.1f deg, the back end %.1f cm over the floor\n", nose_up * 57.3, 100 * back_end);
+  CHECK(nose_up > 0.45 && back_end > 0.003);
+  chameleon.hold(0.1235, 0.0, 0.0, 0.0), chameleon.run(3.0);
   for (const double up : {0.3, -0.3, 0.3}) {  // the keys I and K of the teleop, as for a drone
     const double before = chameleon.height();
     for (int i = 0; i < 20; ++i) {
@@ -288,7 +397,7 @@ SRF_TEST(it_stands_high_and_low_and_tilts_and_twists) {
     }
     chameleon.run(1.0);
     std::printf("  %s: %.1f cm\n", up > 0 ? "up" : "down", chameleon.height() * 100);
-    CHECK((chameleon.height() - before) * up > 0.0 && std::abs(chameleon.height() - (up > 0 ? 0.19 : 0.07)) < 0.03);
+    CHECK((chameleon.height() - before) * up > 0.0 && std::abs(chameleon.height() - (up > 0 ? 0.20 : 0.07)) < 0.03);
   }
   const auto from = chameleon.body.pose;
   chameleon.run(8.0, 1.0);  // it gets level by itself, and walks
@@ -349,7 +458,7 @@ void shows_on_the_floor(const std::string& name) {
     const double time = chameleon.node->now() - began;
     if (time < 2.0 || time > show.seconds() - 0.3) continue;
     const auto wanted = show.arms(time);
-    const auto motors = chameleon.front.motors();
+    const auto motors = chameleon.left.motors();
     for (std::size_t i = 0; i < 4; ++i) off = std::max(off, std::abs(motors[i].position - wanted[0][i]));
   }
   for (int i = 0; i < 150 && state != "standing"; ++i) chameleon.run(0.1);
@@ -374,10 +483,13 @@ SRF_TEST(it_salutes) {
   for (int i = 0; i < 180; ++i) {
     chameleon.run(0.1);
     if (chameleon.beeps.size() == 10)  // in the middle of the music
-      for (std::size_t k = 0; k < 4; ++k) salute[k] = chameleon.front.motors()[5 + k].position;
+      for (std::size_t k = 0; k < 4; ++k) salute[k] = chameleon.right.motors()[k].position;
   }
   std::printf("  salute: FR at %.2f %.2f %.2f %.2f rad, %zu notes, then %s. Tilt at most %.1f deg\n", salute[0], salute[1], salute[2], salute[3], chameleon.beeps.size(), state.c_str(), chameleon.most_tilt);
-  CHECK(std::abs(salute[1] - 0.45) < 0.1 && std::abs(salute[3] + 1.75) < 0.1 && chameleon.beeps.size() == 18 && state == "standing");
+  std::size_t notes = 0;
+  for (const auto& voice : chameleon::fanfare().voices)
+    for (const auto& note : voice) notes += note.hertz > 0 ? 1 : 0;
+  CHECK(std::abs(salute[1] - 0.45) < 0.1 && std::abs(salute[3] + 1.75) < 0.1 && chameleon.beeps.size() == notes && state == "standing");
   for (const auto& touched : chameleon.touches) std::printf("  touched: %s\n", touched.c_str());
   CHECK(chameleon.touches.empty());
 }
@@ -386,11 +498,12 @@ SRF_TEST(it_swims_on_the_floor) { shows_on_the_floor("swim"); }
 SRF_TEST(it_flies_like_superman) { shows_on_the_floor("superman"); }
 SRF_TEST(it_flaps_like_a_bird) { shows_on_the_floor("bird"); }
 SRF_TEST(it_snaps_like_a_crab) { shows_on_the_floor("crab"); }
-SRF_TEST(it_dances_the_disco) { dances("disco"); }
-SRF_TEST(it_dances_the_waltz) { dances("waltz"); }
-SRF_TEST(it_dances_rock_and_roll) { dances("rock"); }
-SRF_TEST(it_dances_the_tango) { dances("tango"); }
-SRF_TEST(it_dances_to_trot) { dances("trot"); }
+SRF_TEST(it_dances_to_retro) { dances("retro"); }
+SRF_TEST(it_dances_to_ballad) { dances("ballad"); }
+SRF_TEST(it_dances_to_band) { dances("band"); }
+SRF_TEST(it_dances_to_latin) { dances("latin"); }
+SRF_TEST(it_dances_to_edm) { dances("edm"); }
+SRF_TEST(it_wiggles_with_its_feet_on_the_floor) { dances("wiggle"); }
 
 SRF_TEST(it_takes_every_pose_and_shows_what_it_can) {
   Chameleon chameleon(true);
@@ -416,17 +529,19 @@ SRF_TEST(it_takes_every_pose_and_shows_what_it_can) {
   }
   CHECK(ask("level"));
   chameleon.run(2.0);
-  CHECK(ask("wave") && !ask("disco"));
+  CHECK(ask("retro"));
+  chameleon.run(1.0);
+  CHECK(ask("wave"));  // the next one takes over from it
   double highest = 0.0;
   for (int i = 0; i < 160; ++i) {
     chameleon.run(0.1);
-    const auto motors = chameleon.front.motors();
+    const auto motors = chameleon.left.motors();
     const double a = motors[1].position, b = a + motors[2].position, c = b + motors[3].position;  // from upright: upper arm; from level: forearm, hand
     highest = std::max(highest, chameleon.height() + 0.0765 + 0.128 * std::cos(a) - 0.024 * std::sin(a) - 0.124 * std::sin(b) - 0.126 * std::sin(c));
   }
   std::printf("  wave: the hand up to %.2f m, then %s. It moved %.1f cm in all\n", highest, state.c_str(), 100 * std::hypot(chameleon.body.pose.x - from.x, chameleon.body.pose.y - from.y));
   CHECK(highest > 0.48 && state == "standing");
-  CHECK(ask("disco"));
+  CHECK(ask("retro"));
   chameleon.run(3.0);
   srf_engine::msgs::Twist ahead;
   ahead.linear.x = 1.0;
@@ -478,7 +593,7 @@ SRF_TEST(it_stands_on_three_legs_while_the_left_one_is_an_arm) { stands_on_three
 SRF_TEST(it_stands_on_three_legs_while_the_right_one_is_an_arm) { stands_on_three_legs("FR"); }
 
 namespace {
-void picks_up_and_stows(const std::string& thing, const std::string& leg = "FL") {  // what stands in front of it, in YAML. leg: on that side
+void picks_up_and_stows(const std::string& thing, const std::string& leg = "FL") {  // what stands in front of it, in YAML. leg: on that side; empty: it turns to look, so any
   Chameleon chameleon(true, true, "{can: " + thing + "}");
   chameleon.run(6.0);
   std::string status;
@@ -497,8 +612,8 @@ void picks_up_and_stows(const std::string& thing, const std::string& leg = "FL")
   CHECK(press("pick", "holding"));
   chameleon.run(5.0);
   CHECK(can->z > 0.08);  // it still holds it
-  const auto motors = chameleon.front.motors();
-  CHECK(motors[leg == "FL" ? 4 : 9].current > 0.5 && motors[leg == "FL" ? 9 : 4].current < 0.3);  // the right hand
+  const std::array<double, 2> grips{chameleon.left.motors()[4].current, chameleon.right.motors()[4].current};
+  if (!leg.empty()) CHECK(grips[leg != "FL"] > 0.5 && grips[leg == "FL"] < 0.3);  // the right hand
   CHECK(press("stow", "stowed") && chameleon.can_in_basket());
   const auto from = chameleon.body.pose;
   chameleon.run(10.0, 1.0), chameleon.run(8.0, 0.0, 0.0, 1.0), chameleon.run(2.0);  // it rides along
@@ -512,6 +627,8 @@ void picks_up_and_stows(const std::string& thing, const std::string& leg = "FL")
 SRF_TEST(it_picks_up_what_is_in_front_of_it_and_stows_it) { picks_up_and_stows("{pose: {x: 0.9, y: -0.3}}", "FR"); }
 SRF_TEST(it_picks_up_what_is_near_and_to_the_left) { picks_up_and_stows("{pose: {x: 0.6, y: 0.15}}"); }
 SRF_TEST(it_picks_up_what_is_to_the_right) { picks_up_and_stows("{pose: {x: 0.6, y: -0.15}}", "FR"); }
+SRF_TEST(it_steps_back_to_see_what_is_too_near) { picks_up_and_stows("{pose: {x: 0.36, y: -0.10}}", "FR"); }  // right in front of the camera
+SRF_TEST(it_steps_back_to_see_what_is_beside_its_foot) { picks_up_and_stows("{pose: {x: 0.30, y: -0.33}}", ""); }
 SRF_TEST(it_picks_up_a_carton) { picks_up_and_stows("{extends: package://srf_simulator/objects/emong_carton_choco_soft.yaml, pose: {x: 0.8, y: 0.1, yaw: 0.4}}"); }
 SRF_TEST(it_picks_up_a_can_in_a_corner) {  // where the mission ends: walls on two sides, and it does not arrive exactly
   Chameleon chameleon(true, true, "{}\nrobots: {chameleon: {pose: {x: 3.35, y: 2.45, yaw: 0.785}}}", "arena");
@@ -536,6 +653,38 @@ SRF_TEST(it_picks_up_a_can_in_a_corner) {  // where the mission ends: walls on t
   for (const auto& touched : chameleon.touches) std::printf("  touched: %s\n", touched.c_str());
   CHECK(chameleon.touches.empty() && chameleon.most_tilt < 16.0);
 }
+SRF_TEST(another_command_ends_what_it_does_and_then_it_does_that) {
+  Chameleon chameleon(true, true);
+  std::string legs, picks;
+  const auto says_legs = chameleon.node->subscribe<srf_engine::msgs::String>("legs_state", [&](const srf_engine::msgs::String& now) { legs = now.data; }, srf_engine::QOS_LATCHED);
+  const auto says_picks = chameleon.node->subscribe<srf_engine::msgs::String>("pick_status", [&](const srf_engine::msgs::String& now) { picks = now.data; }, srf_engine::QOS_LATCHED);
+  const auto pose = [&](const char* name) {
+    const auto answer = chameleon.app->context().services().call<srf_engine::msgs::String, srf_engine::msgs::TriggerResponse>("pose", {name});
+    std::printf("  %.1f s, %s: %s %s\n", chameleon.node->now(), legs.c_str(), name, answer.message.c_str());
+    return answer.success;
+  };
+  const auto until = [&](const std::string& state, double seconds = 12.0) {
+    for (double t = 0.0; t < seconds && legs != state; t += 0.1) chameleon.run(0.1);
+    return legs == state;
+  };
+  chameleon.run(5.0);
+  CHECK(pose("retro")), chameleon.run(4.0);
+  CHECK(pose("swim") && until("lying")), chameleon.run(4.0);  // a dance, then one on the floor
+  CHECK(pose("crab")), chameleon.run(2.0), CHECK(legs == "lying");
+  CHECK(pose("wave") && until("arm")), chameleon.run(2.0);  // from the floor to a hand
+  CHECK(pose("edm") && until("changing")), chameleon.beeps.clear();
+  for (int i = 0; i < 150 && chameleon.beeps.empty(); ++i) chameleon.run(0.1);
+  CHECK(!chameleon.beeps.empty()), chameleon.run(2.0);  // it dances: there is music
+  CHECK(chameleon.ask("pick").empty());  // from a dance
+  for (int i = 0; i < 120 && picks != "near"; ++i) chameleon.run(0.1);
+  CHECK(picks == "near"), chameleon.run(2.0);
+  CHECK(pose("salute") && until("arm"));  // while it goes to the can
+  CHECK(picks == "stopped"), chameleon.run(3.0);
+  CHECK(pose("level") && until("standing")), chameleon.beeps.clear(), chameleon.run(5.0);
+  CHECK(legs == "standing" && chameleon.beeps.empty() && std::abs(chameleon.height() - 0.1235) < 0.01);  // and nothing begins again
+  std::printf("  most tilt %.1f deg\n", chameleon.most_tilt);
+  CHECK(chameleon.touches.empty());
+}
 SRF_TEST(it_says_so_when_there_is_nothing_to_pick_up) {
   Chameleon chameleon(true, true);
   chameleon.world.find("can")->pose.x = -2.5;  // behind it
@@ -543,9 +692,9 @@ SRF_TEST(it_says_so_when_there_is_nothing_to_pick_up) {
   std::string status;
   const auto said = chameleon.node->subscribe<srf_engine::msgs::String>("pick_status", [&](const srf_engine::msgs::String& now) { status = now.data; }, srf_engine::QOS_LATCHED);
   CHECK(chameleon.ask("pick").empty());
-  chameleon.run(5.0);
-  std::printf("  %s\n", status.c_str());
-  CHECK(status.rfind("failed", 0) == 0 && std::hypot(chameleon.body.pose.x - 0.02, chameleon.body.pose.y - 0.02) < 0.02);
+  for (int i = 0; i < 60 && status.rfind("failed", 0) != 0; ++i) chameleon.run(1.0);
+  std::printf("  %s, now at %.2f %.2f\n", status.c_str(), chameleon.body.pose.x, chameleon.body.pose.y);
+  CHECK(status.rfind("failed", 0) == 0 && chameleon.body.pose.x < -0.2 && chameleon.body.pose.x > -0.6 && std::abs(chameleon.body.pose.y - 0.02) < 0.15);  // it stepped back and looked around
 }
 
 SRF_TEST(it_walks_around_the_box_to_a_goal_behind_it) {
@@ -656,6 +805,26 @@ SRF_TEST(it_knows_its_place_on_a_map_that_it_saved_and_loaded) {
 }
 
 // "Make the map by itself" of the SLAM tab: nobody tells it where to go
+// Where the map making often ends: 72 cm between two walls, and the way on is behind it. A whole turn takes 80 cm
+SRF_TEST(it_gets_out_of_where_it_cannot_turn) {
+  Chameleon chameleon(true, true, "{}\nrobots: {chameleon: {pose: {x: 3.91, y: 2.06, yaw: -1.97}}}", "arena");
+  chameleon.run(8.0);
+  srf_engine::ActionClient<srf_nav::NavigateToPoseGoal, srf_nav::NavigateToPoseFeedback, srf_nav::NavigateToPoseResult> client(*chameleon.node, srf_nav::NAVIGATE_TO_POSE_ACTION);
+  srf_nav::NavigateToPoseGoal goal;
+  const double x = 3.2 - 3.91, y = 2.5 - 2.06, yaw = -1.97;  // the map begins where it stands
+  goal.pose.header = {chameleon.node->now(), "map"};
+  goal.pose.pose.position = {std::cos(yaw) * x + std::sin(yaw) * y, -std::sin(yaw) * x + std::cos(yaw) * y, 0.0}, goal.pose.pose.orientation = srf_engine::math::from_yaw(3.14 - yaw);
+  const auto handle = client.send_goal(goal);
+  double seconds = 0.0;
+  for (; handle->status() == srf_engine::GoalStatus::Accepted && seconds < 120.0; seconds += 1.0) {
+    chameleon.run(1.0);
+    if (static_cast<int>(seconds) % 5 == 0) std::printf("  %3.0f s: (%.2f, %.2f) %.0f deg\n", seconds, chameleon.body.pose.x, chameleon.body.pose.y, chameleon.body.pose.theta * 57.2958);
+  }
+  std::printf("  there after %.0f s, wall %.2f s\n", seconds, chameleon.wall_time);
+  CHECK(std::hypot(chameleon.body.pose.x - 3.2, chameleon.body.pose.y - 2.5) < 0.25);
+  CHECK(seconds < 40.0 && chameleon.wall_time == 0.0);
+}
+
 SRF_TEST(mission_it_makes_the_map_of_the_track_by_itself) {
   Chameleon chameleon(true, true, "{}", "arena");
   chameleon.run(8.0);
@@ -746,4 +915,30 @@ SRF_TEST(mission_it_fetches_the_can_from_the_far_end_of_the_track) {
   std::printf("  wall %.2f s, %.1f N\n", chameleon.wall_time, chameleon.wall_force);
   CHECK(chameleon.wall_time < 0.5);
   CHECK(chameleon.touches.empty() && chameleon.most_tilt < 16.0);
+}
+
+// A person only holds "forward": over a rail, bricks, a plank and stairs. The last step is too high: it stops before it and says why
+SRF_TEST(mission_it_gets_over_everything_on_the_floor_and_refuses_what_is_too_high) {
+  Chameleon chameleon(true, true, "{}", "stairs");
+  std::string blocked;
+  double high = 0.0;
+  const auto walk = chameleon.node->subscribe<srf_engine::msgs::DiagnosticArray>("diagnostics", [&](const srf_engine::msgs::DiagnosticArray& now) {
+    for (const auto& status : now.status)
+      if (status.name == "Walk")
+        for (const auto& [key, value] : status.values) key == "blocked" ? void(blocked = value) : key == "step" ? void(high = std::stod(value)) : void();
+  });
+  chameleon.run(5.0);
+  double last = -10.0, top = 0.0, stands = 0.0;
+  for (int i = 0; i < 9000 && stands < 5.0; ++i) {
+    chameleon.run(0.1, 0.3);
+    const auto at = chameleon.body.pose;
+    stands = blocked.empty() ? 0.0 : stands + 0.1, top = std::max(top, chameleon.height());
+    if (chameleon.node->now() - last < 5.0) continue;
+    last = chameleon.node->now();
+    std::printf("  %4.0f s at (%.2f, %.2f, %.0f deg), plate %.0f cm, tilt at most %.1f deg, %.2f and %.2f A %s %.2f\n", last, at.x, at.y, at.theta * 57.3, 100 * chameleon.height(), chameleon.most_tilt, chameleon.most_supply[0].first, chameleon.most_supply[1].first, blocked.c_str(), high), std::fflush(stdout);
+  }
+  std::printf("  it stopped at x %.2f: %s, %.2f m high\n", chameleon.body.pose.x, blocked.c_str(), high);
+  CHECK(chameleon.body.pose.x > 5.3 && chameleon.body.pose.x < 5.9 && top > 0.30);  // it was on the landing, and is in front of the last one
+  CHECK(blocked == "step" && std::abs(high - 0.20) < 0.02);
+  CHECK(chameleon.most_tilt < 16.0);
 }

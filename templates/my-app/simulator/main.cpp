@@ -16,8 +16,8 @@
 
 #include "engine/app.hpp"
 #include "engine/engine.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
 #include "simulator/world/app_world.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/util/args.hpp"
@@ -107,7 +107,7 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-noise"});
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: my_app_simulator --config configs/app.yaml --world configs/worlds/room.yaml [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--no-noise] [--headless]\n");
+    std::fprintf(stderr, "usage: my_app_simulator --config configs/app.yaml --world configs/simulator/worlds/room.yaml [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--no-noise] [--headless]\n");
     return args.help() ? 0 : 2;
   }
   try {

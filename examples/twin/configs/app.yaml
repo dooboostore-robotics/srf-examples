@@ -1,7 +1,7 @@
 # 이 ws 의 공통 설정: 로봇 (real · simulator) 과 웹이 그대로 읽고, twin-meter 의 설정 (twin-meter/*.yaml) 이 이어받는다. ./ · ../ 는 불러온 파일 기준, 앞에 없으면 base: 칸 (안 적으면 configs/ 를 가진 폴더) 기준
 configs:
-  robot: ./robots/turtlebot.yaml
+  robot: ./simulator/robots/turtlebot.yaml
 packages:  # 로봇의 몸 (URDF · 메시) 은 이 ws 의 복사본이다: 이 로봇에 맞게 고친다
-  twin_description: ../engine/description/twin_description
+  twin_description: ./robots/twin_description
 network:
   security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 secret_key_file · clients (srf-engine 의 docs/peer-network.md §5)

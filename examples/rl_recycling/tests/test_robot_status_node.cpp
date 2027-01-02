@@ -4,7 +4,7 @@
 #include <thread>
 
 #include "nodes/status/robot_status_node.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_mux/nodes/joint_state_mux_node.hpp"

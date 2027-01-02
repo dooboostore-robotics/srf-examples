@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph IO["Sensor / Control layer"]
     SM["DeviceManager<br/>imu · scan · camera"]
-    CM["DeviceManager (control) + controller_manager"]
+    CM["DeviceManager (control) + controllers"]
   end
   subgraph EST["Localization · map"]
     EKF["ekf_filter_node"]
@@ -90,7 +90,7 @@ Building directly on the Pi (`pak`, Ubuntu 26.04 arm64) is slow, so we cross-com
 | Script | What it does |
 |---|---|
 | `tools/cross/build-pi.sh` | Runs `./build.sh robot && ./build.sh tools` inside a Docker image (`Dockerfile`, Ubuntu 26.04 + aarch64 toolchain `aarch64.cmake`) → `build-aarch64/srf_recycling_ws_real.stripped`. librealsense2 is fetched once from the Pi's `/usr/local` (source build) into `~/.cache/srf-cross/pi` |
-| `tools/cross/deploy-pi.sh` | Copies the binary · `srf` · `engine/description` · `artifacts/srf_recycling_ws/maps` (not overwritten if present) · `artifacts/srf_recycling_ws/configs` (not overwritten if the Pi's file is newer) and `run.sh` to `PI_HOST:PI_ROOT/examples/recycling-ws/` |
+| `tools/cross/deploy-pi.sh` | Copies the binary · `srf` · `configs/robots` · `artifacts/srf_recycling_ws/maps` (not overwritten if present) · `artifacts/srf_recycling_ws/configs` (not overwritten if the Pi's file is newer) and `run.sh` to `PI_HOST:PI_ROOT/examples/recycling-ws/` |
 | `tools/cross/ship-pak.sh [ref]` | Checks out committed code (`origin/main` by default) separately → cross-build → deploy → restarts the Pi engine and waits for `ObjectDetector: ready` in the log. That node now runs on the PC, so the script ends with "엔진이 안 떴다" (engine did not come up) even when the engine is up — look at `artifacts/logs/engine.log` yourself |
 
 - Defaults: `PI_HOST=pak`, `PI_ROOT=/home/pak/srf-robot`. The source is mounted at the `PI_ROOT` path inside the container, so the default paths baked into the binary are also correct on the Pi.
@@ -226,8 +226,8 @@ Names without parentheses are SRF node names. They are toggled by the `enable_*`
 | Node | Source | Enabled by | What it does |
 |---|---|---|---|
 | (DeviceManager, sensors) | srf | always | Polls IMU 50 Hz · lidar 10 Hz · camera 60 Hz → `imu` · `scan` · `camera/*` |
-| (DeviceManager, control) | srf | always | Device read/write 50 Hz + `controller_manager.update` 100 Hz |
-| `controller_manager` | srf | always | `joint_state_broadcaster` · `diff_drive_controller` (+ arm: `joint_trajectory_controller` · `arm_command_controller`) |
+| (DeviceManager, control) | srf | always | Device read/write 50 Hz + controllers 100 Hz |
+| `joint_state_broadcaster` · `diff_drive_controller` (+ arm: `joint_trajectory_controller` · `arm_command_controller`) | srf | always | Nodes that join the control loop |
 | `opencr` · `lds03` · `realsense` | driver repos | always · lidar in the SLAM sensors · `camera` | The devices: their sensors, controls and `diagnostics` |
 | `depth_processor` | realsense-srf | `camera` | Wrist depth cleaned up → `camera/depth/image_rect_raw/process` |
 | `robot_status` | `engine/nodes/status/` | `status` | OpenCR · lidar diagnostics, `arm_status`, arm torque · stop · reset, buzzer · melodies. Enables arm torque at startup (so the arm doesn't drop under gravity) |
@@ -317,7 +317,7 @@ Published by the engine base (devices · status):
 | `imu` | topic Imu | OpenCrImuSensor | 50 Hz poll (firmware 20 Hz), `imu_link` |
 | `scan` | topic LaserScan | Lds03Sensor | 10 Hz, `base_scan` |
 | `camera/color/image_raw` · `camera/depth/image_rect_raw` | topic Image | RealSenseSensor | JPEG · 16UC1 mm |
-| `odom` · `joint_states` | topic | controller_manager | Wheel odometry · joint state |
+| `odom` · `joint_states` | topic | `diff_drive_controller` · `joint_state_broadcaster` | Wheel odometry · joint state |
 | `diagnostics` | topic | robot_status · drivers · system agent | OpenCR · LDS-03 · D435 · machine resources |
 | `arm_status` | topic String | robot_status | `present=…;err=…` arm summary (0.5 s) |
 | `cmd_vel_teleop` · `cmd_vel_nav` · `cmd_vel_recycle` → `cmd_vel` | topic Twist | §6 | Wheel command chain |
@@ -368,7 +368,7 @@ Values inside the engine (Nav2 · MoveIt · collision monitor · controller para
 
 | What | Rate | Source |
 |---|---|---|
-| Control hook (`controller_manager.update`) | 100 Hz | `control_period 0.01` |
+| Controllers | 100 Hz | `control_period 0.01` |
 | Device read · write (OpenCR) | 50 Hz | `control_read/write_period 0.02` |
 | OpenCR → `S` · `I` · `M` lines | 20 Hz | firmware `STATUS_HZ` |
 | IMU sensor poll · EKF | 50 Hz | `imu_period` · `frequency` |

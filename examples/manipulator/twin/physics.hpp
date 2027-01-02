@@ -1,6 +1,6 @@
 #pragma once
 // 팔 하나의 물리값 표: 진짜 역할 (truth) · 맞추기 · 채점이 모두 이 표 하나를 돈다. 파일로는 시뮬레이터의 물성 파일이다 (simulator --physics 로 그대로 넣는다)
-//   typical = 데이터시트 · configs/robots/arm.yaml 의 보통 값, spread = 팔마다 그만큼 다를 수 있는 폭 (1σ), why = 폭의 근거
+//   typical = 데이터시트 · configs/simulator/robots/arm.yaml 의 보통 값, spread = 팔마다 그만큼 다를 수 있는 폭 (1σ), why = 폭의 근거
 #include <array>
 #include <cstddef>
 #include <string>

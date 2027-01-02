@@ -157,7 +157,7 @@ artifacts/data-maker/session_YYYYmmdd_HHMMSS/
 ### maker 가 로봇에게 바라는 것
 
 - 토픽: `camera/color/image_raw` · `camera/depth/image_rect_raw` (16UC1) · `odom` · `joint_states`. 명령: `cmd_vel_teleop` (바퀴) · `arm_joint_command` (팔).
-- 서비스: `controller_manager/switch_controller` (꼭 필요 — 시작할 때 `arm_command_controller` 를 켜고 `joint_trajectory_controller` 를 끄고, 끝나면 되돌린다) · `arm/set_torque` (없으면 넘어간다) · `arm/reset` (리셋 버튼).
+- 서비스: `arm/set_torque` (없으면 넘어간다) · `arm/reset` (리셋 버튼).
 
 ---
 

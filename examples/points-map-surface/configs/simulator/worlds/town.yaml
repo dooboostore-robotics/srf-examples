@@ -1,0 +1,31 @@
+# 마을 12 × 12 m (집 · 빌딩 · 열기구) 와 드론 (--world town)
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/simulator/worlds/town.yaml --package points_map_surface_description=configs/robots/points_map_surface_description
+#   로봇의 종류: ../robots/ 의 turtlebot · turtlebot-manipulator · drone. 출발 자리는 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비켰다
+# 길이 m, 각도 rad
+seed: 0
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}   # 보통 값의 0.6 배: 보통 값은 어두운 제품 사진에 맞춘 것이라 칠한 면이 하얗게 난다
+objects:
+  town_ground: {extends: package://srf_simulator/objects/town_ground.yaml, pose: {}}
+  hedge_1: {extends: package://srf_simulator/worlds/town/hedge_1.yaml, pose: {y: 5.8}}
+  hedge_2: {extends: package://srf_simulator/worlds/town/hedge_1.yaml, pose: {y: -5.8}}
+  hedge_3: {extends: package://srf_simulator/worlds/town/hedge_2.yaml, pose: {x: 5.8, yaw: 1.5708}}
+  hedge_4: {extends: package://srf_simulator/worlds/town/hedge_2.yaml, pose: {x: -5.8, yaw: 1.5708}}
+  gable_house_1: {extends: package://srf_simulator/objects/gable_house.yaml, pose: {x: 2.3, y: 2.2}}
+  gable_house_2: {extends: package://srf_simulator/worlds/town/gable_house_1.yaml, pose: {x: -4.2, y: 4.4}}
+  gable_house_3: {extends: package://srf_simulator/worlds/town/gable_house_2.yaml, pose: {x: -2.6, y: -2.4}}
+  gable_house_4: {extends: package://srf_simulator/worlds/town/gable_house_3.yaml, pose: {x: -4.3, y: -4.5}}
+  tower_block_1: {extends: package://srf_simulator/worlds/town/tower_block_1.yaml, pose: {x: 4.3, y: 4.1}}
+  tower_block_2: {extends: package://srf_simulator/worlds/town/tower_block_2.yaml, pose: {x: -2.6, y: 2.6}}
+  tower_block_3: {extends: package://srf_simulator/worlds/town/tower_block_3.yaml, pose: {x: 2.7, y: -2.8}}
+  shop_block: {extends: package://srf_simulator/objects/shop_block.yaml, pose: {x: 4.5, y: -2.2}}
+  water_tank: {extends: package://srf_simulator/objects/water_tank.yaml, pose: {x: 4.3, y: -4.5}}
+  crate_1: {extends: package://srf_simulator/worlds/town/crate_1.yaml, pose: {x: -4.6, y: 1.6}}
+  crate_2: {extends: package://srf_simulator/worlds/town/crate_2.yaml, pose: {x: 1.6, y: -4.6}}
+  barrel: {extends: package://srf_simulator/worlds/town/barrel.yaml, pose: {x: -1.4, y: 4.6}}
+  street_lamp_1: {extends: package://srf_simulator/objects/street_lamp.yaml, pose: {x: 0.95, y: 0.95}}
+  street_lamp_2: {extends: package://srf_simulator/objects/street_lamp.yaml, pose: {x: -0.95, y: 0.95}}
+  street_lamp_3: {extends: package://srf_simulator/objects/street_lamp.yaml, pose: {x: 0.95, y: -0.95}}
+  street_lamp_4: {extends: package://srf_simulator/objects/street_lamp.yaml, pose: {x: -0.95, y: -0.95}}
+  hot_air_balloon: {extends: package://srf_simulator/objects/hot_air_balloon.yaml, pose: {}}
+robots:
+  points_map_surface_sim: {extends: ../robots/drone.yaml, pose: {x: 0.02, y: 0.02}, fly: {altitude: 1.0}}   # 지붕 위

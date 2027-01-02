@@ -235,8 +235,7 @@ odom 목표가 아니라 **시간 기반**이다.
 | `show` | 8s | 주행 댄스 + `party` 멜로디 + 5관절 웨이브 |
 | `wave` | 3s | 제자리 + 5관절 웨이브 |
 
-- `show`/`wave`는 `arm_command_controller`로 전환해 `arm_joint_command`를 5Hz로 낸다.
-  끝나면 `joint_trajectory_controller`로 돌아간다.
+- `show`/`wave`는 `arm_joint_command_mission`을 5Hz로 낸다. 마지막 명령 뒤 0.5초까지 `joint_state_mux`에서 MoveIt을 이긴다.
 - `정지`/`stop` → `emergency_stop()` → `dance_cancel_=true` → 즉시 zero.
 - 댄스 중에는 워커가 점유되므로 다음 명령은 끝난 뒤 처리된다.
 - collision_monitor가 벽을 보면 더 먼저 멈출 수 있다.
@@ -244,9 +243,6 @@ odom 목표가 아니라 **시간 기반**이다.
 ## 9. arm_preset
 
 - MoveIt `move_action`(`srf_manipulation::MOVE_ACTION`)에 `preset=home|stow` goal.
-- 이동 전 `controller_manager/switch_controller`로 `joint_trajectory_controller`를 켠다.
-  strictness 0(best effort) — `arm_command_controller`가 비활성인 상태에서 strictness 1이면
-  스위치가 실패해 팔이 안 움직이는 문제가 있었다.
 - 결과는 feedback(`moveit`)과 최종 done/error로 `llm/status`에 남는다.
 
 ## 10. 상태/에러

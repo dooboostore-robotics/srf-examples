@@ -15,7 +15,10 @@
 #include <utility>
 #include <vector>
 
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/diff_drive_controller_node.hpp"
+#include "srf_control/nodes/forward_command_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
+#include "srf_control/nodes/joint_trajectory_controller_node.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_nav/nodes/collision_monitor_node.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
@@ -33,6 +36,7 @@
 #include "srf_nav/nodes/planner_server_node.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
+#include "srf_mux/nodes/joint_state_mux_node.hpp"
 #include "srf_mux/nodes/twist_mux_node.hpp"
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
 #include "srf_engine/msgs.hpp"
@@ -40,10 +44,10 @@
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/urdf.hpp"
 
-#include "opencr_srf/opencr_control.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
-#include "lds03_srf/lds_base_hardware.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "nodes/ai_context/ai_context_node.hpp"
 #include "nodes/grasp_detector/grasp_detector_node.hpp"
 #include "nodes/llm_input/llm_input_node.hpp"
@@ -55,7 +59,7 @@
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
 
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 
 #ifdef SRF_DEFAULT_WS_ENABLE_RL_NAV
 #include "nodes/rl_nav/rl_nav_controller.hpp"
@@ -274,50 +278,19 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
         context_, options_.nav_costmap_topic, options_.nav_scan_topic);
   }
 
-  std::vector<std::string> controller_plugins{"joint_state_broadcaster", "diff_drive_controller"};
+  using Parameters = std::map<std::string, srf_engine::ParamValue>;
+  auto& base = opencr_node_->control();
+  const double rate = 1.0 / options_.control_period;
+  controllers_.push_back(std::make_unique<srf_control::JointStateBroadcasterNode>(context_, base, "joint_state_broadcaster", Parameters{{"update_rate", rate}}));
+  controllers_.push_back(std::make_unique<srf_control::DiffDriveControllerNode>(context_, base, "diff_drive_controller",  // odom → base_footprint 는 EKF 가 낸다
+      Parameters{{"update_rate", rate}, {"wheel_separation", options_.wheel_separation}, {"wheel_radius", options_.wheel_radius}, {"odom_publish_rate", 50.0}}));
+  // 팔: 관절에 쓰는 것은 arm_command_controller 하나. 누가 움직일지는 joint_state_mux 의 우선순위 (MoveIt 10 · servo 40 · 미션 50 · 손 조작 100)
   if (options_.enable_arm) {
-    controller_plugins.push_back("joint_trajectory_controller");
-    controller_plugins.push_back("arm_command_controller");
+    const std::vector<std::string> joints{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"};
+    controllers_.push_back(std::make_unique<srf_control::JointTrajectoryControllerNode>(context_, base, "joint_trajectory_controller", Parameters{{"update_rate", rate}, {"joints", joints}, {"command_topic", std::string("arm_joint_command_moveit")}}));
+    controllers_.push_back(std::make_unique<srf_control::ForwardCommandControllerNode>(context_, base, "arm_command_controller", Parameters{{"update_rate", rate}, {"joints", joints}}));
   }
-  std::map<std::string, srf_engine::ParamValue> controller_params{
-      {"update_rate", 100.0},
-      {"controller_plugins", controller_plugins},
-      {"joint_state_broadcaster.type",
-       std::string("joint_state_broadcaster/JointStateBroadcaster")},
-      {"joint_trajectory_controller.type",
-       std::string("joint_trajectory_controller/JointTrajectoryController")},
-      {"joint_trajectory_controller.joints",
-       std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}},
-      {"joint_trajectory_controller.goal_time_tolerance", 0.5},
-      {"diff_drive_controller.type", std::string("diff_drive_controller/DiffDriveController")},
-      {"diff_drive_controller.wheel_separation", options_.wheel_separation},
-      {"diff_drive_controller.wheel_radius", options_.wheel_radius},
-      {"diff_drive_controller.left_wheel", std::string("wheel_left_joint")},
-      {"diff_drive_controller.right_wheel", std::string("wheel_right_joint")},
-      {"diff_drive_controller.cmd_vel_topic", std::string("cmd_vel")},
-      {"diff_drive_controller.odom_topic", std::string("odom")},
-      {"diff_drive_controller.odom_frame", std::string("odom")},
-      {"diff_drive_controller.base_frame", std::string("base_footprint")},
-      {"diff_drive_controller.publish_tf", false},
-      {"diff_drive_controller.command_timeout", 0.5},
-      {"diff_drive_controller.odom_publish_rate", 50.0},
-      {"arm_command_controller.type",
-       std::string("forward_command_controller/ForwardCommandController")},
-      {"arm_command_controller.joints",
-       std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}},
-      {"arm_command_controller.command_topic", std::string("arm_joint_command")},
-      {"arm_command_controller.auto_activate", false}};
-  if (!options_.enable_arm) {
-    controller_params.erase("joint_trajectory_controller.type");
-    controller_params.erase("joint_trajectory_controller.joints");
-    controller_params.erase("joint_trajectory_controller.goal_time_tolerance");
-    controller_params.erase("arm_command_controller.type");
-    controller_params.erase("arm_command_controller.joints");
-    controller_params.erase("arm_command_controller.command_topic");
-    controller_params.erase("arm_command_controller.auto_activate");
-  }
-  controller_manager_ = std::make_unique<srf_control::ControllerManagerNode>(
-      context_, "controller_manager", controller_params, opencr_node_->control());
+  if (options_.enable_arm) joint_mux_ = std::make_unique<srf_mux::JointStateMuxNode>(context_, "joint_state_mux");
 
   ekf_ = std::make_unique<srf_localization::EkfNode>(
       context_, "ekf_filter_node",
@@ -505,10 +478,6 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
           {"PolygonSlow.slowdown_ratio", 0.6},
           {"ignore_collision_during_teleop", true}});
 
-  // 센서 · 제어는 드라이버 노드가 매니저에 이미 붙였다. 컨트롤러 갱신만 제어 루프에 건다
-  context_.devices().set_control_hook(
-      [this](double time, double period) { controller_manager_->update(time, period); },
-      options_.control_period);
 }
 
 Engine::~Engine() {

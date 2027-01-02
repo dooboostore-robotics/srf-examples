@@ -13,7 +13,7 @@
 #include "engine/robot.hpp"
 #include "engine/teleop/phone_teleop.hpp"
 #include "openarm_srf/arms/arms_config.hpp"
-#include "openarm_srf/openarm_hardware.hpp"
+#include "openarm_srf/hardware/openarm_hardware.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/util/args.hpp"

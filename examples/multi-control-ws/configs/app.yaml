@@ -1,6 +1,6 @@
 # 이 ws 의 App 설정 — run-simulator*.sh 가 --config 로 넘긴다. ./ · ../ 는 이 파일 기준, 앞에 없으면 base: 칸 (안 적으면 configs/ 를 가진 폴더) 기준
 #   packages: URDF 의 package:// 를 푸는 표
 packages:
-  multi_control_description: ../engine/description/multi_control_description
+  multi_control_description: ./robots/multi_control_description
 network:
   security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 secret_key_file · clients (srf-engine 의 docs/peer-network.md §5)

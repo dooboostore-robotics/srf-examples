@@ -16,11 +16,11 @@ set(SRF_BUILD_EXAMPLES OFF)
 set(SRF_BUILD_VIZ ${MANIPULATOR_BUILD_VIZ_QT})
 set(SRF_BUILD_VIZ_TUI ${MANIPULATOR_BUILD_VIZ_TUI})
 set(SRF_BUILD_TOOLS OFF)
-foreach(lib srf-engine srf-control srf-tf srf-viz srf-map srf-point-cloud-reconstruction srf-manipulation opencr-srf realsense-srf)
+foreach(lib srf-engine srf-control srf-mux srf-tf srf-viz srf-map srf-point-cloud-reconstruction srf-manipulation opencr-srf realsense-srf)
   add_subdirectory(${_libs}/${lib} ${CMAKE_CURRENT_BINARY_DIR}/${lib})
 endforeach()
 
-# ONNX Runtime (배운 정책을 돌린다). 없어도 빌드된다: rl_reach_controller 만 안 켜진다
+# ONNX Runtime (배운 정책을 돌린다). 없어도 빌드된다: rl_reach_controller 만 정책을 못 읽는다
 if(APPLE)
   set(_onnx_root /opt/homebrew/opt/onnxruntime)
 else()
@@ -30,10 +30,10 @@ set(ONNXRUNTIME_ROOT "${_onnx_root}" CACHE PATH "ONNX Runtime 폴더 (include ·
 find_path(MANIPULATOR_ONNX_INCLUDE onnxruntime_cxx_api.h HINTS "${ONNXRUNTIME_ROOT}" PATH_SUFFIXES include include/onnxruntime)
 find_library(MANIPULATOR_ONNX_LIBRARY onnxruntime HINTS "${ONNXRUNTIME_ROOT}" PATH_SUFFIXES lib)
 
-add_library(manipulator_engine STATIC engine/engine.cpp engine/controllers/rl_reach_controller.cpp engine/policy/onnx_policy.cpp engine/policy/policy_folder.cpp)
+add_library(manipulator_engine STATIC engine/engine.cpp engine/nodes/rl_reach/rl_reach_controller_node.cpp engine/policy/onnx_policy.cpp engine/policy/policy_folder.cpp)
 target_include_directories(manipulator_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(manipulator_engine PUBLIC srf_engine::srf_engine srf_control::srf_control srf_manipulation::srf_manipulation opencr_srf::opencr_srf realsense_srf::realsense_srf
-  PRIVATE srf_tf::srf_tf srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
+  PRIVATE srf_mux::srf_mux srf_tf::srf_tf srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
 target_compile_options(manipulator_engine PRIVATE -Wall -Wextra -Wpedantic)
 if(MANIPULATOR_ONNX_INCLUDE AND MANIPULATOR_ONNX_LIBRARY)
   target_include_directories(manipulator_engine PRIVATE ${MANIPULATOR_ONNX_INCLUDE})

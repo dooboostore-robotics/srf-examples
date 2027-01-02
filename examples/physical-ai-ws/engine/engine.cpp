@@ -5,16 +5,18 @@
 #include <string_view>
 #include <utility>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
 #include "opencr_srf/nodes/torque_node.hpp"
-#include "opencr_srf/opencr_control.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
+#include "srf_control/nodes/diff_drive_controller_node.hpp"
+#include "srf_control/nodes/forward_command_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
@@ -64,23 +66,13 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
 
   // OpenCR (바퀴 · 팔 · IMU) + 컨트롤러 (recycling-ws · multi-control-ws 와 같은 이름 · 값)
   auto opencr_node = std::make_unique<opencr_srf::OpenCrNode>(context, opencr, "opencr", Params{{"wheel_radius", o.wheel_radius}, {"wheel_separation", o.wheel_separation}});
-  auto controller_manager = std::make_unique<srf_control::ControllerManagerNode>(
-      context, "controller_manager",
-      Params{{"update_rate", 100.0},
-             {"controller_plugins", Strings{"joint_state_broadcaster", "diff_drive_controller", "arm_command_controller"}},
-             {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-             {"diff_drive_controller.type", std::string("diff_drive_controller/DiffDriveController")},
-             {"diff_drive_controller.wheel_separation", o.wheel_separation},
-             {"diff_drive_controller.wheel_radius", o.wheel_radius},
-             {"diff_drive_controller.odom_publish_rate", 50.0},
-             {"diff_drive_controller.publish_tf", true},  // 바퀴 오도메트리 그대로 (EKF 없음)
-             {"arm_command_controller.type", std::string("forward_command_controller/ForwardCommandController")},
-             {"arm_command_controller.joints", Strings{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}},
-             {"arm_command_controller.command_topic", std::string("arm_joint_command")}},
-      opencr_node->control());
-  context_.devices().set_control_hook([manager = controller_manager.get()](double time, double period) { manager->update(time, period); }, 0.01);
-  add(std::move(controller_manager));
+  auto& base = opencr_node->control();
   add(std::move(opencr_node));
+  add(std::make_unique<srf_control::JointStateBroadcasterNode>(context, base));
+  add(std::make_unique<srf_control::DiffDriveControllerNode>(context, base, "diff_drive_controller",  // 바퀴 오도메트리 그대로 (EKF 없음)
+      Params{{"wheel_separation", o.wheel_separation}, {"wheel_radius", o.wheel_radius}, {"odom_publish_rate", 50.0}, {"publish_tf", true}}));
+  add(std::make_unique<srf_control::ForwardCommandControllerNode>(context, base, "arm_command_controller",
+      Params{{"joints", Strings{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}}}));
   add(std::make_unique<opencr_srf::TorqueNode>(context, opencr));
   add(std::make_unique<opencr_srf::EStopNode>(context, opencr));
   add(std::make_unique<srf_tf::RobotStatePublisherNode>(context, "robot_state_publisher", Params{{"robot_description", o.robot_description}}));

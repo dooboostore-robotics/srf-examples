@@ -18,7 +18,7 @@ int main(int argc, char** argv) {
   try {
     const std::string out = argv[2];
     const auto config = srf_engine::AppConfig::load(argv[1]);
-    srf_simulator::World world(srf_simulator::WorldConfig::load((std::filesystem::path(argv[1]).parent_path() / "worlds/bench.yaml").string(), srf_simulator::with_simulator_package(config.paths())), srf_simulator::robots::make_robot);
+    srf_simulator::World world(srf_simulator::WorldConfig::load((std::filesystem::path(argv[1]).parent_path() / "simulator/worlds/bench.yaml").string(), srf_simulator::with_simulator_package(config.paths())), srf_simulator::robots::make_robot);
     for (int i = 0; i < 200; ++i) world.step(0.01);
     auto& physics = *world.physics();
     char error[1000] = "";

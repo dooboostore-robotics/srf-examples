@@ -6,7 +6,7 @@ chunk: 24           # 한 번에 그리는 장수 (views 의 배수: 한 장면�
 jobs: 6            # 나란히 도는 생성기. 하나가 GPU 메모리 0.5 GB 쯤 (12 개면 5 GB): 같은 GPU 로 학습하는 옆에서는 줄인다
 keep_free_gb: 20    # 디스크가 이보다 줄면 멈춘다
 views: 4            # 장면 하나를 찍는 횟수 (찍을 때마다 카메라 · 팔 자세 · 빛이 다르다)
-world: ../../configs/worlds/line.yaml
+world: ../../configs/simulator/worlds/line.yaml
 line: ../../configs/line.yaml     # 벨트의 높이 · 카메라의 렌즈: 시뮬레이터와 같은 값
 items: ../../configs/items.yaml   # 물건: 시뮬레이터와 같은 것
 

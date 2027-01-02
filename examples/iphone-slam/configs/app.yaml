@@ -9,5 +9,6 @@ configs:
   gaussian_splatting: ./gaussian_splatting.yaml  # 사진 같은 지도: 지도를 저장하면 splats.ply 도 적는다
   cartographer_node: ./cartographer_node.yaml
   map_catalog: ./map_catalog.yaml
+lang: ./lang  # 화면의 글, 언어마다 파일 하나
 network:
   security: false  # 이 PC 안 (127.0.0.1) 에서만 연다

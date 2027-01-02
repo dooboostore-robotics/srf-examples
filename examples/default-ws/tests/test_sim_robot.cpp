@@ -18,7 +18,7 @@ namespace {
 std::unique_ptr<srf_simulator::World> make_world() {
   const std::string configs = SRF_DEFAULT_WS_CONFIGS_DIR;
   const auto app = srf_engine::AppConfig::load(configs + "/app.yaml");
-  return std::make_unique<srf_simulator::World>(srf_simulator::WorldConfig::load(configs + "/worlds/maze.yaml", srf_simulator::with_simulator_package(app.paths())),
+  return std::make_unique<srf_simulator::World>(srf_simulator::WorldConfig::load(configs + "/simulator/worlds/maze.yaml", srf_simulator::with_simulator_package(app.paths())),
                                                 [](const srf_simulator::RobotConfig& config) { return std::make_unique<WafflePiArm>(config, false, 7); });
 }
 

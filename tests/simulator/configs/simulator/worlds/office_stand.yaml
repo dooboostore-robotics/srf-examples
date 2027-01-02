@@ -1,0 +1,85 @@
+# 사무실 30 × 18 m 의 복도에 이동 매니퓰레이터
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/simulator/worlds/office_stand.yaml. 명령과 판정은 scenarios.hpp 에 있다: 자리를 옮기면 판정도 맞춘다
+# 길이 m, 각도 rad
+seed: 0
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}   # 보통 값의 0.6 배: 보통 값은 어두운 제품 사진에 맞춘 것이라 칠한 면이 하얗게 난다
+objects:
+  wall_segment_1: {extends: package://srf_simulator/worlds/office/wall_segment_1.yaml, pose: {x: 14, y: -0.993, yaw: 0.0001}}
+  wall_segment_2: {extends: package://srf_simulator/worlds/office/wall_segment_1.yaml, pose: {x: 14, y: 17.002, yaw: 0.0005}}
+  wall_segment_3: {extends: package://srf_simulator/worlds/office/wall_segment_2.yaml, pose: {x: -1.008, y: 8, yaw: 1.5711}}
+  wall_segment_4: {extends: package://srf_simulator/worlds/office/wall_segment_2.yaml, pose: {x: 28.998, y: 8, yaw: 1.5705}}
+  wall_segment_5: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 0.722, y: 7.009, yaw: -0.0001}}
+  door_1: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 3, y: 7.009, yaw: 3.1415}, objects: {leaf: {joint: {position: 1.42}}}}
+  lintel_1: {body_type: static, pose: {x: 3, y: 7.009, yaw: -0.0001}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_6: {extends: package://srf_simulator/worlds/office/wall_segment_4.yaml, pose: {x: 6.5, y: 7.008, yaw: -0.0001}}
+  door_2: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 10, y: 7.008, yaw: -0.0001}, objects: {leaf: {joint: {position: 1.53}}}}
+  lintel_2: {body_type: static, pose: {x: 10, y: 7.008, yaw: -0.0001}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_7: {extends: package://srf_simulator/worlds/office/wall_segment_4.yaml, pose: {x: 13.5, y: 7.008, yaw: -0.0001}}
+  wall_segment_8: {extends: package://srf_simulator/worlds/office/wall_segment_4.yaml, pose: {x: 20.5, y: 7.007, yaw: -0.0001}}
+  wall_segment_9: {extends: package://srf_simulator/worlds/office/wall_segment_5.yaml, pose: {x: 26.777, y: 7.006, yaw: -0.0001}}
+  wall_segment_10: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 0.722, y: 8.997, yaw: 0.0001}}
+  door_3: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 3, y: 8.997, yaw: 0.0001}, objects: {leaf: {joint: {position: 1.48}}}}
+  lintel_3: {body_type: static, pose: {x: 3, y: 8.997, yaw: 0.0001}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_11: {extends: package://srf_simulator/worlds/office/wall_segment_6.yaml, pose: {x: 6.25, y: 8.998, yaw: 0.0001}}
+  door_4: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 9.5, y: 8.998, yaw: 0.0001}, objects: {leaf: {joint: {position: 1.53}}}}
+  lintel_4: {body_type: static, pose: {x: 9.5, y: 8.998, yaw: 0.0001}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_12: {extends: package://srf_simulator/worlds/office/wall_segment_7.yaml, pose: {x: 13.25, y: 8.998, yaw: 0.0001}}
+  door_right: {extends: package://srf_simulator/objects/door_right.yaml, pose: {x: 17, y: 8.999, yaw: 0.0001}, objects: {leaf: {joint: {position: 0.62}}}}
+  lintel_5: {body_type: static, pose: {x: 17, y: 8.999, yaw: 0.0001}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_13: {extends: package://srf_simulator/worlds/office/wall_segment_8.yaml, pose: {x: 21, y: 8.999, yaw: 0.0001}}
+  wall_segment_14: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 27.277, y: 9, yaw: 0.0001}}
+  wall_segment_15: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 10.999, y: 0.722, yaw: 1.5707}}
+  door_5: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 10.999, y: 3, yaw: -1.5709}, objects: {leaf: {joint: {position: 0.18}}}}
+  lintel_6: {body_type: static, pose: {x: 10.999, y: 3, yaw: 1.5707}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_16: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 11, y: 5.277, yaw: 1.5707}}
+  wall_segment_17: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 18.997, y: 0.722, yaw: 1.5698}}
+  door_6: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 18.999, y: 3, yaw: -1.5718}, objects: {leaf: {joint: {position: 0.97}}}}
+  lintel_7: {body_type: static, pose: {x: 18.999, y: 3, yaw: 1.5698}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_18: {extends: package://srf_simulator/worlds/office/wall_segment_3.yaml, pose: {x: 19.002, y: 5.277, yaw: 1.5698}}
+  wall_segment_19: {extends: package://srf_simulator/worlds/office/wall_segment_9.yaml, pose: {x: 6.007, y: 9.723, yaw: 1.5713}}
+  wall_segment_20: {extends: package://srf_simulator/worlds/office/wall_segment_10.yaml, pose: {x: 6.004, y: 14.277, yaw: 1.5713}}
+  wall_segment_21: {extends: package://srf_simulator/worlds/office/wall_segment_9.yaml, pose: {x: 13, y: 9.723, yaw: 1.5699}}
+  door_7: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 13.001, y: 11, yaw: 1.5699}, objects: {leaf: {joint: {position: 1.56}}}}
+  lintel_8: {body_type: static, pose: {x: 13.001, y: 11, yaw: 1.5699}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_22: {extends: package://srf_simulator/worlds/office/wall_segment_10.yaml, pose: {x: 13.004, y: 14.277, yaw: 1.5699}}
+  wall_segment_23: {extends: package://srf_simulator/worlds/office/wall_segment_9.yaml, pose: {x: 21, y: 9.723, yaw: 1.5712}}
+  door_8: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 20.999, y: 11, yaw: 1.5712}, objects: {leaf: {joint: {position: 1.56}}}}
+  lintel_9: {body_type: static, pose: {x: 20.999, y: 11, yaw: 1.5712}, parts: {part_1: {shape: box, size: [1.07, 0.1, 0.45], color: [0.85, 0.84, 0.8], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  wall_segment_24: {extends: package://srf_simulator/worlds/office/wall_segment_10.yaml, pose: {x: 20.998, y: 14.277, yaw: 1.5712}}
+  desk_1: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 2.5, y: 1.8}}
+  partition_1: {extends: package://srf_simulator/worlds/office/partition.yaml, pose: {x: 2.5, y: 2.74, yaw: 1.5708}}
+  chair_1: {extends: package://srf_simulator/objects/chair.yaml, pose: {x: 2.5, y: 1}}
+  desk_2: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 6, y: 1.8}}
+  partition_2: {extends: package://srf_simulator/worlds/office/partition.yaml, pose: {x: 6, y: 2.74, yaw: 1.5708}}
+  chair_2: {extends: package://srf_simulator/objects/chair.yaml, pose: {x: 6, y: 1}}
+  desk_3: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 2.5, y: 4.6}}
+  partition_3: {extends: package://srf_simulator/worlds/office/partition.yaml, pose: {x: 2.5, y: 5.54, yaw: 1.5708}}
+  chair_3: {extends: package://srf_simulator/objects/chair.yaml, pose: {x: 2.5, y: 3.8}}
+  desk_4: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 6, y: 4.6}}
+  partition_4: {extends: package://srf_simulator/worlds/office/partition.yaml, pose: {x: 6, y: 5.54, yaw: 1.5708}}
+  chair_4: {extends: package://srf_simulator/objects/chair.yaml, pose: {x: 6, y: 3.8}}
+  cabinet: {extends: package://srf_simulator/objects/cabinet.yaml, pose: {x: 9.8, y: 3}}
+  bookshelf_1: {extends: package://srf_simulator/objects/bookshelf.yaml, pose: {x: 0.2, y: 6.5}}
+  pillar_1: {extends: package://srf_simulator/objects/pillar.yaml, pose: {x: 8, y: 3.2}}
+  pillar_2: {extends: package://srf_simulator/objects/pillar.yaml, pose: {x: 4.2, y: 3.4}}
+  planter_1: {extends: package://srf_simulator/objects/planter.yaml, pose: {x: 10.2, y: 6.2}}
+  crate_1: {extends: package://srf_simulator/objects/crate.yaml, pose: {x: 5, y: 6.2}}
+  table_1: {extends: package://srf_simulator/objects/table.yaml, pose: {x: 15, y: 3}}
+  chair_5: {extends: package://srf_simulator/objects/chair.yaml, pose: {x: 12, y: 5.8}}
+  table_2: {extends: package://srf_simulator/worlds/office/table.yaml, pose: {x: 24, y: 2.4}}
+  bookshelf_2: {extends: package://srf_simulator/worlds/office/bookshelf_1.yaml, pose: {x: 27.7, y: 4.5}}
+  desk_5: {extends: package://srf_simulator/worlds/office/desk.yaml, pose: {x: 2.5, y: 14.6}}
+  bookshelf_3: {extends: package://srf_simulator/worlds/office/bookshelf_2.yaml, pose: {x: 0.9, y: 16.5}}
+  desk_6: {extends: package://srf_simulator/worlds/office/desk.yaml, pose: {x: 9.5, y: 14.6}}
+  bookshelf_4: {extends: package://srf_simulator/worlds/office/bookshelf_2.yaml, pose: {x: 7.9, y: 16.5}}
+  desk_7: {extends: package://srf_simulator/worlds/office/desk.yaml, pose: {x: 17, y: 14.6}}
+  bookshelf_5: {extends: package://srf_simulator/worlds/office/bookshelf_2.yaml, pose: {x: 15.4, y: 16.5}}
+  desk_8: {extends: package://srf_simulator/worlds/office/desk.yaml, pose: {x: 25, y: 14.6}}
+  bookshelf_6: {extends: package://srf_simulator/worlds/office/bookshelf_2.yaml, pose: {x: 23.4, y: 16.5}}
+  crate_2: {extends: package://srf_simulator/worlds/office/crate.yaml, pose: {x: 2, y: 12.3}}
+  barrel: {extends: package://srf_simulator/objects/barrel.yaml, pose: {x: 27, y: 10.3}}
+  planter_2: {extends: package://srf_simulator/objects/planter.yaml, pose: {x: 15.5, y: 10.2}}
+  pillar_3: {extends: package://srf_simulator/worlds/office/pillar.yaml, pose: {x: 14, y: 7.3}}
+  bench: {extends: package://srf_simulator/objects/bench.yaml, pose: {x: 21, y: 8.8}}
+robots:
+  mobile_manipulator: {extends: ../robots/mobile_manipulator.yaml, pose: {x: 1.0, y: 8.0}}

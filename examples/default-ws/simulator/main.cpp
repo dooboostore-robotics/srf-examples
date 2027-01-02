@@ -41,14 +41,14 @@
 #include "panels/arm_panel.hpp"
 #include "engine.hpp"
 #include "robots/waffle_pi_arm.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
 #include "opencr_srf/simulator/simulated_buzzer.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
 #include "realsense_simulator_panel.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 
 #ifndef SRF_DEFAULT_WS_URDF_PATH
-#define SRF_DEFAULT_WS_URDF_PATH "engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
+#define SRF_DEFAULT_WS_URDF_PATH "configs/robots/default_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 #ifndef SRF_DEFAULT_WS_ARTIFACTS_DIR
 #define SRF_DEFAULT_WS_ARTIFACTS_DIR "artifacts"
@@ -128,13 +128,13 @@ int main(int argc, char** argv) {
   if (args.help()) {
     std::cout << "usage: srf_default_ws_simulator [--port 9000] [--duration SEC] [--world FILE.yaml] [--pucks 0-10]\n"
                  "                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]\n"
-                 "  --world: 월드 파일 (물건 · 로봇과 그 자리). 기본 configs/worlds/maze.yaml. --pucks · --seed 를 주면 파일의 값 대신 쓴다\n";
+                 "  --world: 월드 파일 (물건 · 로봇과 그 자리). 기본 configs/simulator/worlds/maze.yaml. --pucks · --seed 를 주면 파일의 값 대신 쓴다\n";
     return 0;
   }
   int port = 9000;
   double duration = 0.0;
   std::optional<int> pucks;  // 월드 파일의 puck_1 … 중 앞에서 몇 개. 안 주면 파일대로
-  std::string world_file = std::string(SRF_DEFAULT_WS_CONFIGS_DIR) + "/worlds/maze.yaml";
+  std::string world_file = std::string(SRF_DEFAULT_WS_CONFIGS_DIR) + "/simulator/worlds/maze.yaml";
   std::uint32_t seed = 42;
   bool noisy = true;
   bool slam = false;

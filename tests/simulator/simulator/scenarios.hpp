@@ -1,5 +1,5 @@
 #pragma once
-// 시뮬레이터 시나리오: 월드 파일 (configs/worlds: 물건 + 로봇) + 시간별 명령 + 끝났을 때의 판정.
+// 시뮬레이터 시나리오: 월드 파일 (configs/simulator/worlds: 물건 + 로봇) + 시간별 명령 + 끝났을 때의 판정.
 // ctest (simulator.cpp) 는 창 없이 빠르게, 창 앱 (main.cpp) 은 같은 것을 실시간으로 돌린다 — 장면은 여기 한 곳에만 있다.
 // libs/srf-simulator 의 공개 헤더만 쓴다 (World · 로봇 · set_command). 새 시나리오는 월드 파일 하나와 all() 의 한 칸을 더하면 둘 다에 나온다.
 #include <cmath>
@@ -23,7 +23,7 @@
 namespace scenario {
 
 struct Scenario {
-  std::string name;  // 월드 파일의 이름이기도 하다: configs/worlds/<이름>.yaml (물건 · 로봇과 그 자리)
+  std::string name;  // 월드 파일의 이름이기도 하다: configs/simulator/worlds/<이름>.yaml (물건 · 로봇과 그 자리)
   std::string about;
   double seconds = 0.0;  // 시뮬레이션 초
   std::function<void(srf_simulator::SimulatorRobot&, double)> drive;              // 스텝마다 (t = 시뮬레이션 초)
@@ -32,7 +32,7 @@ struct Scenario {
 
 // 월드 파일 → 월드 (file 이 비면 그 시나리오의 것)
 inline std::unique_ptr<srf_simulator::World> new_world(const Scenario& scene, const std::string& file = {}) {
-  const auto config = srf_simulator::WorldConfig::load(file.empty() ? std::string(SRF_SCENARIO_CONFIGS_DIR) + "/worlds/" + scene.name + ".yaml" : file, srf_simulator::with_simulator_package({}));
+  const auto config = srf_simulator::WorldConfig::load(file.empty() ? std::string(SRF_SCENARIO_CONFIGS_DIR) + "/simulator/worlds/" + scene.name + ".yaml" : file, srf_simulator::with_simulator_package({}));
   if (config.robots.size() != 1) throw std::runtime_error(config.path + ": 시나리오의 로봇은 하나다");
   return std::make_unique<srf_simulator::World>(config, [](const srf_simulator::RobotConfig& robot) -> std::unique_ptr<srf_simulator::SimulatorRobot> {
     if (std::filesystem::path(robot.object.urdf).stem() == "mobile_manipulator") return std::make_unique<MobileManipulator>(robot);

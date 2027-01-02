@@ -6,7 +6,6 @@ artifacts/*/*
 !artifacts/viz/*
 artifacts/viz/runs/
 # 화면의 글 (언어마다 파일 하나)
-!artifacts/lang/*
 firmware/*/build/
 
 # 토큰 파일 (openssl rand -hex 32, 권한 600)

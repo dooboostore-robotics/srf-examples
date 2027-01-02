@@ -1,5 +1,5 @@
 #pragma once
-// 월드 파일 (configs/worlds: 마룻바닥 · 낮은 책상 · 집을 물체 셋 · 두 로봇) + 렌더 장면 (진실 화면 · 카메라)
+// 월드 파일 (configs/simulator/worlds: 마룻바닥 · 낮은 책상 · 집을 물체 셋 · 두 로봇) + 렌더 장면 (진실 화면 · 카메라)
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -18,7 +18,7 @@ namespace physical_ai::sim {
 // configs/app.yaml 의 표 + srf_simulator
 srf_simulator::Paths paths();
 
-// configs/robots 의 로봇 하나를 start 에 (월드 파일이 없는 세상 — 녹화로 만든 지도 — 에 넣을 때). 몸은 진실만, 잡음은 장치가 넣는다
+// configs/simulator/robots 의 로봇 하나를 start 에 (월드 파일이 없는 세상 — 녹화로 만든 지도 — 에 넣을 때). 몸은 진실만, 잡음은 장치가 넣는다
 std::unique_ptr<HandGuidedTurtleBot> turtlebot(const std::string& name, const srf_engine::msgs::Pose2D& start, std::uint32_t seed);
 
 class PhysicalAiWorld final : public srf_simulator::World, public srf_simulator::render::SceneSource {

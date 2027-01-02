@@ -1,5 +1,5 @@
 // 줄 전체에서: 한 팔의 오류 (던져진 예외) 는 그 팔만 끝낸다. 다른 팔들과 프로그램은 그대로 간다
-//   팔의 모델이 있어야 돈다: test_arm_error artifacts/app.yaml configs/worlds/line.yaml. 실시간으로 1 분쯤
+//   팔의 모델이 있어야 돈다: test_arm_error artifacts/app.yaml configs/simulator/worlds/line.yaml. 실시간으로 1 분쯤
 #include <QGuiApplication>
 
 #include <chrono>
@@ -30,7 +30,7 @@ class BrokenSource : public ItemSource {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3) return std::fprintf(stderr, "usage: test_arm_error artifacts/app.yaml configs/worlds/line.yaml\n"), 2;
+  if (argc != 3) return std::fprintf(stderr, "usage: test_arm_error artifacts/app.yaml configs/simulator/worlds/line.yaml\n"), 2;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   const QGuiApplication application(argc, argv);  // 물건의 겉그림의 글꼴
   const auto config = srf_engine::AppConfig::load(std::filesystem::absolute(argv[1]).string());

@@ -140,9 +140,9 @@ SRF_DEFAULT_WS_VIZ_WEB_BIND=0.0.0.0 ./run-viz-web.sh   # 다른 기기에서도:
 ./stop-simulator.sh
 ```
 
-- 옵션: `--world FILE.yaml` (기본 `configs/worlds/maze.yaml`), `--pucks`, `--seed`, `--no-noise`, `--slam`, `--arm` (기본으로 켜짐), `--config`, `--duration`.
-- 로봇 (URDF 와 움직이는 설정) 은 `configs/robots/turtlebot.yaml`에 있다.
-- 월드는 손으로 고치거나 월드 편집기로 고친다: `srf_simulator_editor configs/worlds/maze.yaml --package default_ws_description=engine/description/default_ws_description`.
+- 옵션: `--world FILE.yaml` (기본 `configs/simulator/worlds/maze.yaml`), `--pucks`, `--seed`, `--no-noise`, `--slam`, `--arm` (기본으로 켜짐), `--config`, `--duration`.
+- 로봇 (URDF 와 움직이는 설정) 은 `configs/simulator/robots/turtlebot.yaml`에 있다.
+- 월드는 손으로 고치거나 월드 편집기로 고친다: `srf_simulator_editor configs/simulator/worlds/maze.yaml --package default_ws_description=configs/robots/default_ws_description`.
 - 시뮬레이터에는 `--record`가 없다. 로봇에서 녹화하거나 [srf bag](../../libs/srf/docs/bag.md)을 쓴다.
 
 ## 다른 부분

@@ -1,6 +1,6 @@
 // 시나리오를 창으로 보면서 실시간으로 돌린다 (srf-simulator 의 SceneWindow: 진실 화면 · WASD/QZ 주행 · Ctrl 끌기로 물체 편집 · 오른쪽 카메라 탭). 끝나면 판정을 찍고, 통과면 0 / 아니면 1 로 나간다.
 //   simulator_scenario                  시나리오 목록
-//   simulator_scenario drone_walls      그 시나리오     --speed 2 (배속)   --headless (창 없이)   --hold (끝나도 창을 둔다)   --world 파일.yaml (configs/worlds 의 것 대신)   --screenshot 파일.png
+//   simulator_scenario drone_walls      그 시나리오     --speed 2 (배속)   --headless (창 없이)   --hold (끝나도 창을 둔다)   --world 파일.yaml (configs/simulator/worlds 의 것 대신)   --screenshot 파일.png
 #include <QApplication>
 #include <QTimer>
 #include <QToolBar>
@@ -28,7 +28,7 @@
 #include "srf_simulator/runner.hpp"
 #include "srf_simulator/simulator.hpp"
 #include "realsense_simulator_panel.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 #include "srf_simulator/scene/shared_scene.hpp"

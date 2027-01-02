@@ -86,7 +86,7 @@ struct Bench {
         return result;
       }
       while (!goal.is_cancel_requested() && arm->pending() == 0) std::this_thread::sleep_for(2ms);
-      if (!goal.is_cancel_requested()) result.error_code = control::FollowJointTrajectoryResult::INVALID_GOAL, goal.request_cancel();  // 새 목표가 대신했다: ArmController 와 같다
+      if (!goal.is_cancel_requested()) result.error_code = control::FollowJointTrajectoryResult::INVALID_GOAL, goal.request_cancel();  // 새 목표가 대신했다: ArmControllerNode 와 같다
       return result;
     }, [](const control::FollowJointTrajectoryGoal&) { return true; });
     other = std::make_unique<Server>(context, "right_joint_trajectory_controller/follow_joint_trajectory", [this](auto& goal) {

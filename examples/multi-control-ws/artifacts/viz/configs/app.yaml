@@ -1,8 +1,9 @@
 # viz 중앙 서버 App (multi_control_viz_web · multi_control_viz_qt) 설정 — run-viz-web.sh · run-viz-qt.sh 가 --config 로 넘긴다 (몰래 찾지 않는다)
 #   packages: 로봇들이 robot_description 으로 보낸 URDF 의 package:// 메시를 이 PC 에서 찾는 곳 (웹: /package/<패키지>/<경로>). ./ · ../ 는 이 파일 기준, 앞에 없으면 base: 칸 (안 적으면 configs/ 를 가진 폴더) 기준
 packages:
-  multi_control_description: ../../../engine/description/multi_control_description  # 이 앱의 시뮬 로봇들
-  srf_recycling_ws_description: ../../../engine/description/srf_recycling_ws_description  # 실기 로봇 (pak · pa23 · sikpi — recycling-ws 엔진)
+  multi_control_description: ../../../configs/robots/multi_control_description  # 이 앱의 시뮬 로봇들
+  srf_recycling_ws_description: ../../../configs/robots/srf_recycling_ws_description  # 실기 로봇 (pak · pa23 · sikpi — recycling-ws 엔진)
+lang: ../../../configs/lang  # 화면의 글, 언어마다 파일 하나
 
 # 보안. 끄면 누구나 붙는다 (로봇 쪽도 꺼야 서로 붙는다). 켜려면 true 와 아래 주석을 푼다: clients 에 적은 App 만 붙고, 비면 아무도 못 붙는다
 #   App 마다 열쇠 한 쌍: 비밀키는 그 기계의 파일에만 있고, 상대에는 공개키 (mC4v…8Xs=) 만 적는다. 공개키는 비밀이 아니다

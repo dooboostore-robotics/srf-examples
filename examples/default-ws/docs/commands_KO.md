@@ -181,8 +181,8 @@ publish("cmd_vel_nav", zero);
   `party` 멜로디 + 5관절 웨이브
 - `wave`: 3초. 베이스 정지 + 5관절 웨이브
 
-`show`/`wave`는 `arm_command_controller`로 전환해 `arm_joint_command`를 5Hz로 낸다.
-끝나면 `joint_trajectory_controller`로 되돌린다. `정지`를 누르면 `dance_cancel_`이 서서
+`show`/`wave`는 `arm_joint_command_mission`을 5Hz로 낸다. 마지막 명령 뒤 0.5초까지
+`joint_state_mux`에서 MoveIt을 이긴다 (50 대 10). `정지`를 누르면 `dance_cancel_`이 서서
 베이스와 팔을 즉시 멈춘다.
 
 ---
@@ -218,7 +218,7 @@ publish("cmd_vel_nav", zero);
 llm_input::play_melody(name)
   → service buzzer/melody {name}
     → RobotStatus: 20ms 타이머로 음을 순서대로
-      → OpenCR serial "B,<Hz>,<ms>"  (libs/opencr-srf/src/opencr_hardware.cpp)
+      → OpenCR serial "B,<Hz>,<ms>"  (libs/opencr-srf/src/hardware/opencr_hardware.cpp)
         → 실제: tone(BDPIN_BUZZER, Hz, ms)  (firmware turtlebot_opencr.ino)
         → 시뮬: Qt QAudioSink 사각파
 ```

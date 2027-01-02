@@ -25,8 +25,8 @@ double body_radius() {
   static const double radius = srf_simulator::RobotConfig::load("package://srf_simulator/robots/drone.yaml", srf_simulator::with_simulator_package({})).body.radius;  // 전역으로 두면 라이브러리의 표보다 먼저 읽힐 수 있다
   return radius;
 }
-srf_simulator::WorldConfig world_file(const std::string& name, std::uint32_t seed) {  // configs/worlds 의 것
-  auto config = srf_simulator::WorldConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/worlds/" + name + ".yaml", srf_simulator::with_simulator_package({}));
+srf_simulator::WorldConfig world_file(const std::string& name, std::uint32_t seed) {  // configs/simulator/worlds 의 것
+  auto config = srf_simulator::WorldConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/simulator/worlds/" + name + ".yaml", srf_simulator::with_simulator_package({}));
   config.seed = srf_simulator::Seed{seed};
   return config;
 }
@@ -91,7 +91,7 @@ SRF_TEST(every_world_file_lets_its_body_walk_the_route) {
       walk::WorldRoute route;
       CHECK(walk::world_route(name, wheeled, route));
       auto config = world_file(name, 42);
-      if (wheeled) config.robots.at(0).fly = srf_simulator::RobotConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/robots/turtlebot.yaml", srf_simulator::with_simulator_package({})).fly;
+      if (wheeled) config.robots.at(0).fly = srf_simulator::RobotConfig::load(std::string(RGBD_SLAM_CONFIGS_DIR) + "/simulator/robots/turtlebot.yaml", srf_simulator::with_simulator_package({})).fly;
       srf_simulator::World world(config, make_body);
       auto& body = dynamic_cast<srf_simulator::robots::FlyingRobot&>(*world.find(config.robots.at(0).name));
       CHECK_NEAR(route.start.x, body.pose.x, 1e-9), CHECK_NEAR(route.start.y, body.pose.y, 1e-9), CHECK_NEAR(route.start.theta, body.pose.theta, 1e-9);

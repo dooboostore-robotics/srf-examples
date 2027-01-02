@@ -6,7 +6,7 @@ An Arduino sketch for the OpenCR 1.0 board. The goal is to **let the srf engine 
 It replaces the stock ROBOTIS firmware (a ROS 2-only protocol) because the srf engine runs without ROS — the protocol is human-readable ASCII lines, so it can be tested straight from a serial monitor.
 
 - Source: `turtlebot_opencr/turtlebot_opencr.ino` (Arduino only builds it if folder name = file name) · arm config `turtlebot_opencr/arm_config.h`
-- Host-side user of this firmware: [`libs/opencr-srf/src/opencr_hardware.cpp`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/src/opencr_hardware.cpp) (`opencr_srf::OpenCrHardware`)
+- Host-side user of this firmware: [`libs/opencr-srf/src/hardware/opencr_hardware.cpp`](https://github.com/dooboostore-robotics/opencr-srf/blob/main/src/opencr_hardware.cpp) (`opencr_srf::OpenCrHardware`)
 - Depends on: OpenCR board package 1.5.3 (includes DynamixelSDK) — installed by `setup.sh`
 
 ## Hardware

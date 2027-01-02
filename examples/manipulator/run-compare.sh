@@ -9,7 +9,7 @@ seeds="${1:-0-7}"
 out="$here/artifacts/compare"
 mkdir -p "$out"
 for seed in $(seq "${seeds%-*}" "${seeds#*-}"); do echo "$seed"; done |
-  xargs -P "${JOBS:-4}" -I{} sh -c '"$1/build/compare" --config "$1/configs/app.yaml" --world "$1/configs/worlds/random.yaml" --seeds "$3" > "$2/$3.txt" 2>&1 || echo "seed $3: 실패 ($2/$3.txt)" >&2' _ "$here" "$out" {}
+  xargs -P "${JOBS:-4}" -I{} sh -c '"$1/build/compare" --config "$1/configs/app.yaml" --world "$1/configs/simulator/worlds/random.yaml" --seeds "$3" > "$2/$3.txt" 2>&1 || echo "seed $3: 실패 ($2/$3.txt)" >&2' _ "$here" "$out" {}
 for seed in $(seq "${seeds%-*}" "${seeds#*-}"); do cat "$out/$seed.txt"; done | awk '
   $1 == "total" { for (i = 3; i < NF; i += 2) sum[$2, $i] += $(i + 1); if (!($2 in seen)) { seen[$2] = 1; order[++n] = $2 } }
   END {

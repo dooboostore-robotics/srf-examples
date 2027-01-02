@@ -56,7 +56,7 @@ target_link_libraries(rl_recycling_world PUBLIC srf_engine::srf_engine srf_map::
 target_compile_definitions(rl_recycling_world PRIVATE RL_RECYCLING_APP_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/configs/app.yaml")  # 그 옆의 worlds/ = 월드 파일
 target_compile_options(rl_recycling_world PRIVATE -Wall -Wextra -Wpedantic)
 
-set(_description ${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rl_recycling_description)
+set(_description ${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/rl_recycling_description)
 add_library(rl_recycling_engine STATIC
   engine/engine.cpp
   engine/robot_body.cpp
@@ -140,4 +140,3 @@ target_compile_definitions(rl_recycling_tests PRIVATE
   RL_RECYCLING_SRDF="${_description}/srdf/turtlebot3_manipulation.srdf")
 
 add_subdirectory(viz/web)  # 웹 화면 (run-viz-web.sh)
-srf_engine_translations(rl_recycling_viz_web)  # artifacts/lang

@@ -50,6 +50,7 @@ int main(int argc, char** argv) {
   app_options.network.secret_key = options.secret_key;
   const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
   app_options.packages = config.packages();  // URDF 메시
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, false, options.security);
   srf_engine::App app(nullptr, app_options);
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());

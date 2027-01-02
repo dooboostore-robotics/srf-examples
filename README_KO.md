@@ -61,7 +61,7 @@ libs/                     이 예제들이 쓰는 라이브러리와 도구, git
   srf-localization/       바퀴 odometry와 odometry + IMU EKF
   srf-map/                지도 파일 (nav2 map.yaml + PGM)과 지도 마커 / 구역
   srf-cartographer/       2D SLAM: 지도 만들기와 위치 찾기
-  srf-control/            하드웨어 제어 (ros2_control식): controller manager와 controller
+  srf-control/            하드웨어 제어 (ros2_control식): 제어 루프에 붙는 controller 노드
   srf-mux/                명령 고르기: twist_mux, joint_state_mux
   srf-drone-swarm/        드론 여럿을 함께: 계획 하나, 조장, 조원
   srf-teleop/             손으로 몰기: leader_follower, 뷰어의 teleop 패널
@@ -115,17 +115,19 @@ templates/my-app/         내 앱의 출발점 — "내 로봇 프로젝트 시�
 ```
 <앱>/
   build.sh  run-real.sh  run-simulator.sh  run-viz-web.sh  run-viz-qt.sh  run-viz-tui.sh  run-tests.sh  stop-*.sh
-  configs/     app.yaml · robots/ (로봇마다 파일 하나) · worlds/
-  engine/      노드들. 실기와 시뮬이 같다 · nodes/ · description/ (URDF + 메시)
+  configs/     app.yaml · robots/ (URDF + 메시) · simulator/robots/ (로봇마다 파일 하나) · simulator/worlds/ · lang/ (화면의 글자)
+  engine/      실기와 시뮬이 같다 · nodes/ (x_node.*, 클래스 XNode) · hardware/ (실제 부품: 선, 보드) · devices/sensor/ 와 devices/control/ (제어 루프가 읽는 것, 쓰는 것)
   real/        로봇에서 도는 프로그램
-  simulator/   PC 에서 시뮬 장치로 도는 프로그램 · robots/ · world/ · panels/
+  simulator/   PC 에서 시뮬 장치로 도는 프로그램 · hardware/ (대역 장치) · robots/ · world/ · panels/
   viz/         web/ · qt/ · tui/
   firmware/    로봇 보드의 프로그램
   tests/  tools/  docs/  ml/
-  artifacts/   lang/ (화면의 글자), 앱이 만드는 것: 지도 · 모델 · 녹화
+  artifacts/   앱이 만드는 것: 지도 · 모델 · 녹화
 ```
 
-`configs/robots`, `configs/worlds`, `engine/description`, `firmware` 는 **일부러 둔 복사본**이다: 로봇마다 조금씩 달라질 수 있게 앱마다 제 것을 가진다. 하나로 합치지 않는다.
+`configs/simulator/robots`, `configs/simulator/worlds`, `configs/robots`, `firmware` 는 **일부러 둔 복사본**이다: 로봇마다 조금씩 달라질 수 있게 앱마다 제 것을 가진다. 하나로 합치지 않는다.
+
+드라이버 라이브러리도 같은 폴더를 쓴다: `hardware/`, `devices/sensor/`, `devices/control/`, `nodes/`.
 
 ## 시작하기
 
@@ -218,7 +220,7 @@ done
 ```bash
 name=sweeper   # 영문 · 숫자 · _
 grep -rlI my_app . --exclude-dir=libs --exclude-dir=build --exclude-dir=.git | while read -r file; do sed -i.bak "s/my_app/$name/g" "$file" && rm "$file.bak"; done
-mv engine/description/my_app_description "engine/description/${name}_description"
+mv configs/robots/my_app_description "configs/robots/${name}_description"
 ```
 
 ### 3. 돌리기
@@ -244,7 +246,7 @@ mv engine/description/my_app_description "engine/description/${name}_description
 | [srf-localization](https://github.com/dooboostore-robotics/srf-localization) | 바퀴 odometry (diff_drive_odometry)와 odometry + IMU EKF | `srf_localization::srf_localization` |
 | [srf-map](https://github.com/dooboostore-robotics/srf-map) | 지도 파일 (nav2 `map.yaml` + PGM), map_server, map_saver, map_catalog, 그리고 map_marker 노드 (이름 있는 마커, 금지 / 속도 구역) | `srf_map::srf_map` |
 | [srf-cartographer](https://github.com/dooboostore-robotics/srf-cartographer) | 2D SLAM: 라이다 scan으로 지도를 만들거나, 있는 지도에서 위치를 찾는다 | `srf_cartographer::srf_cartographer` |
-| [srf-control](https://github.com/dooboostore-robotics/srf-control) | 하드웨어 제어 (ros2_control식): 하드웨어 인터페이스, controller manager, joint state broadcaster, trajectory · forward command · diff drive controller | `srf_control::srf_control` |
+| [srf-control](https://github.com/dooboostore-robotics/srf-control) | 하드웨어 제어 (ros2_control식): 하드웨어 인터페이스, joint state broadcaster, trajectory · forward command · diff drive controller | `srf_control::srf_control` |
 | [srf-mux](https://github.com/dooboostore-robotics/srf-mux) | 명령 고르기: twist_mux (내비게이션, 사람 조종 … → 속도 명령 하나), joint_state_mux (팔 관절에 같은 일) | `srf_mux::srf_mux` |
 | [srf-drone-swarm](https://github.com/dooboostore-robotics/srf-drone-swarm) | 드론 여럿을 함께: 부딪히지 않는 계획, 조장 · 조원 노드, 장치 인터페이스 | `srf_drone_swarm::srf_drone_swarm` |
 | [srf-teleop](https://github.com/dooboostore-robotics/srf-teleop) | 손으로 몰기: 뷰어의 teleop 패널과 키, leader_follower (손으로 움직인 로봇이 다른 로봇을 몬다) | `srf_teleop::viz_web` / `viz_qt` / `viz_tui` · `srf_teleop::srf_teleop` |

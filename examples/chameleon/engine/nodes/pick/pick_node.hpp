@@ -40,6 +40,7 @@ class PickNode final : public srf_engine::Node {
   void wait(double seconds);
   // Each throws std::runtime_error with the reason when it cannot, and Stopped when a person stops it
   Thing look();
+  void step(double ahead, double around);
   void near(Thing& thing, double x, bool watch);                             // walks until it is that far in front of the body. watch: turns to it, and the camera corrects where it is on the way
   void aim(Thing& thing);                                                    // stands, and looks straight at it
   void hold(double pitch);                                                   // how the body is tilted
@@ -66,7 +67,7 @@ class PickNode final : public srf_engine::Node {
   std::mutex mutex_;  // cloud_, current_, finger_, legs_, body_, leg_
   std::shared_ptr<const srf_engine::msgs::PointCloud2> cloud_;
   double current_ = 0.0, finger_ = 0.0;  // A, m: of the gripper
-  std::string legs_;
+  std::string legs_, phase_;
   srf_engine::msgs::Transform body_;  // the plate over the floor, its tilt included: that is not in TF
   srf_manipulation::MoveGroupGoal last_;  // what the arm was told
   double high_ = 0.0;  // m, what pick took

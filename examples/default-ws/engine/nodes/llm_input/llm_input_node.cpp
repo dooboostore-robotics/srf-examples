@@ -13,7 +13,6 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/math.hpp"
 
@@ -594,25 +593,6 @@ void LlmInputNode::dance(std::uint64_t id, const std::string& style) {
   dance_cancel_.store(false);
   stop_drive();
   const bool use_arm = style == "show" || style == "wave";
-  const auto switch_arm = [&](bool manual) {
-    srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
-    request.start_controllers =
-        manual ? std::vector<std::string>{"arm_command_controller"}
-               : std::vector<std::string>{"joint_trajectory_controller"};
-    request.stop_controllers =
-        manual ? std::vector<std::string>{"joint_trajectory_controller"}
-               : std::vector<std::string>{"arm_command_controller"};
-    request.strictness = 0;
-    try {
-      (void)context().services().call<srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
-                                      srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
-          "controller_manager/switch_controller", request);
-    } catch (const std::exception&) {
-    }
-  };
-  if (use_arm) {
-    switch_arm(true);
-  }
   if (style == "celebrate") {
     std::string error;
     (void)play_melody("success", error);
@@ -676,16 +656,13 @@ void LlmInputNode::dance(std::uint64_t id, const std::string& style) {
           std::clamp(0.45 + 0.20 * std::sin(phase + 2.0), -0.5, 1.2),
           std::clamp(0.50 + 0.30 * std::sin(phase + 3.0), -0.8, 1.5),
           0.015};
-      publish<srf_engine::msgs::JointState>("arm_joint_command", std::move(command));
+      publish<srf_engine::msgs::JointState>("arm_joint_command_mission", std::move(command));
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     ++step;
   }
   publish<srf_engine::msgs::Twist>(
       "cmd_vel_nav", srf_engine::msgs::Twist{{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}});
-  if (use_arm) {
-    switch_arm(false);
-  }
   if (dance_cancel_.load()) {
     publish_status(id, "error", fields({{"error", "dance cancelled"}}));
     return;
@@ -835,19 +812,6 @@ void LlmInputNode::send_arm_preset(std::uint64_t id, const std::string& preset) 
   if (!move_) {
     publish_status(id, "error", fields({{"error", "MoveIt client 없음"}}));
     return;
-  }
-  // VLA/pick이 arm_command_controller를 켜 둘 수 있다. MoveIt 전에 trajectory로 되돌린다.
-  {
-    srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
-    request.start_controllers = {"joint_trajectory_controller"};
-    request.stop_controllers = {"arm_command_controller"};
-    request.strictness = 0;
-    try {
-      (void)context().services().call<srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
-                                      srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
-          "controller_manager/switch_controller", request);
-    } catch (const std::exception&) {
-    }
   }
   srf_manipulation::MoveGroupGoal goal;
   goal.preset = preset;

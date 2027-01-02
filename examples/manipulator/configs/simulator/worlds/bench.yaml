@@ -1,0 +1,16 @@
+# 작업대 위의 팔만. 월드의 바닥 (z = 0) 이 작업대의 윗면이다
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/simulator/worlds/bench.yaml --package manipulator_description=configs/robots/manipulator_description
+# 길이 m, 각도 rad
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}
+objects:
+  room:    # 둘레의 벽: 카메라가 먼 곳을 재야 그 앞이 비었다고 안다
+    body_type: static
+    parts:
+      bench: {shape: box, size: [1.6, 1.4, 0.001], color: [0.75, 0.6, 0.42], texture: package://srf_simulator/textures/wood_1.jpg, texture_size: 0.8, gloss: 0.2, collides: false}
+      ceiling: {shape: box, size: [5.0, 5.0, 0.1], color: [0.9, 0.9, 0.9], collides: false, pose: {z: 1.7}}
+      west: {shape: box, size: [0.1, 5.0, 1.7], color: [0.85, 0.85, 0.8], collides: false, pose: {x: -2.5}}
+      south: {shape: box, size: [5.0, 0.1, 1.7], color: [0.8, 0.85, 0.85], collides: false, pose: {y: -2.5}}
+      east: {shape: box, size: [0.1, 5.0, 1.7], color: [0.85, 0.85, 0.8], collides: false, pose: {x: 2.5}}
+      north: {shape: box, size: [5.0, 0.1, 1.7], color: [0.8, 0.85, 0.85], collides: false, pose: {y: 2.5}}
+robots:   # 이름 = 앱의 이름
+  manipulator: {extends: ../robots/arm.yaml}

@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
     std::printf("usage: physical_ai_simulator [--hand arm|approach] [--seed 1] [--record FILE.mcap] [--world FILE.yaml] [--port 9000] [--bind ADDRESS] [--artifacts DIR]\n"
                 "         [--no-camera] [--desk-camera] [--no-noise] [--speed 1] [--headless] [--duration SEC] [--screenshot PATH]\n"
                 "  --hand arm: 리더를 책상 앞에 두고 팔만 · approach: 0.5 m 뒤에서 밀고 와서 집기. 끝난 뒤에도 계속 돈다 (Ctrl-C)\n"
-                "  --world: 월드 파일 (물건 · 두 로봇과 그 자리). 기본 configs/worlds/desk.yaml\n"
+                "  --world: 월드 파일 (물건 · 두 로봇과 그 자리). 기본 configs/simulator/worlds/desk.yaml\n"
                 "  --port: leader, follower 는 +1.  --artifacts: 로봇마다 그 아래 <이름>/configs/app.yaml\n"
                 "  --bind: 기본 127.0.0.1 (이 PC 만). 다른 기기에 열려면 0.0.0.0. 두 app.yaml 에 network.security: true 가 없으면 누구나 붙는다 (있으면 network.clients 의 App 만)\n"
                 "  --no-camera: 두 로봇의 손목 D435 를 끈다.  --desk-camera: 책상 옆에 세운 카메라도 켠다 (desk_camera/…)\n"

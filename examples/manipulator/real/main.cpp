@@ -10,10 +10,10 @@
 
 #include "engine/engine.hpp"
 #include "engine/app.hpp"
-#include "opencr_srf/opencr_hardware.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "opencr_srf/hardware/opencr_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #ifdef MANIPULATOR_HAS_REALSENSE
-#include "realsense_srf/realsense_hardware.hpp"
+#include "realsense_srf/hardware/realsense_hardware.hpp"
 #endif
 #include "srf_engine/util/args.hpp"
 

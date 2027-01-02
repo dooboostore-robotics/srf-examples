@@ -45,16 +45,16 @@
 #include "realsense_simulator_panel.hpp"
 #include "engine.hpp"
 #include "robots/waffle_pi_arm.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
 #include "opencr_srf/simulator/simulated_buzzer.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "world/recycling_world.hpp"
 #include "srf_simulator/scene/gpu_scene_view.hpp"
 #include "srf_simulator/scene/scene_view.hpp"
 
 #ifndef SRF_RECYCLING_WS_URDF_PATH
-#define SRF_RECYCLING_WS_URDF_PATH "engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+#define SRF_RECYCLING_WS_URDF_PATH "configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 #ifndef SRF_RECYCLING_WS_ARTIFACTS_DIR
 #define SRF_RECYCLING_WS_ARTIFACTS_DIR "artifacts"
@@ -163,7 +163,7 @@ int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv);
   if (args.help()) {
     std::cout << "usage: srf_recycling_ws_simulator [--port 9000] [--duration SEC] [--seed N]\n"
-                 "         [--world FILE.yaml]   (시설 · 로봇과 그 자리. 기본: configs/worlds/recycling-facility.yaml)\n"
+                 "         [--world FILE.yaml]   (시설 · 로봇과 그 자리. 기본: configs/simulator/worlds/recycling-facility.yaml)\n"
                  "         [--scene normal|multi|ambiguous|absent] [--target can|pet|paper] [--items N]\n"
                  "         [--lying-ratio 0~1] [--obstacles N]\n"
                  "         [--bin-capacity 5]\n"
@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
   std::string map_name;  // --map 으로 정하면 그 지도, 없으면 마지막 지도 (없으면 recycling_facility), "-" = --no-map
   bool noisy = true;
   bool slam = false;
-  std::string world_file;  // 비면 configs/worlds/recycling-facility.yaml
+  std::string world_file;  // 비면 configs/simulator/worlds/recycling-facility.yaml
   try {
     port = args.get("--port", port);
     duration = args.get("--duration", duration);

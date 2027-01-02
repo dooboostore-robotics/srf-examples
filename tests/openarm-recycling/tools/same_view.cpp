@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
   using namespace openarm_recycling;
   const srf_engine::Args args(argc, argv);
   if (args.help() || !args.value("--config") || !args.value("--world") || !args.value("--pictures")) {
-    std::fprintf(stderr, "usage: same_view --config artifacts/app.yaml --world configs/worlds/line.yaml --pictures DIR [--seconds 40] [--seed 1] [--port 9000]\n");
+    std::fprintf(stderr, "usage: same_view --config artifacts/app.yaml --world configs/simulator/worlds/line.yaml --pictures DIR [--seconds 40] [--seed 1] [--port 9000]\n");
     return args.help() ? 0 : 2;
   }
   try {

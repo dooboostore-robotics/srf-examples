@@ -8,8 +8,8 @@
 #include <string>
 
 #include "engine/engine.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "simulator/world/bench_world.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_simulator/config/physics_config.hpp"
@@ -20,7 +20,7 @@ namespace manipulator::sim {
 
 struct SimulationOptions {
   std::string config;                       // configs/app.yaml (절대 경로)
-  std::string world;                        // 비면 configs/worlds/bench.yaml
+  std::string world;                        // 비면 configs/simulator/worlds/bench.yaml
   std::optional<std::uint32_t> world_seed;  // 월드 파일의 seed 를 이긴다 (one_of 의 모양 · 자리)
   std::string name;                         // App 이름. 비면 월드 파일의 로봇 이름
   std::string host;                         // 비면 네트워크 없이

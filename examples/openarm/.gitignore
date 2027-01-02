@@ -1,5 +1,4 @@
 build/
 # 만들어지는 것 (viz_web.yaml: 이 컴퓨터의 경로)
 artifacts/*
-!/artifacts/lang/
 !/artifacts/viz/

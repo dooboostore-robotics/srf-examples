@@ -1,5 +1,5 @@
 // 얇고 넓은 단단한 것은 press_thin (PickStyle::presses) 을 켰을 때만 눌러 모을 것이 된다. 손에 들어오는 것과 두꺼운 것은 켜도 그대로
-//   팔의 모델이 있어야 돈다: test_press_thin artifacts/app.yaml configs/worlds/line.yaml
+//   팔의 모델이 있어야 돈다: test_press_thin artifacts/app.yaml configs/simulator/worlds/line.yaml
 #include <QGuiApplication>
 
 #include <cstdio>
@@ -26,7 +26,7 @@ BeltItem lying(double x, double y, double z) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3) return std::fprintf(stderr, "usage: test_press_thin artifacts/app.yaml configs/worlds/line.yaml\n"), 2;
+  if (argc != 3) return std::fprintf(stderr, "usage: test_press_thin artifacts/app.yaml configs/simulator/worlds/line.yaml\n"), 2;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   const QGuiApplication application(argc, argv);  // 물건의 겉그림의 글꼴
   const auto config = srf_engine::AppConfig::load(std::filesystem::absolute(argv[1]).string());

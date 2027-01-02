@@ -7,7 +7,7 @@ Four programs. `twin-meter` attaches over the network to a running robot, real o
 | Command | What it does |
 |---|---|
 | `./run-simulator-twin-meter.sh` | the simulator in the role of the robot, and twin-meter: two windows |
-| `./run-simulator.sh` | only the simulator (`configs/worlds/room.yaml`) |
+| `./run-simulator.sh` | only the simulator (`configs/simulator/worlds/room.yaml`) |
 | `./run-simulator.sh --measured last` | the world and body twin-meter measured last; `--measured DATE_TIME` for another one |
 | `./run-real.sh` | on the robot: OpenCR, LDS-03, RealSense (needs `librealsense2`) |
 | `./run-twin-meter.sh real HOST:9000` | twin-meter attached to that robot |

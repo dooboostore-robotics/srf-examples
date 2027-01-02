@@ -22,12 +22,12 @@ const std::map<std::string, Show>& PosesNode::poses() {
   static const auto all = [] {
     std::map<std::string, Show> poses{
         {"level", {{{0.0, kLevel, 0.0, 0.0, 0.0}}}},
-        {"tall", {{{0.0, 0.19, 0.0, 0.0, 0.0}}}},
+        {"tall", {{{0.0, 0.21, 0.0, 0.0, 0.0}}}},
         {"low", {{{0.0, 0.07, 0.0, 0.0, 0.0}}}},
-        {"bow", {{{0.0, kLevel, 0.0, 0.24, 0.0}}}},
-        {"look_up", {{{0.0, kLevel, 0.0, -0.24, 0.0}}}},
-        {"lean_left", {{{0.0, kLevel, -0.22, 0.0, 0.0}}}},
-        {"lean_right", {{{0.0, kLevel, 0.22, 0.0, 0.0}}}},
+        {"bow", {{{0.0, 0.14, 0.0, 0.50, 0.0}}}},
+        {"look_up", {{{0.0, 0.14, 0.0, -0.60, 0.0}}}},
+        {"lean_left", {{{0.0, kLevel, -0.40, 0.0, 0.0}}}},
+        {"lean_right", {{{0.0, kLevel, 0.40, 0.0, 0.0}}}},
         {"twist_left", {{{0.0, kLevel, 0.0, 0.0, 0.40}}}},
         {"twist_right", {{{0.0, kLevel, 0.0, 0.0, -0.40}}}},
         {"push_ups", {{{1.2, 0.07, 0.0, 0.0, 0.0}, {1.4, 0.135, 0.0, 0.0, 0.0}, {1.4, 0.07, 0.0, 0.0, 0.0}, {1.4, 0.135, 0.0, 0.0, 0.0}, {1.4, 0.07, 0.0, 0.0, 0.0}, {0.0, kLevel, 0.0, 0.0, 0.0}}}},
@@ -64,15 +64,23 @@ TriggerResponse PosesNode::start(const std::string& name) {
   const auto found = poses().find(name);
   const bool arm = name == "wave" || name == "salute";
   if (found == poses().end() && !arm) return {false, "There is no pose \"" + name + "\""};
-  if (std::set<std::string>{"look", "near", "aim", "pick", "stow"}.contains(pick_)) return {false, "It is busy with picking something up"};
-  if (part_ == Part::Freeing || part_ == Part::Moving) return {false, "It still has an arm up"};
-  const bool floor = !arm && found->second.arms != nullptr;
-  if (legs_ == "lying" && name == "level") {
-    part_ = Part::Steps, show_ = nullptr;
-    return context().services().call<TriggerRequest, TriggerResponse>("stand", {});
-  }
-  if (legs_ == "lying" && !floor) return {false, "It lies on the floor: press Stand up"};
-  if (legs_ != "standing" && legs_ != "lying" && (legs_ != "changing" || arm || floor)) return {false, legs_ == "arm" ? "It stands on three legs: press Stand up" : "Stand up first"};
+  if (std::set<std::string>{"pick", "stow"}.contains(pick_)) return {false, "It is busy with picking something up"};  // it may have it in its hand
+  const bool looks = std::set<std::string>{"look", "near", "aim"}.contains(pick_), floor = !arm && found->second.arms != nullptr;
+  if (legs_ == "arm" && part_ == Part::Steps && !looks) return {false, "It stands on three legs: press Stand up"};
+  if (!std::set<std::string>{"standing", "changing", "walking", "lying", "arm"}.contains(legs_)) return {false, "Stand up first"};
+  wanted_.clear();
+  if (looks) context().services().call<TriggerRequest, TriggerResponse>("pick_stop", {});
+  const bool lies = legs_ == "lying" && floor, goes_on = part_ == Part::Steps && (legs_ == "standing" || (legs_ == "changing" && !arm && !floor));
+  if (!looks && (lies || goes_on)) return begin(name);
+  const auto answer = stop();  // what it does now ends, and as soon as it stands on four feet the new one begins
+  if (answer.success && name != "level") wanted_ = name, wanted_until_ = now() + 15.0;
+  return answer;
+}
+
+// It is on its four feet, or on the floor for a show there
+TriggerResponse PosesNode::begin(const std::string& name) {
+  const auto found = poses().find(name);
+  const bool arm = name == "wave" || name == "salute", floor = !arm && found->second.arms != nullptr;
   show_ = nullptr, part_ = Part::Steps, next_ = 0, walk_ = {}, next_note_ = {};
   if (arm || floor) {
     salutes_ = name == "salute";
@@ -84,8 +92,22 @@ TriggerResponse PosesNode::start(const std::string& name) {
   return {true, ""};
 }
 
+// Whatever it does: back on four feet, level
+TriggerResponse PosesNode::stop() {
+  const bool down = part_ != Part::Steps || legs_ == "lying";
+  if (moving_ && moving_->status() == srf_engine::GoalStatus::Accepted) moving_->cancel();
+  moving_.reset(), part_ = Part::Steps, show_ = nullptr, walk_ = {};
+  if (down) return context().services().call<TriggerRequest, TriggerResponse>("stand", {});
+  srf_engine::msgs::PoseStamped pose;
+  pose.header = {now(), "base_footprint"}, pose.pose.position.z = kLevel, pose.pose.orientation.w = 1.0;
+  publish("body_pose", std::move(pose), srf_engine::QOS_COMMAND);
+  return {true, ""};
+}
+
 void PosesNode::go_on() {
   const std::lock_guard<std::mutex> lock(mutex_);
+  if (!wanted_.empty() && now() > wanted_until_) wanted_.clear();
+  if (!wanted_.empty() && legs_ == "standing" && !std::set<std::string>{"look", "near", "aim"}.contains(pick_)) begin(std::exchange(wanted_, ""));
   if (part_ == Part::Lying || part_ == Part::Floor) return floor_on(legs_);
   if (part_ != Part::Steps) return arm_on(legs_);
   if (show_ == nullptr) return;
@@ -109,7 +131,7 @@ void PosesNode::go_on() {
 }
 
 void PosesNode::play() {
-  static constexpr std::array kBuzzers{"front/buzzer", "rear/buzzer"};
+  static constexpr std::array kBuzzers{"left/buzzer", "right/buzzer"};
   for (std::size_t v = 0; v < 2; ++v) {
     const auto& notes = show_->voices[v];
     if (next_note_[v] == notes.size() || now() < note_due_[v]) continue;

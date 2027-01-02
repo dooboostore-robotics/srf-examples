@@ -1,3 +1,3 @@
 # 시뮬레이터: 월드 파일이 찾는 것. 드론 App 의 설정은 squad1.yaml · squad2.yaml
 packages:
-  swarm_description: ../engine/description/swarm_description
+  swarm_description: ./robots/swarm_description

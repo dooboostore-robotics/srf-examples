@@ -34,7 +34,7 @@ inline double wave_seconds(int waves) { return 3.0 * kWavePeriod * waves; }
 
 struct RobotArgs {
   srf_engine::Context& context;
-  srf_simulator::robots::FlyingRobot& body;  // 월드 파일 (configs/worlds) 대로 월드가 만든 몸
+  srf_simulator::robots::FlyingRobot& body;  // 월드 파일 (configs/simulator/worlds) 대로 월드가 만든 몸
   bool noisy;
   const srf_engine::Args& args;
   double hold_height;  // 손 · 카메라 높이 = 그 로봇의 fly.altitude

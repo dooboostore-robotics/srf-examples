@@ -17,9 +17,9 @@
 
 #include "engine/engine.hpp"
 #include "engine/robot_config.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "world/physical_ai_world.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/time/simulated_time_source.hpp"

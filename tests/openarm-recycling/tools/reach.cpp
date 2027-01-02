@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
   namespace render = srf_simulator::render;
   const srf_engine::Args args(argc, argv);
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: reach --config artifacts/app.yaml --world configs/worlds/line.yaml [--layout NAME] [--seconds 42] [--pictures DIR] [--port 9000]\n");
+    std::fprintf(stderr, "usage: reach --config artifacts/app.yaml --world configs/simulator/worlds/line.yaml [--layout NAME] [--seconds 42] [--pictures DIR] [--port 9000]\n");
     return args.help() ? 0 : 2;
   }
   try {

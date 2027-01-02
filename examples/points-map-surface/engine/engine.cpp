@@ -5,17 +5,18 @@
 #include <cstdio>
 #include <map>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
-#include "opencr_srf/opencr_control.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_cartographer/nodes/map_merge_node.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/diff_drive_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
@@ -59,28 +60,11 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware* ope
         context, *opencr_, "opencr",
         Params{{"wheel_radius", o.wheel_radius}, {"wheel_separation", o.wheel_separation}, {"imu_topic", o.imu_topic}, {"imu_frame", o.imu_frame}});
     // 바퀴: cmd_vel → diff_drive_controller → OpenCR, 엔코더 → odom · joint_states. 팔 컨트롤러는 아직 없다 (팔은 시뮬레이터 패널이 직접 움직인다)
-    auto controller_manager = std::make_unique<srf_control::ControllerManagerNode>(
-        context, "controller_manager",
-        Params{{"update_rate", 100.0},
-               {"controller_plugins", std::vector<std::string>{"joint_state_broadcaster", "diff_drive_controller"}},
-               {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-               {"diff_drive_controller.type", std::string("diff_drive_controller/DiffDriveController")},
-               {"diff_drive_controller.wheel_separation", o.wheel_separation},
-               {"diff_drive_controller.wheel_radius", o.wheel_radius},
-               {"diff_drive_controller.left_wheel", std::string("wheel_left_joint")},
-               {"diff_drive_controller.right_wheel", std::string("wheel_right_joint")},
-               {"diff_drive_controller.cmd_vel_topic", std::string("cmd_vel")},
-               {"diff_drive_controller.odom_topic", std::string("odom")},
-               {"diff_drive_controller.odom_frame", std::string("odom")},
-               {"diff_drive_controller.base_frame", std::string("base_footprint")},
-               {"diff_drive_controller.publish_tf", false},
-               {"diff_drive_controller.command_timeout", 0.5},
-               {"diff_drive_controller.odom_publish_rate", 50.0}},
-        opencr_node->control());
-    // 컨트롤러는 제어 루프 (DeviceManager: 읽기 → 이 훅 → 쓰기) 안에서 돈다 — recycling-ws 와 같다 (control_period 0.01 s)
-    context_.devices().set_control_hook([manager = controller_manager.get()](double time, double period) { manager->update(time, period); }, 0.01);
-    add(std::move(controller_manager));
+    auto& base = opencr_node->control();
     add(std::move(opencr_node));
+    add(std::make_unique<srf_control::JointStateBroadcasterNode>(context, base));
+    add(std::make_unique<srf_control::DiffDriveControllerNode>(context, base, "diff_drive_controller",  // odom → base_footprint 는 EKF 가 낸다
+        Params{{"wheel_separation", o.wheel_separation}, {"wheel_radius", o.wheel_radius}, {"odom_publish_rate", 50.0}}));
     add(std::make_unique<opencr_srf::EStopNode>(context, *opencr_));
     // robot_localization 표준 (recycling-ws 와 같다): 바퀴는 직진 · 회전 속도, IMU 는 회전 속도
     add(std::make_unique<srf_localization::EkfNode>(

@@ -2,5 +2,6 @@
 configs:
   sensor_stream: ./sensor_stream.yaml  # 모든 폰에 똑같이
   phones: ./phones.yaml  # 어느 폰이 있나. 이 줄이 있으면 iphone_slam 은 폰만 받는다
+lang: ./lang  # 화면의 글, 언어마다 파일 하나
 network:
   security: false  # 이 PC 안 (127.0.0.1) 에서만 연다

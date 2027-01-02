@@ -48,7 +48,6 @@ class VlaNode final : public srf_engine::Node {
   bool request_plan(std::uint64_t id, const std::string& target,
                     std::vector<Action>& actions, std::string& instruction,
                     std::string& error);
-  bool switch_arm(bool manual, std::string& error);
 
   std::string url_;
   std::string camera_topic_;

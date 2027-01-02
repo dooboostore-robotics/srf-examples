@@ -25,7 +25,7 @@ srf_default_ws_simulator [--port 9000] [--duration SEC] [--world FILE.yaml] [--p
                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]
 ```
 
-- `--world FILE`: 월드 파일. 기본은 `configs/worlds/maze.yaml`.
+- `--world FILE`: 월드 파일. 기본은 `configs/simulator/worlds/maze.yaml`.
 - `--pucks N`: 월드의 `puck_1` … `puck_N` 만 남긴다. 주지 않으면 파일대로 둔다 (`maze.yaml` 은 `puck_1` … `puck_10`).
   `yellow_puck` 은 `--pucks` 와 상관없이 남는다. `--pucks 0` 이면 노란 퍽만 남는다.
 - `--seed N`: 난수 시드. 기본 42.

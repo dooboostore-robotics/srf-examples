@@ -12,7 +12,6 @@
 #include <thread>
 #include <utility>
 
-#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/math.hpp"
 
@@ -194,11 +193,6 @@ void PickPlaceNode::worker_loop() {
       pending_ = false;
     }
     std::string error;
-    publish_status(id, "switching");
-    if (!switch_arm(error)) {
-      publish_status(id, "error", fields({{"error", "controller switch: " + error}}));
-      continue;
-    }
     publish_status(id, "executing", fields({{"action", action}, {"target", target}}));
     const bool ok = action == "place" ? place(id, target, error) : pick(id, color, error);
     if (!ok) {
@@ -206,27 +200,6 @@ void PickPlaceNode::worker_loop() {
       continue;
     }
     publish_status(id, "done", fields({{"action", action}}));
-  }
-}
-
-bool PickPlaceNode::switch_arm(std::string& error) {
-  srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
-  request.start_controllers = {"joint_trajectory_controller"};
-  request.stop_controllers = {"arm_command_controller"};
-  request.strictness = 0;
-  try {
-    const auto response = context().services().call<
-        srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
-        srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
-        "controller_manager/switch_controller", request);
-    if (!response.ok) {
-      error = response.message;
-      return false;
-    }
-    return true;
-  } catch (const std::exception& exception) {
-    error = exception.what();
-    return false;
   }
 }
 
@@ -293,11 +266,6 @@ bool PickPlaceNode::move_to(std::uint64_t id, const std::string& stage,
       }
       if (attempt == 0 && error.find("controller") != std::string::npos) {
         error.clear();
-        std::string switch_error;
-        if (!switch_arm(switch_error)) {
-          error = "controller 재전환 실패: " + switch_error;
-          return false;
-        }
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
         continue;
       }

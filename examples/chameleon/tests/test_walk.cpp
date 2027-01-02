@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "engine/hardware/legs.hpp"
 #include "engine/walk/gait.hpp"
 #include "test_framework.hpp"
 
@@ -13,7 +14,7 @@ using namespace chameleon;
 namespace {
 std::array<Leg, 4> legs() {
   std::stringstream text;
-  text << std::ifstream(CHAMELEON_ROOT "/engine/description/chameleon_description/urdf/chameleon.urdf").rdbuf();
+  text << std::ifstream(CHAMELEON_ROOT "/configs/robots/chameleon_description/urdf/chameleon.urdf").rdbuf();
   const auto urdf = srf_engine::parse_urdf(text.str());
   return {Leg(urdf, "FL"), Leg(urdf, "FR"), Leg(urdf, "RL"), Leg(urdf, "RR")};
 }
@@ -173,4 +174,60 @@ SRF_TEST(no_foot_stays_behind_when_it_slows_down_from_two_feet_at_a_time_to_one)
   const double two = furthest(1, 1), one = furthest(0, 1), slowing = furthest(1, 2);
   std::printf("  a foot is at most %.1f cm from its place with two feet at a time, %.1f cm with one, %.1f cm when it slows down from two to one\n", two * 100, one * 100, slowing * 100);
   CHECK(slowing < std::max(two, one) + 0.01);
+}
+
+namespace {
+// A board whose motors push against something that does not give way
+struct StillBoard final : LegBoard {
+  using LegBoard::LegBoard;
+  Motors motors() const override { return still; }
+  void send(const Targets& targets) override {
+    told = targets;
+    for (std::size_t i = 0; i < kMotors; ++i) {
+      for (double t = 0.0; t < 0.02 - 1e-9; t += MotorAhead::kStep) plans[i].go(targets[i], MotorAhead::kStep);
+      still[i].current = std::clamp(kStiffness * plans[i].place, -kMostTorque, kMostTorque) / 1.8;
+    }
+  }
+  void send_torque(bool) override {}
+  void beep(int, int) override {}
+  std::optional<srf_engine::msgs::Imu> consume_imu() override { return std::nullopt; }
+  double battery() const override { return 12.0; }
+  void start() override {}
+  void stop() override {}
+  void connect() override {}
+  void disconnect() override {}
+  bool is_connected() const override { return true; }
+  void e_stop(srf_engine::hardware::EStop) override {}
+  void e_stop_reset() override {}
+  std::optional<srf_engine::hardware::EStop> e_stop_level() const override { return std::nullopt; }
+  Motors still{};
+  std::array<Plan, kMotors> plans{};
+  Targets told{};
+};
+}  // namespace
+
+SRF_TEST(a_board_is_never_told_to_give_more_than_it_can) {
+  std::stringstream text;
+  text << std::ifstream(CHAMELEON_ROOT "/configs/robots/chameleon_description/urdf/chameleon.urdf").rdbuf();
+  StillBoard left("left", {"FL", "RL"}), right("right", {"FR", "RR"});
+  for (auto* board : {&left, &right})
+    for (std::size_t i = 0; i < LegBoard::kMotors; ++i) board->still[i].position = board->plans[i].place = 0.0;
+  Legs legs(left, right, srf_engine::parse_urdf(text.str()));
+  // All eight joints. They push by how far they are off: 19 N m/rad
+  const auto takes = [&](double off) {
+    Legs::Targets targets{};
+    for (std::size_t i = 0; i < LegBoard::kMotors; ++i) targets[0][i] = i % LegBoard::kPerLeg < 4 ? off : 0.0;
+    double most = 0.0;
+    for (int n = 0; n < 200; ++n) {
+      legs.write(targets, 0.02 * n);
+      double now = kIdleAmperes;
+      for (std::size_t i = 0; i < LegBoard::kMotors; ++i)
+        if (i % LegBoard::kPerLeg < 4) now += amperes(1.8 * left.still[i].current, 0.0);
+      most = std::max(most, now);
+    }
+    std::printf("  targets %.2f rad off: told %.3f rad, at most %.2f A\n", off, left.told[0], most);
+    return most;
+  };
+  CHECK(takes(0.05) < 2.0 && left.told[0] == 0.05 && legs.eased() == 1.0);  // that is fine: as it was told
+  CHECK(takes(0.6) < kBoardAmperes && left.told[0] < 0.2 && legs.eased() < 1.0);  // 15 A, if they were let
 }

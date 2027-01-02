@@ -43,7 +43,7 @@ SRF_TEST(mobile_manipulator_urdf_matches_body) {
 
   srf_simulator::World world;
   world.enable_physics();
-  auto* robot = static_cast<scenario::MobileManipulator*>(world.add(std::make_unique<scenario::MobileManipulator>(srf_simulator::RobotConfig::load(std::string(SRF_SCENARIO_CONFIGS_DIR) + "/robots/mobile_manipulator.yaml", srf_simulator::with_simulator_package({}))), srf_engine::msgs::Pose2D{1.0, -2.0, 0.6}));
+  auto* robot = static_cast<scenario::MobileManipulator*>(world.add(std::make_unique<scenario::MobileManipulator>(srf_simulator::RobotConfig::load(std::string(SRF_SCENARIO_CONFIGS_DIR) + "/simulator/robots/mobile_manipulator.yaml", srf_simulator::with_simulator_package({}))), srf_engine::msgs::Pose2D{1.0, -2.0, 0.6}));
   for (int i = 0; i < 300; ++i) world.step(0.01);
 
   const auto states = robot->joint_states();

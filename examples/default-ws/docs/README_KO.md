@@ -83,7 +83,7 @@ SRF는 서비스 이름에 네임스페이스를 자동으로 붙이지 않는�
 | 종류 | 예 |
 |---|---|
 | 서브시스템 API | `llm/command`, `pick/command`, `nav/hide`, `vla/command`, `vlm/query` |
-| 노드 내부 | `controller_manager/switch_controller`, `move_group/scrub` |
+| 노드 내부 | `move_group/scrub` |
 | 이전 방식의 평평한 이름 | `buzzer`, `buzzer/melody`, `arm/stop` (`robot_status` 안) |
 
 ## 6. 팔이 물건을 집는 순서
@@ -91,9 +91,8 @@ SRF는 서비스 이름에 네임스페이스를 자동으로 붙이지 않는�
 1. `pick`이 `pick/command`로 가고, `pick_place` 워커가 받는다.
 2. 물체가 0.80 m보다 멀면 nav2가 그 앞의 대기 위치까지 간다.
 3. 0.80 m 안이면 로봇이 짧게 다가간다.
-4. 워커가 `joint_trajectory_controller`를 켠다 (`controller_manager/switch_controller`).
-5. MoveIt이 관절 공간 단계를 실행한다 (`move_action`): 접근, 내려가기, 닫기, 들기.
-6. 결과의 `error_code`를 확인한다. 오류면 `pick/status`로 알린다.
+4. MoveIt이 관절 공간 단계를 실행한다 (`move_action`): 접근, 내려가기, 닫기, 들기.
+5. 결과의 `error_code`를 확인한다. 오류면 `pick/status`로 알린다.
 
 자세한 것은 [manipulator_KO.md](manipulator_KO.md)에 있다.
 

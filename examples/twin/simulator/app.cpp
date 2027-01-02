@@ -21,10 +21,10 @@
 
 #include "engine/engine.hpp"
 #include "engine/app.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
 #include "realsense_simulator_panel.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "simulator/hands.hpp"
 #include "simulator/world/measured.hpp"
 #include "simulator/world/twin_world.hpp"

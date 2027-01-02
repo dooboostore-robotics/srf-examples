@@ -5,14 +5,15 @@
 #include <utility>
 
 #include "engine/nodes/nearest/nearest_node.hpp"
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
-#include "opencr_srf/opencr_control.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/diff_drive_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
@@ -40,20 +41,11 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
   // Wheels and IMU: the driver, and the controllers that turn cmd_vel into wheel speeds and wheel turns into odom
   auto opencr_node = std::make_unique<opencr_srf::OpenCrNode>(context, opencr, "opencr",
       Params{{"wheel_radius", o.wheel_radius}, {"wheel_separation", o.wheel_separation}, {"imu_topic", std::string("imu")}, {"imu_frame", std::string("imu_link")}});
-  auto controllers = std::make_unique<srf_control::ControllerManagerNode>(context, "controller_manager",
-      Params{{"update_rate", 100.0},
-             {"controller_plugins", Strings{"joint_state_broadcaster", "diff_drive_controller"}},
-             {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-             {"diff_drive_controller.type", std::string("diff_drive_controller/DiffDriveController")},
-             {"diff_drive_controller.wheel_separation", o.wheel_separation},
-             {"diff_drive_controller.wheel_radius", o.wheel_radius},
-             {"diff_drive_controller.publish_tf", false},  // odom -> base_footprint comes from the EKF
-             {"diff_drive_controller.command_timeout", 0.5},
-             {"diff_drive_controller.odom_publish_rate", 50.0}},
-      opencr_node->control());
-  context_.devices().set_control_hook([manager = controllers.get()](double time, double period) { manager->update(time, period); }, 0.01);
-  add(std::move(controllers));
+  auto& base = opencr_node->control();
   add(std::move(opencr_node));
+  add(std::make_unique<srf_control::JointStateBroadcasterNode>(context, base));
+  add(std::make_unique<srf_control::DiffDriveControllerNode>(context, base, "diff_drive_controller",  // odom -> base_footprint comes from the EKF
+      Params{{"wheel_separation", o.wheel_separation}, {"wheel_radius", o.wheel_radius}, {"odom_publish_rate", 50.0}}));
   add(std::make_unique<opencr_srf::EStopNode>(context, opencr));
   add(std::make_unique<srf_localization::EkfNode>(context, "ekf_filter_node",  // wheels: forward and turning speed, IMU: turning speed
       Params{{"odom0", std::string("odom")}, {"odom0_config", ekf_config({6, 11})}, {"imu0", std::string("imu")}, {"imu0_config", ekf_config({11})}, {"frequency", 50.0}, {"publish_tf", true}}));

@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "real/mavlink/mavlink.hpp"
+#include "real/hardware/mavlink/mavlink.hpp"
 #include "srf_engine/config_file.hpp"
 
 namespace swarm {

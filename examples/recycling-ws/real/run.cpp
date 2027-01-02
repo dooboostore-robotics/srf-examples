@@ -49,18 +49,17 @@
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_mux/nodes/twist_mux_node.hpp"
 #include "srf_nav/nodes/velocity_smoother_node.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
 
 #include "engine.hpp"
 #include "run.hpp"
-#include "lds03_srf/lds03_hardware.hpp"
-#include "opencr_srf/opencr_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
+#include "opencr_srf/hardware/opencr_hardware.hpp"
 #ifdef SRF_RECYCLING_WS_HAS_REALSENSE
-#include "realsense_srf/realsense_hardware.hpp"
+#include "realsense_srf/hardware/realsense_hardware.hpp"
 #endif
 
 #ifndef SRF_RECYCLING_WS_URDF_PATH
-#define SRF_RECYCLING_WS_URDF_PATH "engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+#define SRF_RECYCLING_WS_URDF_PATH "configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 #ifndef SRF_RECYCLING_WS_ARTIFACTS_DIR
 #define SRF_RECYCLING_WS_ARTIFACTS_DIR "artifacts"

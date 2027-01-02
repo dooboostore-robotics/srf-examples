@@ -94,7 +94,8 @@ void Gait::advance(double dt, const Velocity& wanted, const GaitOptions& asked) 
     const auto then = ahead(left + ((pairs_ ? 1.0 : 2.0) - options.swing / 2.0) * options.step_time);  // then it stands until its next turn: at its place in the middle of that time
     for (std::size_t i = 0; i < 4; ++i) {
       if (!steps(i)) continue;
-      const auto to = home(i, then, options);
+      auto to = home(i, then, options);
+      to[0] += std::cos(then.yaw) * catch_[0] - std::sin(then.yaw) * catch_[1], to[1] += std::sin(then.yaw) * catch_[0] + std::cos(then.yaw) * catch_[1];
       for (std::size_t k = 0; k < 2; ++k) feet_[i][k] = swing_from_[i][k] + (to[k] - swing_from_[i][k]) * smooth(swing);
     }
     lifted_ = options.lift * std::sin(std::numbers::pi * swing);

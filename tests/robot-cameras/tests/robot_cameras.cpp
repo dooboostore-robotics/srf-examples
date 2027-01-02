@@ -3,8 +3,8 @@
 #include <string>
 #include <thread>
 
-#include "picam_srf/simulator/simulated_picam_hardware.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "picam_srf/simulator/hardware/simulated_picam_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "srf_simulator/config/world_config.hpp"
 #include "srf_simulator/robots/arm_robot.hpp"
 #include "test_framework.hpp"

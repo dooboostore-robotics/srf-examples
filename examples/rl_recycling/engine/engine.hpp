@@ -10,7 +10,7 @@
 #include "srf_engine/context.hpp"
 
 namespace srf_control {
-class ControllerManagerNode;
+class ControllerNode;
 }
 namespace srf_point_cloud_reconstruction {
 class EsdfNode;
@@ -186,7 +186,7 @@ class Engine {
   std::unique_ptr<VlaPilotNode> vla_pilot_;  // VLA 집기 (action vla_pick — 정책 pick.vla.enabled 일 때 미션이 부른다)
   std::unique_ptr<MissionManagerNode> mission_manager_;  // 분리수거 미션 (viz 분리수거 탭 명령)
   std::unique_ptr<srf_system_agent::SystemAgentNode> system_agent_;
-  std::unique_ptr<srf_control::ControllerManagerNode> controller_manager_;
+  std::vector<std::unique_ptr<srf_control::ControllerNode>> controllers_;
   std::unique_ptr<srf_localization::EkfNode> ekf_;
   std::unique_ptr<srf_point_cloud_reconstruction::EsdfNode> esdf_;  // 팔 둘레의 3D 지도
   std::unique_ptr<srf_manipulation::MoveItPlannerNode> moveit_planner_;

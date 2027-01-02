@@ -1,6 +1,6 @@
 #pragma once
 // 월드마다 이 앱이 다르게 하는 것 (월드 파일의 이름으로 고른다. 모르는 이름이면 기본값): --robots 로 넣은 드론의 높이 · 3D 지도 칸 · 진실 화면의 처음 시야 · 마을 여부 (마을에서는 드론이 지붕 · 빌딩 벽만 2D 지도로 본다).
-//   월드의 모양과 로봇은 월드 파일에 있다 (configs/worlds).
+//   월드의 모양과 로봇은 월드 파일에 있다 (configs/simulator/worlds).
 #include <string>
 
 namespace points_map_surface::sim {

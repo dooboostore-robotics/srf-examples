@@ -21,7 +21,7 @@ endforeach()
 # 몸 설명 (URDF · SRDF · 메시) 과 그리퍼 가림은 이 ws 의 복사본이다: 이 로봇에 맞게 고친다
 add_library(physical_ai_engine STATIC engine/engine.cpp)
 target_compile_definitions(physical_ai_engine PUBLIC
-  PHYSICAL_AI_URDF="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/physical_ai_description/urdf/turtlebot3_manipulation.urdf"
+  PHYSICAL_AI_URDF="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/physical_ai_description/urdf/turtlebot3_manipulation.urdf"
   PHYSICAL_AI_GRIPPER_MASKS="${CMAKE_CURRENT_SOURCE_DIR}/configs")
 target_include_directories(physical_ai_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/engine)
 target_link_libraries(physical_ai_engine PUBLIC srf_engine::srf_engine srf_control::srf_control opencr_srf::opencr_srf PRIVATE srf_tf::srf_tf srf_mux::srf_mux srf_teleop::srf_teleop srf_nav::srf_nav lds03_srf::lds03_srf realsense_srf::realsense_srf)

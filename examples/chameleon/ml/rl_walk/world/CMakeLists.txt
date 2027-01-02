@@ -1,0 +1,21 @@
+# The tool that takes the world to learn in out of the simulator (export_world.cpp): the same body and the same motors as the simulator of this app
+#   cmake -S ml/rl_walk/world -B ml/rl_walk/world/build -DCMAKE_BUILD_TYPE=Release && cmake --build ml/rl_walk/world/build --target export_world -j
+#   mkdir -p ml/rl_walk/world/out && ml/rl_walk/world/build/export_world configs/app.yaml ml/rl_walk/world/ground.yaml ml/rl_walk/world/out
+cmake_minimum_required(VERSION 3.25)
+project(rl_walk_world LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+foreach(option SRF_BUILD_TESTS SRF_BUILD_BENCH SRF_BUILD_VIZ SRF_BUILD_EXAMPLES SRF_BUILD_TOOLS SRF_SIMULATOR_BUILD_TESTS)
+  set(${option} OFF)
+endforeach()
+get_filename_component(app ${CMAKE_CURRENT_SOURCE_DIR}/../../.. ABSOLUTE)
+get_filename_component(libs ${app}/../../libs ABSOLUTE)
+foreach(lib engine tf simulator)
+  if(NOT TARGET srf_${lib}::srf_${lib})
+    add_subdirectory(${libs}/srf-${lib} ${lib})
+  endif()
+endforeach()
+add_executable(export_world export_world.cpp ${app}/simulator/chameleon_body.cpp)
+target_include_directories(export_world PRIVATE ${app})
+target_link_libraries(export_world PRIVATE srf_simulator::robots srf_simulator::assets)
+target_compile_options(export_world PRIVATE -Wall -Wextra -Wpedantic)

@@ -1,8 +1,8 @@
 #pragma once
 
 // multi-control ws 의 엔진 (recycling-ws 의 Engine 과 같은 짜임): 밖에서 하드웨어 장치를 넣어 주면 드라이버 노드와 로봇 스택을 조립한다.
-// 실기든 시뮬레이터든 같은 노드가 돈다 — 시뮬레이터는 대역 장치 (simulator/hardwares/) 를 넣는다.
-//   장치   OpenCR (바퀴 · IMU · 팔) → OpenCrNode + controller_manager (joint_state_broadcaster · diff_drive_controller) + EKF (odom → base_footprint)
+// 실기든 시뮬레이터든 같은 노드가 돈다 — 시뮬레이터는 대역 장치 (simulator/hardware/) 를 넣는다.
+//   장치   OpenCR (바퀴 · IMU · 팔) → OpenCrNode + joint_state_broadcaster · diff_drive_controller + EKF (odom → base_footprint)
 //          LDS (2D 라이다) → Lds03Node (scan)          RealSense → RealSenseNode (color · depth · 컬러 포인트 클라우드)
 //          폰의 IMU (options.phone) → SensorStreamNode · SensorServerNode (imu/data)     라즈베리파이 카메라 → PicamNode (camera/image_raw/compressed)
 //          없는 장치는 nullptr (드론: OpenCR · LDS 없음 — odom TF 는 비행 컨트롤러가 낸다)

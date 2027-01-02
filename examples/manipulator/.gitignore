@@ -2,7 +2,6 @@ build/
 firmware/*/build/
 # 만들어지는 것. 글 (lang) 과 배운 정책 (ml) 은 남긴다
 artifacts/*
-!artifacts/lang/
 !artifacts/ml/
 ml/*/world/out/
 ml/*/runs/

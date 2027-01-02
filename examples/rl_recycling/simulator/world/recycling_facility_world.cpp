@@ -17,7 +17,7 @@ constexpr double kPi = 3.14159265358979323846;
 
 srf_simulator::WorldConfig facility(const std::string& file, const std::string& app_config) {
   const std::string app = app_config.empty() ? RL_RECYCLING_APP_CONFIG : app_config;
-  return srf_simulator::WorldConfig::load(file.empty() ? (std::filesystem::path(RL_RECYCLING_APP_CONFIG).parent_path() / "worlds" / "recycling-facility.yaml").string() : file,
+  return srf_simulator::WorldConfig::load(file.empty() ? (std::filesystem::path(RL_RECYCLING_APP_CONFIG).parent_path() / "simulator/worlds" / "recycling-facility.yaml").string() : file,
                                           srf_simulator::with_simulator_package(srf_engine::AppConfig::load(app).paths()));
 }
 

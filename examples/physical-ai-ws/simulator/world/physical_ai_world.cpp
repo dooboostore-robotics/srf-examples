@@ -11,7 +11,7 @@ using srf_engine::msgs::Pose2D;
 srf_simulator::Paths paths() { return srf_simulator::with_simulator_package(srf_engine::AppConfig::load(std::string(PHYSICAL_AI_CONFIGS_DIR) + "/app.yaml").paths()); }
 
 std::unique_ptr<HandGuidedTurtleBot> turtlebot(const std::string& name, const Pose2D& start, std::uint32_t seed) {
-  const std::string file = std::string(PHYSICAL_AI_CONFIGS_DIR) + "/robots/turtlebot.yaml";
+  const std::string file = std::string(PHYSICAL_AI_CONFIGS_DIR) + "/simulator/robots/turtlebot.yaml";
   auto robot = srf_simulator::RobotConfig::load(file, paths());
   robot.name = robot.object.name = name;
   robot.object.pose.x = start.x, robot.object.pose.y = start.y, robot.object.pose.yaw = start.theta;

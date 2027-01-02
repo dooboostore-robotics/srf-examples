@@ -1,7 +1,7 @@
 #pragma once
 
 // 시뮬레이터에 올리는 로봇 하나의 설정. 로봇마다 파일 하나 (turtlebot.cpp · turtlebot_manipulator.cpp · drone.cpp) 가 SimRobot 을 만들어 준다 —
-// 몸은 월드 파일 (configs/worlds) 에서 오고, 로봇마다 다른 것 (하드웨어 시뮬 장치 · 센서 자리 · engine 설정 · 화면 탭) 은 전부 여기에 담긴다.
+// 몸은 월드 파일 (configs/simulator/worlds) 에서 오고, 로봇마다 다른 것 (하드웨어 시뮬 장치 · 센서 자리 · engine 설정 · 화면 탭) 은 전부 여기에 담긴다.
 #include <fstream>
 #include <functional>
 #include <map>
@@ -12,8 +12,8 @@
 
 #include "engine/engine.hpp"
 #include "srf_simulator/config/robot_config.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
-#include "opencr_srf/simulator/simulated_opencr_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
+#include "opencr_srf/simulator/hardware/simulated_opencr_hardware.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
@@ -47,7 +47,7 @@ SimRobot make_turtlebot_manipulator(const RobotArgs& a);  // 2D 라이다 + 팔,
 SimRobot make_drone(const RobotArgs& a, bool lidar3d);    // 카메라 (30° 아래) [+ 3D 라이다]
 
 // srf-simulator/data 의 URDF 본문 (xacro 의 이름 앞머리는 비운다)
-// 이 앱의 몸 설명 (engine/description/points_map_surface_description — srf-simulator 가 주는 로봇 URDF 를 복사해 고친 것)
+// 이 앱의 몸 설명 (configs/robots/points_map_surface_description — srf-simulator 가 주는 로봇 URDF 를 복사해 고친 것)
 inline std::string read_app_urdf(const std::string& relative) {
   std::ifstream file(std::string(POINTS_MAP_SURFACE_DESCRIPTION_DIR) + "/points_map_surface_description/" + relative);
   std::stringstream text;

@@ -89,8 +89,8 @@ if(SRF_RECYCLING_WS_WITH_ROS2)
   message(STATUS "srf_recycling_ws: ROS 2 브리지 포함 (--ros2로 켠다)")
 endif()
 target_compile_definitions(srf_recycling_ws_real PRIVATE
-  SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
-    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf"
+  SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf"
   SRF_RECYCLING_WS_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts"  # App 파일 뿌리 — 로봇 App 폴더 = artifacts/<App 이름>/ (configs · maps · schedule)
   SRF_RECYCLING_WS_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/srf_recycling_ws/configs"
   SRF_RECYCLING_WS_MODELS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/models"
@@ -159,7 +159,7 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
   target_include_directories(srf_recycling_ws_cartographer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine)
   target_link_libraries(srf_recycling_ws_cartographer PRIVATE srf_engine::srf_engine srf_tf::srf_tf srf_cartographer::srf_cartographer)
   target_compile_definitions(srf_recycling_ws_cartographer PRIVATE
-    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf")
+    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf")
   target_compile_options(srf_recycling_ws_cartographer PRIVATE -Wall -Wextra -Wpedantic)
 
   # 헤드리스 스냅샷: 시드·장면 → 카메라 RGB/깊이, 전경, 진실 JSON
@@ -168,15 +168,15 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
     target_include_directories(srf_recycling_ws_snapshot PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine)
     target_link_libraries(srf_recycling_ws_snapshot PRIVATE srf_recycling_ws_sim_world Qt6::Gui realsense_srf::realsense_srf realsense_srf::simulator)
     target_compile_definitions(srf_recycling_ws_snapshot PRIVATE
-      SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
-    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf")
+      SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf")
     # 헤드리스 학습 데이터 생성기 (VLM): 이미지 + 물품·지도 마커·구역 정답
     add_executable(srf_recycling_ws_dataset simulator/tools/dataset.cpp)
     target_include_directories(srf_recycling_ws_dataset PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine)
     target_link_libraries(srf_recycling_ws_dataset PRIVATE srf_recycling_ws_sim_world Qt6::Gui realsense_srf::realsense_srf realsense_srf::simulator)
     target_compile_definitions(srf_recycling_ws_dataset PRIVATE
-      SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
-    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf")
+      SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf")
   endif()
 
   # 헤드리스 VLA 시범 데이터: 조교가 진실값으로 바퀴·팔·그리퍼·부저를 움직이고 관측·행동을 기록
@@ -191,8 +191,8 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
     srf_recycling_ws_sim_world Qt6::Gui Qt6::Widgets)
   target_compile_definitions(srf_recycling_ws_vla_demos PRIVATE
     SRF_RECYCLING_WS_POLICY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/srf_recycling_ws/configs/policy/mission"
-    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
-    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf")
+    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf")
 
   add_executable(srf_recycling_ws_simulator
     simulator/main.cpp
@@ -242,8 +242,8 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
     message(STATUS "srf_recycling_ws: Qt6Multimedia 없음 — 시뮬레이터 버저 소리 비활성")
   endif()
   target_compile_definitions(srf_recycling_ws_simulator PRIVATE
-    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
-    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf"
+    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+    SRF_RECYCLING_WS_SRDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/srdf/turtlebot3_manipulation.srdf"
     SRF_RECYCLING_WS_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts"
     SRF_RECYCLING_WS_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/srf_recycling_ws/configs"
     SRF_RECYCLING_WS_MODELS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/models")
@@ -267,7 +267,7 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
     target_compile_definitions(srf_recycling_ws_object_detector PRIVATE SRF_RECYCLING_WS_HAS_OPENGL=1)
   endif()
   target_compile_definitions(srf_recycling_ws_object_detector PRIVATE
-    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+    SRF_RECYCLING_WS_URDF_PATH="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
     SRF_RECYCLING_WS_CALIBRATION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/srf_recycling_ws/configs")
   target_compile_options(srf_recycling_ws_object_detector PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -281,7 +281,6 @@ if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^
   set(SRF_BUILD_VIZ_WEB ON)
   add_subdirectory(../../libs/srf-viz srf_viz_build)
   add_subdirectory(viz/web)
-  srf_engine_translations(srf_recycling_ws_viz_web)  # artifacts/lang
 endif()
 
 option(SRF_RECYCLING_WS_BUILD_TESTS "Build srf_recycling_ws tests" ON)

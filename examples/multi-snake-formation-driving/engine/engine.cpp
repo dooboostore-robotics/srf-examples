@@ -4,14 +4,15 @@
 #include <initializer_list>
 #include <utility>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
-#include "opencr_srf/opencr_control.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/diff_drive_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"
 #include "srf_localization/nodes/ekf_node.hpp"
@@ -73,26 +74,10 @@ Engine::~Engine() {
 
 void Engine::add_hardware(const EngineOptions& options) {
   auto opencr = std::make_unique<opencr_srf::OpenCrNode>(context_, opencr_, "opencr", Params{{"wheel_radius", options.wheel_radius}, {"wheel_separation", options.wheel_separation}});
-  auto& manager = add<srf_control::ControllerManagerNode>(
-      "controller_manager",
-      Params{{"update_rate", 100.0},
-             {"controller_plugins", Strings{"joint_state_broadcaster", "diff_drive_controller"}},
-             {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-             {"diff_drive_controller.type", std::string("diff_drive_controller/DiffDriveController")},
-             {"diff_drive_controller.wheel_separation", options.wheel_separation},
-             {"diff_drive_controller.wheel_radius", options.wheel_radius},
-             {"diff_drive_controller.left_wheel", std::string("wheel_left_joint")},
-             {"diff_drive_controller.right_wheel", std::string("wheel_right_joint")},
-             {"diff_drive_controller.cmd_vel_topic", std::string("cmd_vel")},
-             {"diff_drive_controller.odom_topic", std::string("odom")},
-             {"diff_drive_controller.odom_frame", std::string("odom")},
-             {"diff_drive_controller.base_frame", std::string("base_footprint")},
-             {"diff_drive_controller.publish_tf", false},  // ekf 가 낸다
-             {"diff_drive_controller.command_timeout", 0.5},
-             {"diff_drive_controller.odom_publish_rate", 50.0}},
-      opencr->control());
-  context_.devices().set_control_hook([&manager](double time, double period) { manager.update(time, period); }, 0.01);
+  auto& base = opencr->control();
   nodes_.push_back(std::move(opencr));
+  add<srf_control::JointStateBroadcasterNode>(base);
+  add<srf_control::DiffDriveControllerNode>(base, "diff_drive_controller", Params{{"wheel_separation", options.wheel_separation}, {"wheel_radius", options.wheel_radius}, {"odom_publish_rate", 50.0}});  // odom → base_footprint 는 ekf 가 낸다
   add<opencr_srf::EStopNode>(opencr_);
   add<lds03_srf::Lds03Node>(lidar_, "lds03", Params{{"topic", std::string("scan")}, {"frame_id", std::string("base_scan")}});
 }

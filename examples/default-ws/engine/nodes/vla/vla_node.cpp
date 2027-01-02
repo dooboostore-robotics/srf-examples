@@ -12,7 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/msgs.hpp"
 
 #include "srf_engine/util/base64.hpp"
@@ -170,8 +169,6 @@ void VlaNode::emergency_stop() {
   if (id != 0) {
     publish_status(id, "cancelled");
   }
-  std::string error;
-  (void)switch_arm(false, error);
 }
 
 void VlaNode::worker_loop() {
@@ -204,8 +201,6 @@ void VlaNode::worker_loop() {
         }
       }
       stop_motion();
-      std::string ignored;
-      (void)switch_arm(false, ignored);
       publish_status(id, "error", fields({{"error", error}}));
       continue;
     }
@@ -216,18 +211,6 @@ void VlaNode::worker_loop() {
     }
     if (cancelled) {
       publish_status(id, "cancelled");
-      continue;
-    }
-    std::string switch_error;
-    if (!switch_arm(true, switch_error)) {
-      {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (plan_id_ == id) {
-          plan_active_ = false;
-          actions_.clear();
-        }
-      }
-      publish_status(id, "error", fields({{"error", "controller switch: " + switch_error}}));
       continue;
     }
     {
@@ -249,8 +232,6 @@ void VlaNode::worker_loop() {
     }
     if (cancelled) {
       publish_status(id, "cancelled");
-      std::string ignored;
-      (void)switch_arm(false, ignored);
       continue;
     }
     publish_status(id, "executing", fields({{"steps", static_cast<std::int64_t>(actions.size())}, {"instruction", instruction}}));
@@ -302,8 +283,6 @@ void VlaNode::tick() {
     }
     stop_motion();
     publish_status(id, "done", fields({{"steps", static_cast<std::int64_t>(total)}}));
-    std::string error;
-    (void)switch_arm(false, error);
   }
 }
 
@@ -322,7 +301,7 @@ void VlaNode::apply_action(const Action& action) {
         std::clamp(action.value[2 + index], kJointLimits[index].lower,
               kJointLimits[index].upper));
   }
-  publish<srf_engine::msgs::JointState>("arm_joint_command", std::move(command));
+  publish<srf_engine::msgs::JointState>("arm_joint_command_mission", std::move(command));
 }
 
 void VlaNode::stop_motion() {
@@ -425,32 +404,6 @@ bool VlaNode::request_plan(std::uint64_t, const std::string& target,
     instruction = from_reply;
   }
   return true;
-}
-
-bool VlaNode::switch_arm(bool manual, std::string& error) {
-  srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest request;
-  if (manual) {
-    request.start_controllers = {"arm_command_controller"};
-    request.stop_controllers = {"joint_trajectory_controller"};
-  } else {
-    request.start_controllers = {"joint_trajectory_controller"};
-    request.stop_controllers = {"arm_command_controller"};
-  }
-  request.strictness = 0;
-  try {
-    const auto response = context().services().call<
-        srf_engine::msgs::controller_manager_msgs::SwitchControllerRequest,
-        srf_engine::msgs::controller_manager_msgs::SwitchControllerResponse>(
-        "controller_manager/switch_controller", request);
-    if (!response.ok) {
-      error = response.message;
-      return false;
-    }
-    return true;
-  } catch (const std::exception& exception) {
-    error = exception.what();
-    return false;
-  }
 }
 
 }  // namespace srf_default_ws

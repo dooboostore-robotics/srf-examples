@@ -21,13 +21,13 @@ flowchart LR
 
 ```bash
 cmake -S tests -B tests/build -DCMAKE_BUILD_TYPE=Release && cmake --build tests/build -j$(nproc) --target arm_planning_trial
-d=examples/recycling-ws/engine/description/srf_recycling_ws_description
+d=examples/recycling-ws/configs/robots/srf_recycling_ws_description
 tests/build/arm-planning/arm_planning_trial --urdf $d/urdf/turtlebot3_manipulation.urdf --srdf $d/srdf/turtlebot3_manipulation.srdf \
   --packages srf_recycling_ws_description=$d \
   --from 3000 --scenes 4
 ```
 
-The room, the desk and the robot are in `configs/worlds/desk.yaml`. Boxes and cans on the desk, and the height of the desk, change with the seed (`tools/trial.cpp`); the scoring knows the place and size of the desk, so the program stops if the file has another one.
+The room, the desk and the robot are in `configs/simulator/worlds/desk.yaml`. Boxes and cans on the desk, and the height of the desk, change with the seed (`tools/trial.cpp`); the scoring knows the place and size of the desk, so the program stops if the file has another one.
 
 | Option | What it does |
 |---|---|

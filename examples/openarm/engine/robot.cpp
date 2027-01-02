@@ -3,11 +3,10 @@
 #include <stdexcept>
 #include <utility>
 
-#include "engine/arm_controller.hpp"
+#include "engine/nodes/arm_controller_node.hpp"
 #include "openarm_srf/nodes/openarm_node.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
-#include "srf_control/controllers/joint_state_broadcaster.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_tf/nodes/robot_state_publisher_node.hpp"
 #include "srf_tf/tf_topics.hpp"
@@ -22,23 +21,16 @@ Robot::Robot(srf_engine::Context& context, openarm_srf::OpenArmBaseHardware& dev
   using State = srf_engine::msgs::lifecycle_msgs::State;
   if (start != Start::Active && !motors->configure()) throw std::runtime_error("the arms cannot be read: " + motors->state_reason());
   if (start == Start::Active && motors->get_current_state().id != State::PRIMARY_STATE_ACTIVE) throw std::runtime_error("the arms got no torque: " + motors->state_reason());
-  Strings joints, plugins{"joint_state_broadcaster"};
+  Strings joints;
   for (const auto& joint : device.joints()) joints.push_back(joint.name);
-  Params parameters{{"update_rate", 1.0 / openarm_srf::kCycle}, {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")}, {"joint_state_broadcaster.joints", joints}};
-  for (const auto& [name, controller] : arms.controllers()) {
-    if (start == Start::ReadOnly) break;
-    plugins.push_back(name);
-    parameters[name + ".type"] = std::string("joint_trajectory_controller/JointTrajectoryController");
-    parameters[name + ".joints"] = controller.joints;
-  }
-  parameters["controller_plugins"] = plugins;
-  srf_control::ControllerRegistry types;  // 이 둘뿐: 검사 없이 모터에 쓰는 제어기는 이름으로도 못 부른다
-  types.add("joint_state_broadcaster/JointStateBroadcaster", [] { return std::make_unique<srf_control::JointStateBroadcaster>(); });
-  types.add("joint_trajectory_controller/JointTrajectoryController", [&device, &check] { return std::make_unique<ArmController>(device, check); });
-  auto manager = std::make_unique<srf_control::ControllerManagerNode>(context, "controller_manager", std::move(parameters), motors->control(), std::move(types));
-  context.devices().set_control_hook([manager = manager.get()](double time, double period) { manager->update(time, period); }, openarm_srf::kCycle);
-  nodes_.push_back(std::move(manager));
+  const double rate = 1.0 / openarm_srf::kCycle;
+  auto& control = motors->control();
   nodes_.push_back(std::move(motors));
+  nodes_.push_back(std::make_unique<srf_control::JointStateBroadcasterNode>(context, control, "joint_state_broadcaster", Params{{"update_rate", rate}, {"joints", joints}}));
+  for (const auto& [name, controller] : arms.controllers()) {  // 모터에 쓰는 것은 검사하는 이것뿐이다
+    if (start == Start::ReadOnly) break;
+    nodes_.push_back(std::make_unique<ArmControllerNode>(context, control, name, Params{{"update_rate", rate}, {"joints", controller.joints}}, device, check));
+  }
   nodes_.push_back(std::make_unique<opencr_srf::EStopNode>(context, device));
   nodes_.push_back(std::make_unique<srf_tf::RobotStatePublisherNode>(context, "robot_state_publisher", Params{{"robot_description", arms.urdf()}}));
   if (arms.root_frame().empty()) return;

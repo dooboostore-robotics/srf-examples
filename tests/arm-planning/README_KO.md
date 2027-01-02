@@ -21,13 +21,13 @@ flowchart LR
 
 ```bash
 cmake -S tests -B tests/build -DCMAKE_BUILD_TYPE=Release && cmake --build tests/build -j$(nproc) --target arm_planning_trial
-d=examples/recycling-ws/engine/description/srf_recycling_ws_description
+d=examples/recycling-ws/configs/robots/srf_recycling_ws_description
 tests/build/arm-planning/arm_planning_trial --urdf $d/urdf/turtlebot3_manipulation.urdf --srdf $d/srdf/turtlebot3_manipulation.srdf \
   --packages srf_recycling_ws_description=$d \
   --from 3000 --scenes 4
 ```
 
-방 · 책상 · 로봇은 `configs/worlds/desk.yaml` 에 있다. 책상 위의 상자 · 캔과 책상 높이는 seed 마다 다르다 (`tools/trial.cpp`). 채점이 책상의 자리와 크기를 알고 있어, 파일이 그것과 다르면 멈춘다.
+방 · 책상 · 로봇은 `configs/simulator/worlds/desk.yaml` 에 있다. 책상 위의 상자 · 캔과 책상 높이는 seed 마다 다르다 (`tools/trial.cpp`). 채점이 책상의 자리와 크기를 알고 있어, 파일이 그것과 다르면 멈춘다.
 
 | 옵션 | 하는 일 |
 |---|---|

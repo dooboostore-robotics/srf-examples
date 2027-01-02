@@ -8,7 +8,7 @@
 #include <stdexcept>
 
 #include "realsense_srf/nodes/realsense_node.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_cartographer/nodes/map_merge_node.hpp"
 #include "srf_engine/nodes/diagnostic_aggregator_node.hpp"

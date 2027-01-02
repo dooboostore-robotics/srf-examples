@@ -131,5 +131,5 @@ chmod +x "$TOOLS_DIR"/opencr_ld_shell_*
 
 arduino-cli board details --fqbn "$FQBN" >/dev/null
 echo "OK: setup done ($ARCH, $LD_SHELL)"
-echo "Next: sudo cp ../udev/99-chameleon.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger  (stable /dev/opencr_front and /dev/opencr_rear names + permissions, once)"
+echo "Next: sudo cp ../udev/99-chameleon.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger  (stable /dev/opencr_left and /dev/opencr_right names + permissions, once)"
 echo "If serial permission is denied: sudo usermod -aG dialout \$USER  (re-login required)"

@@ -23,7 +23,7 @@ inline srf_engine::Context::Options app_options(const srf_engine::AppConfig& con
   return options;
 }
 
-// The URDF named by configs/robots/turtlebot.yaml
+// The URDF named by configs/simulator/robots/turtlebot.yaml
 inline std::string read_urdf(const srf_engine::AppConfig& config) {
   const auto body = config.config("robot");
   const auto path = srf_engine::resolve_package_uri(config.packages(), body ? (*body)["urdf"].as_string() : std::string());

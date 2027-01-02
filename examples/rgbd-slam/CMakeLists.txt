@@ -48,7 +48,7 @@ add_subdirectory(${_libs}/realsense-srf/simulator realsense_srf_simulator_build)
 add_executable(rgbd_slam_simulator simulator/main.cpp simulator/robots/handheld.cpp simulator/robots/handheld_lidar.cpp simulator/robots/turtlebot.cpp)
 target_include_directories(rgbd_slam_simulator PRIVATE simulator)
 target_link_libraries(rgbd_slam_simulator PRIVATE rgbd_slam_engine srf_simulator::assets srf_simulator::scene realsense_srf::simulator realsense_srf::simulator_qt iphone_srf::simulator android_srf::simulator srf_tf::srf_tf Qt6::Widgets srf::bag)
-target_compile_definitions(rgbd_slam_simulator PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rgbd_slam_description/urdf"
+target_compile_definitions(rgbd_slam_simulator PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/rgbd_slam_description/urdf"
   RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
   RGBD_SLAM_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs")
 target_compile_options(rgbd_slam_simulator PRIVATE -Wall -Wextra -Wpedantic)
@@ -62,7 +62,7 @@ add_dependencies(rgbd_slam_real_app rgbd_slam_build_info)
 target_include_directories(rgbd_slam_real_app PUBLIC real)
 target_link_libraries(rgbd_slam_real_app PUBLIC rgbd_slam_engine realsense_srf::realsense_srf PRIVATE iphone_srf::iphone_srf srf_localization::srf_localization srf_tf::srf_tf srf::bag
   srf_cartographer::srf_cartographer srf_point_cloud_reconstruction::srf_point_cloud_reconstruction)
-target_compile_definitions(rgbd_slam_real_app PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/rgbd_slam_description/urdf" RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
+target_compile_definitions(rgbd_slam_real_app PRIVATE RGBD_SLAM_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/rgbd_slam_description/urdf" RGBD_SLAM_MAPS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/maps"
   RGBD_SLAM_RECORDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/real")
 target_compile_options(rgbd_slam_real_app PRIVATE -Wall -Wextra -Wpedantic)
 if(TARGET realsense_srf::hardware)
@@ -86,7 +86,6 @@ target_link_libraries(rgbd_slam_viz_web PRIVATE srf_viz::web srf_teleop::viz_web
 target_compile_definitions(rgbd_slam_viz_web PRIVATE RGBD_SLAM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz/web")
 target_compile_options(rgbd_slam_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 srf_viz_web_library(rgbd_slam_viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/web/front/*.ts → artifacts/viz/web/rgbd_slam.js
-srf_engine_translations(rgbd_slam_viz_web)  # artifacts/lang
 
 # 5) 시뮬레이터에 붙어 걷는 동안 SLAM 오차를 재는 확인 (ctest 가 아니다 — ./tests/sim.sh 가 시뮬레이터를 띄우고 이걸 돌린다)
 add_executable(rgbd_slam_walk_check tests/walk_check.cpp)

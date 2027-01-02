@@ -7,6 +7,7 @@
 #include <csignal>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -17,11 +18,11 @@
 #include "engine/app.hpp"
 #include "engine/engine.hpp"
 #include "opencr_srf/simulator/simulated_buzzer.hpp"
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
 #include "realsense_simulator_panel.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "simulator/chameleon_body.hpp"
-#include "simulator/simulated_leg_board.hpp"
+#include "simulator/hardware/simulated_leg_board.hpp"
 #include "simulator/world/chameleon_world.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/util/args.hpp"
@@ -66,12 +67,13 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
   options.stand_at_start = !limp;  // it is put on the floor standing
 
   std::array<opencr_srf::simulator::SimulatedBuzzer, 2> buzzers;  // the speaker of this computer
-  chameleon::SimulatedLegBoard front("front", {"FL", "FR"}, true, [&](int hertz, int milliseconds) { buzzers[0].play(hertz, milliseconds); });
-  chameleon::SimulatedLegBoard rear("rear", {"RL", "RR"}, false, [&](int hertz, int milliseconds) { buzzers[1].play(hertz, milliseconds); });
+  chameleon::SimulatedLegBoard left("left", {"FL", "RL"}, [&](int hertz, int milliseconds) { buzzers[0].play(hertz, milliseconds); });
+  chameleon::SimulatedLegBoard right("right", {"FR", "RR"}, [&](int hertz, int milliseconds) { buzzers[1].play(hertz, milliseconds); }, &left);
   lds03_srf::simulator::SimulatedLdsOptions lds;
   lds.noisy = false;  // the body (ArmRobot) already adds the noise of IMU and lidar
   lds03_srf::simulator::SimulatedLdsHardware lidar(lds);
   options.maps_directory = app.context().artifacts_directory() + "/maps";
+  options.policy_folder = chameleon::policy_folder(config, args.get("--config", ""));
 
   realsense_srf::simulator::SimulatedRealSenseOptions see;
   see.urdf_text = options.robot_description, see.urdf_dir = *srf_engine::resolve_package_uri(config.packages(), "package://chameleon_description/urdf");
@@ -81,8 +83,8 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
 
   srf_simulator::Simulator simulator(world);
   auto& slot = simulator.add_robot(body, app);
-  simulator.add_plugin(front, slot), simulator.add_plugin(rear, slot), simulator.add_plugin(lidar, slot), simulator.add_plugin(camera, slot);
-  chameleon::Engine engine(app.context(), front, rear, lidar, &camera, options);
+  simulator.add_plugin(left, slot), simulator.add_plugin(right, slot), simulator.add_plugin(lidar, slot), simulator.add_plugin(camera, slot);
+  chameleon::Engine engine(app.context(), left, right, lidar, &camera, options);
   srf_engine::Node ui(app.context(), "sim_ui");
   srf_simulator::SharedScene scene;
   world.draw(body, std::make_shared<srf_simulator::render::RobotMesh>(options.robot_description, see.urdf_dir));
@@ -124,7 +126,7 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-noise", "--limp"});
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: chameleon_simulator --config configs/app.yaml --world configs/worlds/room.yaml [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--no-noise] [--limp] [--headless]\n");
+    std::fprintf(stderr, "usage: chameleon_simulator --config configs/app.yaml --world configs/simulator/worlds/room.yaml [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--no-noise] [--limp] [--headless]\n");
     return args.help() ? 0 : 2;
   }
   try {

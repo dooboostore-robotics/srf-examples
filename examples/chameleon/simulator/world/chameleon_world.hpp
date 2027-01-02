@@ -20,18 +20,11 @@ class ChameleonWorld final : public srf_simulator::World, public srf_simulator::
     srf_simulator::render::add_basic_world_instances(*this, out);
     if (body_ == nullptr) return;
     const std::size_t first = out.size();
-    mesh_->add_instances(*body_, body_->joint_positions(), out);
-    const auto lift = lifted();
-    for (std::size_t i = first; i < out.size(); ++i) out[i].pose = lift * out[i].pose, out[i].id = body_id();
+    mesh_->add_instances(*body_, body_->joint_positions(), out);  // as high and as tilted as it is
+    for (std::size_t i = first; i < out.size(); ++i) out[i].id = body_id();
   }
 
  private:
-  [[nodiscard]] srf_simulator::render::Pose lifted() const {  // from the upright body to the lifted and tilted one of now
-    using srf_simulator::render::Pose;
-    const auto [roll, pitch] = body_->base_tilt();
-    const auto level = Pose::rpy({body_->pose.x, body_->pose.y, 0.0}, {0.0, 0.0, body_->pose.theta});
-    return Pose::translation(0.0, 0.0, body_->base_height()) * level * Pose::rpy({0.0, 0.0, 0.0}, {roll, pitch, 0.0}) * level.inverse();
-  }
   [[nodiscard]] int body_id() const {  // the number picked in the window: place in objects() + 1, as in add_basic_world_instances
     for (std::size_t i = 0; i < objects().size(); ++i)
       if (objects()[i].get() == body_) return static_cast<int>(i) + 1;

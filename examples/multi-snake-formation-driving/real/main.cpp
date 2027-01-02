@@ -11,8 +11,8 @@
 #include <string>
 
 #include "engine/engine.hpp"
-#include "lds03_srf/lds03_hardware.hpp"
-#include "opencr_srf/opencr_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
+#include "opencr_srf/hardware/opencr_hardware.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/net/keys.hpp"

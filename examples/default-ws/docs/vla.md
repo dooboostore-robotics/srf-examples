@@ -58,8 +58,8 @@ The `instruction` is chosen by color. `red` or `빨` → the red sentence. `blue
 
 - Joint limits (`kJointLimits` in `vla_node.cpp`, same values as `actions.py`): j1 ±2.827, j2 [-1.791, 1.571], j3 [-0.942, 1.382], j4 [-1.791, 2.042], gripper [-0.010, 0.019]. Values are clamped before sending.
 - Base: `|v| ≤ 0.26`, `|w| ≤ 1.82`. Values are clamped before sending.
-- At start, `controller_manager/switch_controller` turns on `arm_command_controller` (strictness 0). If it fails, the request ends with `error`.
-- `vla/stop` service: clears the queue, sets the base to zero, and returns arm control to `joint_trajectory_controller`. It does not touch MoveIt or nav goals.
+- The arm gets `arm_joint_command_mission`, which wins over MoveIt in `joint_state_mux` (50 over 10). The sliders of the page win over both (100).
+- `vla/stop` service: clears the queue and sets the base to zero. The arm is free 0.5 s after the last command. It does not touch MoveIt or nav goals.
 - If the sidecar takes longer than `timeout_s` (default 180 s), the request ends with `error`. If the reply has no `actions_flat`, or its length is not a multiple of 7, it also ends with `error`.
 
 ## 5. Model

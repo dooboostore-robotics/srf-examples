@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
   srf_map::viz::register_web_plugins(registry, {"maps"});
   srf_nav::viz::register_web_plugins(registry, {"navigation"});  // where it is, goal, path
   srf_map::viz::register_web_plugins(registry, {"markers"});     // no-go and slow zones
-  srf_teleop::viz::register_web_plugins(registry, {"teleop"}, {.max_linear = 0.17, .max_angular = 0.8});  // as fast as it walks
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"}, {.max_linear = 0.37, .max_angular = 0.8});  // as fast as it walks, with steps of 26 cm
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   lds03_srf::viz::register_web_plugin(registry);
   realsense_srf::viz::register_web_plugin(registry);
@@ -48,9 +48,10 @@ int main(int argc, char** argv) {
   if (!options.robot_host.empty()) app_options.network.add_server(options.robot_host, options.robot_port, options.server_public_key);
   const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
   app_options.packages = config.packages();  // URDF meshes (/package/...)
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, false, options.security);
   srf_engine::App app(nullptr, app_options);
-  registry.add("legs", [&app] { return std::make_unique<chameleon::LegsWebPlugin>(app.context()); });
+  registry.add("legs", [&app] { return std::make_unique<chameleon::LegsWebPlugin>(app.context(), chameleon::BodyLimits{}); });  // as far as the walk controller goes
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());
   if (!web.initialize(error)) {
     std::fprintf(stderr, "[viz-web] %s\n", error.c_str());

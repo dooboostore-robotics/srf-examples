@@ -14,7 +14,7 @@
 | `engine/nodes/grasp_detector/grasp_detector_node.cpp` | 실기: D435 에서 물체 찾기 → `sim_graspable`, `grasp_info` |
 | `simulator/main.cpp` | 시뮬: `sim_graspable` 발행, `sim/deck_free` 서비스 |
 | `simulator/robots/waffle_pi_arm.hpp` | 시뮬 로봇 (`srf_simulator::robots::ArmRobot` 을 상속) |
-| `configs/worlds/maze.yaml` | 월드: 노란 퍽 (`yellow_puck`) |
+| `configs/simulator/worlds/maze.yaml` | 월드: 노란 퍽 (`yellow_puck`) |
 | `../../../libs/srf-simulator/src/robots/arm.cpp` | 시뮬 그립 판정 (손가락 접촉), 상판 접촉 |
 | `../../../libs/srf-manipulation/src/arm_chain.cpp` | IK 실패 메시지 |
 
@@ -28,7 +28,7 @@
 | 닫힘 명령 (폭을 알 때) | `clamp((width − 0.002 − 0.0244) / 2, 0.006, 0.0175)` (폭 > 0.030 m 일 때) |
 | 받는 폭 상한 | 0.072 m 보다 넓으면 pick 을 거부한다 |
 
-월드 `configs/worlds/maze.yaml` 에 노란 퍽이 있다. 반지름 0.02, 높이 0.12, 위치 `(0.28, 0)`.
+월드 `configs/simulator/worlds/maze.yaml` 에 노란 퍽이 있다. 반지름 0.02, 높이 0.12, 위치 `(0.28, 0)`.
 
 ```yaml
 yellow_puck: {extends: package://srf_simulator/objects/puck.yaml, color: [0.95, 0.85, 0.15], radius: 0.02, height: 0.12, mass: 0.03, friction: 0.5, pose: {x: 0.28}}
@@ -49,18 +49,17 @@ if (const auto* object = world->find("puck_3") /* 노란 퍽 */; object != nullp
 
 `llm_input` → `pick/command` → `PickPlaceNode::worker_loop` → `pick()`.
 
-1. `switch_arm`: `controller_manager/switch_controller` 로 `joint_trajectory_controller` 를 켜고 `arm_command_controller` 를 끈다 (`strictness 0`). 실패하면 pick 은 `error` 로 끝난다.
-2. `approach()`:
+1. `approach()`:
    - 물체까지 거리 > 0.80 m → `navigate_to_puck()`: nav2 `NavigateToPose` 를 퍽 앞 0.34 m 자리로 보낸다. 지도와 위치 추정이 필요하다. 실패 메시지는 `지도/SLAM 확인` 이다.
    - 그 밖에는 로컬 전진/회전. 팔 베이스에서 0.25 m 앞에서 멈춘다. 3초 동안 가까워지지 않으면 `approach stalled`. 20초가 넘으면 `approach timeout`.
-3. 물체 위치를 `base_link` 로 바꾼다.
-4. 작업 영역 검사: `0.12 < x < 0.40`, `|y| < 0.22`. 밖이면 실패.
-5. `move_to()` (MoveIt, joint-space, `goal.cartesian = false`):
+2. 물체 위치를 `base_link` 로 바꾼다.
+3. 작업 영역 검사: `0.12 < x < 0.40`, `|y| < 0.22`. 밖이면 실패.
+4. `move_to()` (MoveIt, joint-space, `goal.cartesian = false`):
    - `approach`: `x, y, center + 0.07`, pitch 35°, grip 0.019
    - `descend`: `x, y, center + 0.015`, pitch 45°, grip 0.019
    - `close`: 같은 자세, grip = 닫힘 값
    - `lift`: `x, y, center + 0.12`, pitch 20°, grip = 닫힘 값
-6. `move_to()` 는 action 상태만 보지 않는다. `MoveGroupResult.error_code` 가 `NONE` 이 아니면 실패다. 결과는 45초까지 기다린다.
+5. `move_to()` 는 action 상태만 보지 않는다. `MoveGroupResult.error_code` 가 `NONE` 이 아니면 실패다. 결과는 45초까지 기다린다.
    `controller` 오류가 나면 controller 를 다시 켜고 한 번만 다시 보낸다.
 
 ## 4. place 흐름
@@ -83,7 +82,7 @@ if (const auto* object = world->find("puck_3") /* 노란 퍽 */; object != nullp
 `pick/status` 는 JSON 문자열이다. 단계 이름은 아래와 같다.
 
 ```text
-pick:   switching → executing → approach | navigating → descend → close → lift → done
+pick:   executing → approach | navigating → descend → close → lift → done
 place:  executing → body_approach → body_lower → body_open → body_retreat → done
         executing → lower → open → retreat → done
 실패:   stage "error", "error" 필드에 이유
@@ -114,7 +113,7 @@ D435 는 상판보다 낮고 앞에 있어서 상판을 볼 수 없다. 그래�
 
 ## 7. 시뮬 D435 에 팔 보이기
 
-시뮬 D435 는 로봇 URDF 메시를 그린다 (`../../../libs/realsense-srf/simulator/src/simulated_realsense_hardware.cpp:94-116`). 팔과 그리퍼가 color/depth 에 보인다. VLA/VLM 이 팔 상태를 카메라로 볼 수 있는 전제다.
+시뮬 D435 는 로봇 URDF 메시를 그린다 (`../../../libs/realsense-srf/simulator/src/hardware/simulated_realsense_hardware.cpp:94-116`). 팔과 그리퍼가 color/depth 에 보인다. VLA/VLM 이 팔 상태를 카메라로 볼 수 있는 전제다.
 
 ## 8. 실기 물체 검출 (grasp detector)
 
@@ -139,7 +138,7 @@ camera/depth/...       ─┼→ HSV red / yellow / blue 마스크 → 가장 �
 
 - `pick/status` 를 AI 패널의 `action` 줄에서 본다.
 - `IK 도달 불가 (pos err ...)` → 목표가 작업 영역 밖이거나 최소 도달 거리 밖이다 (`arm_chain.cpp`). body 는 `x = 0.05`, pick 은 `x ≈ 0.28` 을 기준으로 맞춘다 (예전 측정값).
-- 팔이 안 움직이면 `controller_manager/switch_controller` 응답과 `MoveGroupResult.error_code` 를 본다.
+- 팔이 안 움직이면 `MoveGroupResult.error_code` 와, `joint_state_mux` 에서 우선순위가 더 높은 것이 팔을 쥐고 있지 않은지 본다.
 - **열린 문제**: 시뮬 `sim_graspable` 은 `puck_3` (위치 `(−1.987, 1.414)`) 을 보낸다. 노란 퍽 `yellow_puck` (위치 `(0.28, 0)`) 이 아니다. 어느 퍽을 보내야 하는지 정하지 않았다.
 
 ## 10. 예시 (명령 20개는 commands_KO.md)

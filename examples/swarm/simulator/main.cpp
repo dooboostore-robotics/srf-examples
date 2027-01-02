@@ -27,10 +27,10 @@
 
 #include "engine/engine.hpp"
 #include "real/drone_config.hpp"
-#include "simulator/hardwares/mavlink_autopilot.hpp"
-#include "simulator/hardwares/simulated_battery_hardware.hpp"
-#include "simulator/hardwares/simulated_flight_hardware.hpp"
-#include "simulator/hardwares/simulated_light_hardware.hpp"
+#include "simulator/hardware/mavlink_autopilot.hpp"
+#include "simulator/hardware/simulated_battery_hardware.hpp"
+#include "simulator/hardware/simulated_flight_hardware.hpp"
+#include "simulator/hardware/simulated_light_hardware.hpp"
 #include "simulator/world/swarm_world.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
@@ -241,7 +241,7 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--autopilots"});
   if (args.help() || !args.value("--config") || !args.value("--world") || !args.value("--devices") || !args.value("--drone") || !args.value("--squad1") || !args.value("--squad2")) {
-    std::fprintf(stderr, "usage: swarm_simulator --config configs/simulator.yaml --world configs/worlds/night.yaml --squad1 secrets/squad1.yaml --squad2 secrets/squad2.yaml --devices configs/simulator_devices.yaml --drone configs/drone.yaml [--autopilots] [--report FILE] [--film FILE] [--headless]\n");
+    std::fprintf(stderr, "usage: swarm_simulator --config configs/simulator.yaml --world configs/simulator/worlds/night.yaml --squad1 secrets/squad1.yaml --squad2 secrets/squad2.yaml --devices configs/simulator_devices.yaml --drone configs/drone.yaml [--autopilots] [--report FILE] [--film FILE] [--headless]\n");
     return args.help() ? 0 : 2;
   }
   try {

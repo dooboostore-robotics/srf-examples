@@ -1,7 +1,7 @@
 # Settings of this app: real, simulator and the web viewer read this one file (--config). ./ and ../ start at this file, a bare path at `base:` (left out: the folder that holds configs/)
 configs:
-  robot: ./robots/turtlebot.yaml
+  robot: ./simulator/robots/turtlebot.yaml
 packages:  # where package://<name>/... of the URDF and the world files is found
-  my_app_description: ../engine/description/my_app_description
+  my_app_description: ./robots/my_app_description
 network:
   security: false  # during development: anyone may attach. true needs secret_key_file and clients (srf-engine docs/peer-network.md, section 5)

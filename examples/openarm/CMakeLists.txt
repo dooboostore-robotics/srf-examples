@@ -22,7 +22,7 @@ foreach(lib srf-engine srf-tf srf-viz srf-control srf-manipulation opencr-srf op
 endforeach()
 
 # 로봇의 노드들과 충돌 검사: 진짜 팔과 시뮬레이터가 같이 쓴다
-add_library(openarm_engine STATIC engine/arm_controller.cpp engine/robot.cpp)
+add_library(openarm_engine STATIC engine/nodes/arm_controller_node.cpp engine/robot.cpp)
 target_include_directories(openarm_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(openarm_engine PUBLIC openarm_srf::arms srf_control::srf_control PRIVATE opencr_srf::opencr_srf srf_tf::srf_tf)
 target_compile_options(openarm_engine PRIVATE -Wall -Wextra -Wpedantic)
@@ -51,6 +51,7 @@ add_executable(openarm_tests tests/test_arm_check.cpp tests/test_arm_mover.cpp t
 target_include_directories(openarm_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests)
 target_link_libraries(openarm_tests PRIVATE openarm_teleop openarm_viz openarm_srf::viz_web)
 target_compile_options(openarm_tests PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(openarm_tests PRIVATE OPENARM_LANG="${CMAKE_CURRENT_SOURCE_DIR}/configs/lang")
 add_subdirectory(${_libs}/openarm-srf/simulator ${CMAKE_CURRENT_BINARY_DIR}/openarm-srf_simulator)
 add_executable(simulator simulator/main.cpp simulator/truth_window.cpp)
 target_link_libraries(simulator PRIVATE openarm_teleop openarm_srf::simulator srf_simulator::robots srf_simulator::scene)
@@ -71,13 +72,11 @@ target_include_directories(viz_web PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(viz_web PRIVATE openarm_viz openarm_srf::viz_web srf_viz::web srf_tf::viz_web iphone_srf::viz_web browser_srf::viz_web)
 target_compile_definitions(viz_web PRIVATE OPENARM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz/web")
 srf_viz_web_library(viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/web/front/*.ts → artifacts/viz/web/openarm.js
-srf_engine_translations(viz_web)  # artifacts/lang
 target_compile_options(viz_web PRIVATE -Wall -Wextra -Wpedantic)
 if(OPENARM_BUILD_VIZ_QT AND TARGET srf_viz::qt)
   add_library(openarm_viz_qt STATIC viz/qt/teleop/teleop_qt_plugin.cpp
     viz/qt/teleop/teleop_view.cpp viz/qt/teleop/teleop_arms.cpp viz/qt/teleop/phone_motion_view.cpp viz/qt/teleop/calibration_guide.cpp viz/qt/teleop/calibration_figure.cpp viz/qt/teleop/dial_slider.cpp)
   target_link_libraries(openarm_viz_qt PUBLIC openarm_viz openarm_srf::viz_qt)
-  srf_engine_translations(openarm_viz_qt)
   add_executable(viz_qt viz/qt/main.cpp)
   target_link_libraries(viz_qt PRIVATE openarm_viz_qt srf_viz::qt_plugins srf_tf::viz_qt iphone_srf::viz_qt)
   target_sources(openarm_tests PRIVATE tests/test_arms_panel.cpp tests/test_arm_handle.cpp)

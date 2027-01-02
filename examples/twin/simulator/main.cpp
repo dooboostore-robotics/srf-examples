@@ -11,7 +11,7 @@
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-noise"});
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: simulator --config configs/app.yaml --world configs/worlds/room.yaml [--measurements artifacts/twin-meter [--measured DATE_TIME|last]] [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--speed 1] [--no-noise] [--headless]\n"
+    std::fprintf(stderr, "usage: simulator --config configs/app.yaml --world configs/simulator/worlds/room.yaml [--measurements artifacts/twin-meter [--measured DATE_TIME|last]] [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--speed 1] [--no-noise] [--headless]\n"
                          "  --measured: --world 대신 twin-meter 가 잰 세상과 몸을 연다\n");
     return args.help() ? 0 : 2;
   }

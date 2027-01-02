@@ -11,7 +11,7 @@ target="${1:-simulator}"
 [ $# -gt 0 ] && shift
 [ -f "$here/configs/twin-meter/$target.yaml" ] || { echo "usage: ./run-twin-meter.sh [simulator|real HOST:PORT|iphone] [...]" >&2; exit 2; }
 server=()
-robot=(--robot-world "$here/configs/worlds/robot.yaml")   # 내보내는 월드에 넣을 로봇
+robot=(--robot-world "$here/configs/simulator/worlds/robot.yaml")   # 내보내는 월드에 넣을 로봇
 [ "$target" = iphone ] && robot=()
 if [ "$target" = real ]; then
   [ $# -gt 0 ] || { echo "로봇의 주소를 준다: ./run-twin-meter.sh real 로봇:9000" >&2; exit 2; }

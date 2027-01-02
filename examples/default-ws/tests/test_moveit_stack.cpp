@@ -19,13 +19,15 @@
 #include "srf_manipulation/nodes/moveit_planner_node.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
+#include "srf_control/nodes/joint_trajectory_controller_node.hpp"
+#include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/urdf.hpp"
 
 #include "test_framework.hpp"
 
 #ifndef SRF_DEFAULT_WS_URDF_PATH
-#define SRF_DEFAULT_WS_URDF_PATH "engine/description/default_ws_description/urdf/turtlebot3_manipulation.urdf"
+#define SRF_DEFAULT_WS_URDF_PATH "configs/robots/default_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 
 namespace {
@@ -140,26 +142,16 @@ SRF_TEST(moveit_control_real_arm_pipeline) {
   const double pitch_deg = chain->pitch_down(target_joints) * 180.0 / 3.14159265358979323846;
 
   srf_engine::Context context;
-  MockArmSystem* hardware = nullptr;
-  srf_engine::device::ControlRegistry hardware_registry;
-  hardware_registry.add("test/MockArmSystem", [&hardware] {
-    auto system = std::make_unique<MockArmSystem>();
-    hardware = system.get();
-    return system;
-  });
-  srf_control::ControllerManagerNode manager(
-      context, "controller_manager",
-      {{"update_rate", 50.0},
-       {"hardware.plugin", std::string("test/MockArmSystem")},
-       {"controller_plugins",
-        std::vector<std::string>{"joint_state_broadcaster", "joint_trajectory_controller"}},
-       {"joint_state_broadcaster.type",
-        std::string("joint_state_broadcaster/JointStateBroadcaster")},
-       {"joint_trajectory_controller.type",
-        std::string("joint_trajectory_controller/JointTrajectoryController")},
-       {"joint_trajectory_controller.joints",
-        std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}}},
-      hardware_registry);
+  MockArmSystem system;
+  MockArmSystem* hardware = &system;
+  CHECK(context.devices().add(system, "arm", 0.02, 0.02));
+  srf_control::JointStateBroadcasterNode states(context, system);
+  srf_control::JointTrajectoryControllerNode trajectories(context, system, "joint_trajectory_controller", {{"joints", std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}}});
+  CHECK(context.devices().start());
+  struct Stop {  // 컨트롤러가 없어지기 전에
+    srf_engine::Context& context;
+    ~Stop() { context.devices().stop(); }
+  } stop{context};
   const std::map<std::string, ParamValue> moveit_parameters{
       {"base_link", std::string("base_link")},
       {"tip_link", std::string("end_effector_link")},

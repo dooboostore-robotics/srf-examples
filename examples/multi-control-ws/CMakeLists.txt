@@ -48,7 +48,7 @@ target_link_libraries(multi_control_engine PUBLIC srf_engine::srf_engine srf_con
 target_compile_options(multi_control_engine PRIVATE -Wall -Wextra -Wpedantic)
 
 # 3) 시뮬레이터 (진실 화면 창, --headless 면 창 없이) — recycling-ws/simulator 와 같은 짜임 (./run-simulator.sh):
-#    world (월드 → 메시) · render (3D 렌더러, CPU · GPU) · robots (로봇마다 파일 하나) · hardwares (실기 장치의 대역) · view (진실 화면 · 창) · panels
+#    world (월드 → 메시) · render (3D 렌더러, CPU · GPU) · robots (로봇마다 파일 하나) · hardware (실기 장치의 대역) · view (진실 화면 · 창) · panels
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets OPTIONAL_COMPONENTS OpenGLWidgets)
 # macOS SDK 에는 AGL.framework 가 없다 — Qt 가 WrapOpenGL 에 다시 넣는 것을 걷어낸다 (recycling-ws 와 같은 처리)
 if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
@@ -74,7 +74,7 @@ target_include_directories(multi_control_simulator PRIVATE simulator)
 target_link_libraries(multi_control_simulator PRIVATE multi_control_engine srf_simulator::assets srf_simulator::robots srf_simulator::scene srf_tf::srf_tf Qt6::Widgets
   opencr_srf::opencr_srf lds03_srf::lds03_srf realsense_srf::realsense_srf
   opencr_srf::simulator lds03_srf::simulator realsense_srf::simulator realsense_srf::simulator_qt iphone_srf::simulator android_srf::simulator picam_srf::simulator)
-target_compile_definitions(multi_control_simulator PRIVATE MULTI_CONTROL_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/engine/description"
+target_compile_definitions(multi_control_simulator PRIVATE MULTI_CONTROL_DESCRIPTION_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots"
   MULTI_CONTROL_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/configs"
   MULTI_CONTROL_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 target_compile_options(multi_control_simulator PRIVATE -Wall -Wextra -Wpedantic)
@@ -92,7 +92,6 @@ target_compile_definitions(multi_control_viz_web PRIVATE MULTI_CONTROL_VIZ_WEB_R
 target_compile_options(multi_control_viz_web PRIVATE -Wall -Wextra -Wpedantic)
 srf_viz_web_library(multi_control_viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/web/front/*.ts → artifacts/viz/web/multi_control_ws.js
 
-srf_engine_translations(multi_control_viz_web)  # artifacts/lang
 
 # 시험: 배차 · 교통 관제 (cmake --build build --target multi_control_tests && build/multi_control_tests)
 add_executable(multi_control_tests EXCLUDE_FROM_ALL tests/test_dispatcher.cpp viz/core/fleet_client.cpp viz/nodes/fleet/fleet.cpp viz/nodes/dispatcher/dispatcher_node.cpp viz/nodes/traffic_scheduler/traffic_scheduler_node.cpp ${_libs}/srf-engine/tests/test_main.cpp)
@@ -100,7 +99,6 @@ target_include_directories(multi_control_tests PRIVATE viz ${_libs}/srf-engine/t
 target_link_libraries(multi_control_tests PRIVATE srf_nav::srf_nav srf_map::srf_map)
 target_compile_definitions(multi_control_tests PRIVATE MULTI_CONTROL_VIZ_ARTIFACTS="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz")
 target_compile_options(multi_control_tests PRIVATE -Wall -Wextra -Wpedantic)
-srf_engine_translations(multi_control_tests)
 
 # Qt viz (./run-viz-qt.sh): srf-viz Qt 뷰어 + 라이브러리 패널. App 에 바로 붙는다 (--server 여러 번)
 if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
@@ -108,13 +106,11 @@ if(MULTI_CONTROL_BUILD_VIZ_QT AND TARGET srf_viz::qt)
   target_include_directories(multi_control_viz_qt PRIVATE viz)
   target_link_libraries(multi_control_viz_qt PRIVATE srf_viz::qt srf_viz::qt_plugins srf_teleop::viz_qt srf_nav::viz_qt srf_map::viz_qt srf_tf::viz_qt srf_localization::viz_qt
     srf_system_agent::viz_qt opencr_srf::viz_qt lds03_srf::viz_qt realsense_srf::viz_qt iphone_srf::viz_qt android_srf::viz_qt picam_srf::viz_qt)
-  srf_engine_translations(multi_control_viz_qt)
   target_compile_options(multi_control_viz_qt PRIVATE -Wall -Wextra -Wpedantic)
   add_executable(multi_control_viz_qt_tests EXCLUDE_FROM_ALL tests/test_fleet_panel.cpp viz/qt/fleet/fleet_panel.cpp viz/core/fleet_client.cpp ${_libs}/srf-engine/tests/test_main.cpp)
   target_include_directories(multi_control_viz_qt_tests PRIVATE viz ${_libs}/srf-engine/tests)
   target_link_libraries(multi_control_viz_qt_tests PRIVATE srf_viz::qt)
   target_compile_options(multi_control_viz_qt_tests PRIVATE -Wall -Wextra -Wpedantic)
-  srf_engine_translations(multi_control_viz_qt_tests)
 endif()
 # 터미널 viz (./run-viz-tui.sh): srf-viz TUI 기본 기능 (srf_viz::features_tui) + 라이브러리 기능 (<lib>::viz_tui)
 if(MULTI_CONTROL_BUILD_VIZ_TUI AND TARGET srf_viz::features_tui)

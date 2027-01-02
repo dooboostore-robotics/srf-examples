@@ -2,7 +2,7 @@
 #include <cstdio>
 
 #include "real_app.hpp"
-#include "realsense_srf/realsense_hardware.hpp"
+#include "realsense_srf/hardware/realsense_hardware.hpp"
 
 constexpr const char* kUsage =
     "usage: rgbd_slam_real --config configs/real.yaml [--replay FILE.mcap] [--port 9000] [--secret-key-file FILE] [--maps DIR] [--records DIR] [--serial S] [--width 848 --height-px 480] [--color-width W --color-height-px H] [--color-encoding rgb8|jpeg] [--jpeg-quality 90] [--decimation 2] [--fps 30] [--phone] [--splats FILE.yaml]\n"

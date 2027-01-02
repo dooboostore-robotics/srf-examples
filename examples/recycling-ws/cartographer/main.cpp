@@ -24,7 +24,7 @@
 #include "srf_engine/util/env.hpp"
 
 #ifndef SRF_RECYCLING_WS_URDF_PATH
-#define SRF_RECYCLING_WS_URDF_PATH "engine/description/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
+#define SRF_RECYCLING_WS_URDF_PATH "configs/robots/srf_recycling_ws_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 
 namespace {

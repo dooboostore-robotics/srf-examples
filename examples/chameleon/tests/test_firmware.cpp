@@ -45,7 +45,7 @@ SRF_TEST(the_firmware_moves_ten_motors_and_tells_where_they_are) {
   std::atomic<bool> stop{false};
   std::thread running([&] { while (!stop) firmware::loop(); });
 
-  chameleon::OpenCrLegBoard board("front", {"FL", "FR"}, ::ptsname(line));
+  chameleon::OpenCrLegBoard board("left", {"FL", "RL"}, ::ptsname(line));
   board.start();
   CHECK(wait_for([&] { return board.is_connected() && board.motors()[9].temperature > 0; }));
   const auto at_rest = board.motors();

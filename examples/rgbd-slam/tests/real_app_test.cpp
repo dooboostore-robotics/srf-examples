@@ -25,7 +25,7 @@
 
 #include "camera_calibration_json.hpp"
 #include "engine/engine_options_json.hpp"
-#include "fake_camera.hpp"
+#include "hardware/fake_camera.hpp"
 #include "iphone_srf/simulator/fake_usbmuxd.hpp"
 #include "iphone_srf/simulator/sensor_stream_messages.hpp"
 #include "phone_align.hpp"

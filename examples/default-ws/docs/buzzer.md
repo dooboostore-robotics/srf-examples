@@ -12,7 +12,7 @@ English · [한국어](buzzer_KO.md)
 | [robot_status_node.cpp](../engine/nodes/robot_status/robot_status_node.cpp) | `buzzer` and `buzzer/melody` services, melody table, melody timer |
 | [command_rules.cpp](../engine/nodes/llm_input/command_rules.cpp) | Natural-language keywords → `buzzer` intent and melody |
 | [buzzer.hpp](../../../libs/opencr-srf/include/opencr_srf/buzzer.hpp) | Request and response types of the `buzzer` service (`opencr_srf/srv/Buzzer`) |
-| [opencr_hardware.cpp](../../../libs/opencr-srf/src/opencr_hardware.cpp) | Sends `B,<Hz>,<ms>` |
+| [opencr_hardware.cpp](../../../libs/opencr-srf/src/hardware/opencr_hardware.cpp) | Sends `B,<Hz>,<ms>` |
 | [turtlebot_opencr.ino](../firmware/pak/turtlebot_opencr/turtlebot_opencr.ino) | `tone(BDPIN_BUZZER, hz, ms)` |
 | [simulated_buzzer.cpp](../../../libs/opencr-srf/simulator/src/simulated_buzzer.cpp) | Simulator sound (Qt `QAudioSink`) |
 | [ai.js](../viz/web/www/plugins/ai.js) | Mario and success-sound buttons in the AI panel |

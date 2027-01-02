@@ -73,7 +73,7 @@ def main():
     if RADIO:
         start("radio", sys.executable, HERE / "tools/radio.py", "9301:19301", "9302:19302")
     one, two = leader(1), leader(2)
-    start("simulator", HERE / "build/swarm_simulator", "--config", HERE / "configs/simulator.yaml", "--world", HERE / "configs/worlds/night.yaml", "--devices", HERE / "configs/simulator_devices.yaml", "--drone", HERE / "configs/drone.yaml", "--squad1", SECRETS / "squad1.yaml", "--squad2", SECRETS / "squad2.yaml", "--headless", "--report", REPORT, *(a for a in sys.argv[1:] if a != "--radio"))
+    start("simulator", HERE / "build/swarm_simulator", "--config", HERE / "configs/simulator.yaml", "--world", HERE / "configs/simulator/worlds/night.yaml", "--devices", HERE / "configs/simulator_devices.yaml", "--drone", HERE / "configs/drone.yaml", "--squad1", SECRETS / "squad1.yaml", "--squad2", SECRETS / "squad2.yaml", "--headless", "--report", REPORT, *(a for a in sys.argv[1:] if a != "--radio"))
     table = [("드론 48 대가 자기 조장에게", wait(lambda r: r["leader1"] == 24 and r["leader2"] == 24, 40, "붙기"))]
     everyone = [f"drone{i:02}" for i in range(1, 49)]  # 두 조가 한 그림을 같이: 길이 가장 많이 엇갈린다
     order("show", everyone, [{"points": ring(48, 0, 6.5, 5.6), "hold": 2}, {"points": grid(48, 0, 2.5, 0.9), "hold": 2}], loop=True, speed=2.0)

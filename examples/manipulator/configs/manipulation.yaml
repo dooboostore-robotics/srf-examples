@@ -40,6 +40,6 @@ move_group:
     tilt: [1.359, 0.853, 0.329, -0.194]   # 마지막 관절
     pose: [0.0, -0.7636, -0.0893, 0.0]   # 나머지 관절은 이대로
     settle_time: 0.5
-rl_reach:                      # 강화학습 제어기 (engine/controllers). 꺼진 채로 뜬다
+rl_reach:                      # 강화학습 제어기 (engine/nodes/rl_reach). 목표가 오는 동안만 팔을 움직인다
   target_topic: rl_reach_controller/target_pose
   policy: ../artifacts/ml/rl_reach/fast     # 폴더 (policy.yaml · policy.onnx). 도는 중에 바꿀 수 있다

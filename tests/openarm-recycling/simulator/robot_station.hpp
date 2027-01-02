@@ -5,7 +5,7 @@
 
 #include "engine/robot.hpp"
 #include "openarm_srf/arms/arms_config.hpp"
-#include "openarm_srf/simulator/simulated_openarm_hardware.hpp"
+#include "openarm_srf/simulator/hardware/simulated_openarm_hardware.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_simulator/render/scene_renderer.hpp"
 #include "srf_simulator/robots/arm_robot.hpp"

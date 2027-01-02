@@ -6,7 +6,7 @@
 
 #include "openarm_srf/arms/arm_check.hpp"
 #include "openarm_srf/arms/arms_config.hpp"
-#include "openarm_srf/openarm_base_hardware.hpp"
+#include "openarm_srf/hardware/openarm_base_hardware.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/node.hpp"
 

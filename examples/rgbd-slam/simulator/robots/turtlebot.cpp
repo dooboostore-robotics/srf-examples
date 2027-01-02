@@ -1,4 +1,4 @@
-// 터틀봇 위의 RealSense (근사): 몸은 srf_simulator::robots::FlyingRobot 을 카메라 높이 (configs/robots/turtlebot.yaml, 0.30 m) 에 두고 차동 구동처럼 (앞 · 제자리 회전만) 움직인다.
+// 터틀봇 위의 RealSense (근사): 몸은 srf_simulator::robots::FlyingRobot 을 카메라 높이 (configs/simulator/robots/turtlebot.yaml, 0.30 m) 에 두고 차동 구동처럼 (앞 · 제자리 회전만) 움직인다.
 //   shortcut: 물리 월드의 turtlebot3_waffle_pi 는 office 바닥 x ≈ 2.1 m 에서 바퀴가 헛돌고 못 나간다 (2026-12-21, 잡음 없이도) — 그 원인을 찾으면 진짜 몸으로 바꾼다.
 //   바퀴 odom 은 main.cpp 가 진실 움직임에 바퀴 오차 (거리 · 회전 배율 + 잡음) 를 섞어 odom → base_footprint 로 낸다. SLAM 은 점구름만 (라이다 안 씀).
 #include "robots/robot.hpp"

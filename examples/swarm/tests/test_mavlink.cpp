@@ -4,7 +4,7 @@
 #include <string>
 #include <thread>
 
-#include "real/mavlink/mavlink_flight_hardware.hpp"
+#include "real/hardware/mavlink/mavlink_flight_hardware.hpp"
 #include "test_framework.hpp"
 
 using namespace swarm;

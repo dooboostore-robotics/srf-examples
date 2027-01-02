@@ -69,6 +69,7 @@ int main(int argc, char** argv) {
   app_options.artifacts_directory = artifacts;
   const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
   app_options.packages = config.packages();
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, options.peer_port != 0, options.security);
   srf_nav::register_codecs();
   srf_map::register_codecs();

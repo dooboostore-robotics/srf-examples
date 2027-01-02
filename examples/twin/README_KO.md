@@ -7,7 +7,7 @@
 | 명령 | 하는 일 |
 |---|---|
 | `./run-simulator-twin-meter.sh` | 로봇 노릇을 하는 시뮬레이터와 twin-meter: 창 두 개 |
-| `./run-simulator.sh` | 시뮬레이터만 (`configs/worlds/room.yaml`) |
+| `./run-simulator.sh` | 시뮬레이터만 (`configs/simulator/worlds/room.yaml`) |
 | `./run-simulator.sh --measured last` | twin-meter 가 가장 나중에 잰 세상과 몸. 다른 것은 `--measured 날짜_시각` |
 | `./run-real.sh` | 로봇에서: OpenCR · LDS-03 · RealSense (`librealsense2` 가 있어야 한다) |
 | `./run-twin-meter.sh real 로봇:9000` | 그 로봇에 붙는 twin-meter |

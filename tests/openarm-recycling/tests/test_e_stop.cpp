@@ -1,5 +1,5 @@
 // 줄 전체에서: E-STOP 을 풀어도 팔이 저절로 가지 않는다 (서 있을 때 눌렸다 바로 풀려도, 가는 중에도)
-//   팔의 모델이 있어야 돈다: test_e_stop artifacts/app.yaml configs/worlds/line.yaml. 실시간으로 2 분쯤
+//   팔의 모델이 있어야 돈다: test_e_stop artifacts/app.yaml configs/simulator/worlds/line.yaml. 실시간으로 2 분쯤
 #include <QGuiApplication>
 
 #include <algorithm>
@@ -72,7 +72,7 @@ class Person {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3) return std::fprintf(stderr, "usage: test_e_stop artifacts/app.yaml configs/worlds/line.yaml\n"), 2;
+  if (argc != 3) return std::fprintf(stderr, "usage: test_e_stop artifacts/app.yaml configs/simulator/worlds/line.yaml\n"), 2;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   const QGuiApplication application(argc, argv);  // 물건의 겉그림의 글꼴
   constexpr double kStill = 0.05, kGoes = 0.3;  // rad

@@ -23,8 +23,6 @@ SRF_TEST(planners_reach_the_goal_and_the_policy_takes_over_and_gives_back) {
     CHECK(bench.off(to) < 0.06);  // 팔이 제 무게로 처지는 몫 (1° 남짓) 이 있다
   }
 
-  CHECK(bench.switch_to(tools::kPolicy, tools::kTrajectory));
-  CHECK(!bench.switch_to(tools::kTrajectory, "no_such_controller"));
   CHECK(bench.reach(b, 5.0).off_mm < 15.0);
   // 도는 중에 정책을 바꾼다. 전에 여기서 제어 스레드와 파라미터 저장소가 서로를 기다려 멈췄다
   auto swaps = std::async(std::launch::async, [&] { for (int i = 0; i < 6; ++i) bench.use_policy(folder + "/artifacts/ml/rl_reach/" + (i % 2 == 0 ? "gentle" : "fast")); });
@@ -35,7 +33,7 @@ SRF_TEST(planners_reach_the_goal_and_the_policy_takes_over_and_gives_back) {
   CHECK_THROWS_AS(bench.use_policy("/no/such/policy"), std::exception);
   CHECK(bench.reach(b, 5.0).off_mm < 15.0);  // 거절된 뒤에도 쓰던 정책으로 돈다
 
-  CHECK(bench.switch_to(tools::kTrajectory, tools::kPolicy));
+  std::this_thread::sleep_for(std::chrono::milliseconds(700));  // 목표가 끊기면 정책이 팔을 놓는다
   CHECK_EQ(0, bench.go(a, "srf_moveit/JointSpacePlanner").error_code);
   CHECK(bench.off(a) < 0.06);
 }

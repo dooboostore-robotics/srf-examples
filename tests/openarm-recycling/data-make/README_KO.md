@@ -31,7 +31,7 @@ ctest --test-dir build && python -m unittest discover -s tests
 | `config/data.yaml` | 이 폴더의 숫자: 장수 · 떨어뜨리기 · 재질 · 빛 · 로봇의 자세 · 카메라를 흔드는 폭 · 센서 · JPEG |
 | [`../configs`](../configs) `items.yaml` · `line.yaml` | 물건 · 벨트의 높이 · 카메라의 렌즈와 링크: 시뮬레이터와 같은 파일 |
 | [`../simulator`](../simulator) | 물건 · 겉그림 · 월드를 읽기 · 물건을 놓는 자세 · 로봇의 그림 · 링크에 단 카메라. 벨트 줄 시뮬레이터가 쓰는 바로 그 클래스 (`belt_world`) 를 링크한다 |
-| `src/scene` | `SceneMaker` 가 장면을 고른다: 벨트 줄의 월드 (`../configs/worlds/line.yaml`) 에서 벨트의 폭 · 로봇의 자리 (`Stance`) · 재질을 흔들고, 건너편에 벽과 물건을 세우고, 물리로 물건을 벨트에 떨어뜨린다. `BeltScene` 은 카메라가 보는 그 한 순간 |
+| `src/scene` | `SceneMaker` 가 장면을 고른다: 벨트 줄의 월드 (`../configs/simulator/worlds/line.yaml`) 에서 벨트의 폭 · 로봇의 자리 (`Stance`) · 재질을 흔들고, 건너편에 벽과 물건을 세우고, 물리로 물건을 벨트에 떨어뜨린다. `BeltScene` 은 카메라가 보는 그 한 순간 |
 | `src/robot` · `src/camera` | 두 팔의 자세를 고른다 · 카메라 셋 가운데 하나를 겨눠 그린다 |
 | `src/output` | 그림과 `labels.jsonl` 의 한 줄을 쓴다 |
 | `belt_pictures.py` · `label_check.py` · `sheet.py` | 조각마다 생성기를 부른다 · 정답을 모두 검사한다 · 견본을 그린다. 나눠 돌리기와 카메라 느낌은 `srf_gym.synthetic` 에 |

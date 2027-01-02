@@ -61,7 +61,7 @@ libs/                     the libraries and tools these examples use, as git sub
   srf-localization/       wheel odometry and the odometry + IMU EKF
   srf-map/                map files (nav2 map.yaml + PGM) and map markers / zones
   srf-cartographer/       2D SLAM: mapping and localization
-  srf-control/            hardware control (ros2_control style): controller manager and controllers
+  srf-control/            hardware control (ros2_control style): controllers, each a node in the control loop
   srf-mux/                command muxes: twist_mux, joint_state_mux
   srf-drone-swarm/        drones flying together: one plan, leaders, members
   srf-teleop/             driving by hand: leader_follower, teleop panels for the viewers
@@ -115,17 +115,19 @@ The apps in `examples/`, `tests/` and `templates/` all have the same shape. A fo
 ```
 <app>/
   build.sh  run-real.sh  run-simulator.sh  run-viz-web.sh  run-viz-qt.sh  run-viz-tui.sh  run-tests.sh  stop-*.sh
-  configs/     app.yaml · robots/ (one file per robot) · worlds/
-  engine/      the nodes, the same for real and simulator · nodes/ · description/ (URDF + meshes)
+  configs/     app.yaml · robots/ (URDF + meshes) · simulator/robots/ (one file per robot) · simulator/worlds/ · lang/ (the texts on the screen)
+  engine/      the same for real and simulator · nodes/ (x_node.*, class XNode) · hardware/ (the real parts: wires, boards) · devices/sensor/ and devices/control/ (what the control loop reads, and writes)
   real/        the program on the robot
-  simulator/   the program on the PC with simulated devices · robots/ · world/ · panels/
+  simulator/   the program on the PC with simulated devices · hardware/ (the stand-ins) · robots/ · world/ · panels/
   viz/         web/ · qt/ · tui/
   firmware/    the robot board's program
   tests/  tools/  docs/  ml/
-  artifacts/   lang/ (the texts on the screen) and what the app makes: maps, models, recordings
+  artifacts/   what the app makes: maps, models, recordings
 ```
 
-`configs/robots`, `configs/worlds`, `engine/description` and `firmware` are **deliberate copies**: every app has its own, so one robot can differ from the next. Do not merge them.
+`configs/simulator/robots`, `configs/simulator/worlds`, `configs/robots` and `firmware` are **deliberate copies**: every app has its own, so one robot can differ from the next. Do not merge them.
+
+The driver libraries have the same folders: `hardware/`, `devices/sensor/`, `devices/control/` and `nodes/`.
 
 ## Getting started
 
@@ -218,7 +220,7 @@ done
 ```bash
 name=sweeper   # letters, digits and _
 grep -rlI my_app . --exclude-dir=libs --exclude-dir=build --exclude-dir=.git | while read -r file; do sed -i.bak "s/my_app/$name/g" "$file" && rm "$file.bak"; done
-mv engine/description/my_app_description "engine/description/${name}_description"
+mv configs/robots/my_app_description "configs/robots/${name}_description"
 ```
 
 ### 3. Run it
@@ -244,7 +246,7 @@ Add a library in `CMakeLists.txt` and its nodes in `engine/engine.cpp`:
 | [srf-localization](https://github.com/dooboostore-robotics/srf-localization) | Wheel odometry (diff_drive_odometry) and the odometry + IMU EKF | `srf_localization::srf_localization` |
 | [srf-map](https://github.com/dooboostore-robotics/srf-map) | Map files (nav2 `map.yaml` + PGM), map_server, map_saver and map_catalog, and the map_marker node (named markers, keepout / speed zones) | `srf_map::srf_map` |
 | [srf-cartographer](https://github.com/dooboostore-robotics/srf-cartographer) | 2D SLAM: builds a map from lidar scans, or localizes in an existing one | `srf_cartographer::srf_cartographer` |
-| [srf-control](https://github.com/dooboostore-robotics/srf-control) | Hardware control (ros2_control style): hardware interface, controller manager, joint state broadcaster, trajectory, forward command and diff drive controllers | `srf_control::srf_control` |
+| [srf-control](https://github.com/dooboostore-robotics/srf-control) | Hardware control (ros2_control style): hardware interface, joint state broadcaster, trajectory, forward command and diff drive controllers | `srf_control::srf_control` |
 | [srf-mux](https://github.com/dooboostore-robotics/srf-mux) | Command muxes: twist_mux (navigation, teleop, … → one velocity command), joint_state_mux (the same for arm joints) | `srf_mux::srf_mux` |
 | [srf-drone-swarm](https://github.com/dooboostore-robotics/srf-drone-swarm) | Drones flying together: plans that do not collide, leader and member nodes, device interfaces | `srf_drone_swarm::srf_drone_swarm` |
 | [srf-teleop](https://github.com/dooboostore-robotics/srf-teleop) | Driving by hand: the viewers' teleop panel and keys, and leader_follower (a robot moved by hand drives another) | `srf_teleop::viz_web` / `viz_qt` / `viz_tui` · `srf_teleop::srf_teleop` |

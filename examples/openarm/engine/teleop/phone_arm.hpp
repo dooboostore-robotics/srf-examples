@@ -13,7 +13,7 @@
 #include "openarm_srf/arms/arm_goals.hpp"
 #include "openarm_srf/arms/arm_walk.hpp"
 #include "openarm_srf/arms/arms_config.hpp"
-#include "openarm_srf/openarm_base_hardware.hpp"
+#include "openarm_srf/hardware/openarm_base_hardware.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/urdf.hpp"

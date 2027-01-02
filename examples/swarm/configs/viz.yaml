@@ -6,5 +6,6 @@ network:
   servers:
     leader1: {host: 127.0.0.1, port: 9001, public_key: "@leader1@", connect: true}
     leader2: {host: 127.0.0.1, port: 9002, public_key: "@leader2@", connect: true}
+lang: ../configs/lang                        # 화면의 글. make-keys.sh 가 이 파일을 secrets/ 로 옮겨 쓴다
 packages:                                    # 3D 지도가 드론의 모양 (URDF 의 메시) 을 그리게
-  swarm_description: ../engine/description/swarm_description
+  swarm_description: ./robots/swarm_description

@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
   realsense_srf::viz::register_web_plugin(registry);
   srf_manipulation::viz::register_web_plugins(registry, {"moveit"});
   registry.add("rl_nav", "RL Nav", "/plugins/rl_nav.js");
-  srf_manipulation::viz::register_web_plugins(registry, {"manipulator"});
+  srf_manipulation::viz::register_web_plugins(registry, {"manipulator"}, {.command_topic = "arm_joint_command_teleop"});  // joint_state_mux 의 teleop 칸
   registry.add("camera", "Camera", "/plugins/camera.js");
   registry.add("ai", "AI", "/plugins/ai.js");
 
@@ -128,6 +128,7 @@ int main(int argc, char** argv) {
   app_options.network = std::move(network);
   const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
   app_options.packages = config.packages();     // --config: URDF 메시 (/package/…)
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, false, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_engine::App app(nullptr, app_options);
   opencr_srf::register_buzzer_codecs();  // buzzer RPC

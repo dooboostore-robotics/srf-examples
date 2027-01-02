@@ -1,0 +1,5 @@
+# Where the chameleon learns to walk: a floor. What it has to get over are the boxes that export_world.cpp adds; each world of the training puts them somewhere else (env.py)
+objects:
+  floor: {extends: package://srf_simulator/objects/floor.yaml, size: [12.0, 4.0, 0.003]}
+robots:
+  chameleon: {extends: ../../../configs/simulator/robots/chameleon.yaml}

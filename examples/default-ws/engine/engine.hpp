@@ -9,7 +9,7 @@
 #include "srf_engine/context.hpp"
 
 namespace srf_control {
-class ControllerManagerNode;
+class ControllerNode;
 }
 namespace srf_cartographer {
 class CartographerNode;
@@ -22,6 +22,7 @@ class DiagnosticAggregatorNode;
 }
 namespace srf_mux {
 class TwistMuxNode;
+class JointStateMuxNode;
 }
 namespace srf_localization {
 class EkfNode;
@@ -186,7 +187,8 @@ class Engine {
   std::unique_ptr<NavBehaviorNode> nav_behavior_;
   std::unique_ptr<GraspDetectorNode> grasp_detector_;
   std::unique_ptr<AiContextNode> ai_context_;
-  std::unique_ptr<srf_control::ControllerManagerNode> controller_manager_;
+  std::vector<std::unique_ptr<srf_control::ControllerNode>> controllers_;
+  std::unique_ptr<srf_mux::JointStateMuxNode> joint_mux_;  // 팔 관절 명령: MoveIt (JTC 토픽) · VLA · 손 조작 → arm_joint_command
   std::unique_ptr<srf_localization::EkfNode> ekf_;
   std::unique_ptr<srf_manipulation::MoveItPlannerNode> moveit_planner_;
   std::unique_ptr<srf_manipulation::MoveItExecutorNode> moveit_executor_;

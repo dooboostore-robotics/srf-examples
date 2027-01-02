@@ -49,15 +49,14 @@ flowchart LR
 
 ## 제어기에서 정책 바꾸기
 
-`rl_reach_controller` 는 궤적 제어기와 같은 자리에 끼우는 srf-control 제어기다. 배우는 법과 정책 폴더는 [ml/README_KO.md](ml/README_KO.md).
+`rl_reach_controller` 는 목표가 오는 동안 팔을 움직이는 srf-control 제어기다. 배우는 법과 정책 폴더는 [ml/README_KO.md](ml/README_KO.md).
 
 ```text
-controller_manager/switch_controller   start [rl_reach_controller]  stop [joint_trajectory_controller]
-파라미터 controller_manager · rl_reach_controller.policy = <폴더>      켜진 채로 정책만 바꾼다. 못 읽는 폴더는 거절하고 쓰던 것을 쓴다
-토픽 rl_reach_controller/target_pose    (PoseStamped, base_link)       손끝이 갈 곳
+토픽 rl_reach_controller/target_pose   (PoseStamped, base_link)   손끝이 갈 곳. 계속 보낸다 (20 Hz): 마지막 것 뒤 0.5 초에 팔을 놓는다
+파라미터 rl_reach_controller · policy = <폴더>                  도는 중에 정책을 바꾼다. 못 읽는 폴더는 거절하고 쓰던 것을 쓴다
 ```
 
-MoveIt 으로 돌아오기 전에 궤적 제어기로 되바꾼다: MoveIt 은 켜져 있는 다른 제어기를 끄지 않는다.
+팔을 누가 움직일지는 `joint_state_mux` 가 고른다: 화면의 슬라이더 (100) 가 정책 (40) 을, 정책이 MoveIt (10) 을 이긴다. MoveIt 을 다시 쓰려면 목표를 그만 보낸다.
 
 같은 목표 20 개를 한 앱에서 차례로 (`./run-swap.sh --seed 2`, 시뮬):
 
@@ -88,6 +87,6 @@ MoveIt 으로 돌아오기 전에 궤적 제어기로 되바꾼다: MoveIt 은 �
 
 ## 폴더
 
-다른 앱과 같은 모양이다 ([앱마다 같은 폴더 모양](../../README_KO.md)). 이 앱에만 있는 것: `engine/controllers/` 정책 제어기 · `engine/policy/` 정책 폴더 읽기 · `twin/` · `tools/` (compare · swap). `configs/robots`, `configs/worlds`, `engine/description`, `firmware` 는 일부러 둔 이 앱의 복사본이다.
+다른 앱과 같은 모양이다 ([앱마다 같은 폴더 모양](../../README_KO.md)). 이 앱에만 있는 것: `engine/nodes/` 정책 제어기 · `engine/policy/` 정책 폴더 읽기 · `twin/` · `tools/` (compare · swap). `configs/simulator/robots`, `configs/simulator/worlds`, `configs/robots`, `firmware` 는 일부러 둔 이 앱의 복사본이다.
 
 ONNX Runtime 이 없어도 빌드된다. 그러면 정책만 안 켜진다 (macOS: `brew install onnxruntime`, 다른 자리는 `-DONNXRUNTIME_ROOT=`).

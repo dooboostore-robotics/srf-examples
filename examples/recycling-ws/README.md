@@ -17,7 +17,7 @@ English · [한국어](README_KO.md)
 Mission workspace for Project 3, built on SRF. The robot drives a **closed maze (2.4 × 2.0 m)**, finds cans, PET bottles and paper cartons on the floor, picks them up,
 drops each into one of **3 bins by type** along the east wall, then returns to its start position. It steers around cardboard boxes blocking the way; the robot body touching a box or wall costs points.
 
-- Robot: ROBOTIS TurtleBot3 Manipulation (Waffle Pi + OpenMANIPULATOR-X) + **wrist RealSense D435** — [`engine/description/srf_recycling_ws_description`](engine/description/srf_recycling_ws_description/README.md)
+- Robot: ROBOTIS TurtleBot3 Manipulation (Waffle Pi + OpenMANIPULATOR-X) + **wrist RealSense D435** — [`configs/robots/srf_recycling_ws_description`](configs/robots/srf_recycling_ws_description/README.md)
   (the front-facing Pi camera on the chassis only has a slot in the URDF; the engine and simulator currently have no driver or topic for it)
 - New machine setup (build · venv · models · AI servers · deploying to pak): [docs/setup.md](docs/setup.md)
 - Docs index: [docs/README.md](docs/README.md) — mission flow [mission.md](docs/mission.md) · architecture [architecture.md](docs/architecture.md) · engine [engine.md](docs/engine.md) · project brief [brief.md](docs/brief.md)
@@ -76,10 +76,10 @@ Commands: `분리수거해` (sort the recycling) · `중지` (stop) · `중지�
 ./run-simulator-vizweb.sh                              # simulator + web Viz (:8080)
 ```
 
-The facility, the three bins and the robot with its start are in `configs/worlds/recycling-facility.yaml` (`--world FILE.yaml` for another). Boxes and items are not in it: they are scattered by `--seed`, clear of what the file holds. Change the file, save it and start again: that is what appears. Edit it by hand, or with the editor, where things are dragged (built with `srf-simulator`). Bins can be moved but not turned; the map the robot uses has to be made again after moving walls or bins.
+The facility, the three bins and the robot with its start are in `configs/simulator/worlds/recycling-facility.yaml` (`--world FILE.yaml` for another). Boxes and items are not in it: they are scattered by `--seed`, clear of what the file holds. Change the file, save it and start again: that is what appears. Edit it by hand, or with the editor, where things are dragged (built with `srf-simulator`). Bins can be moved but not turned; the map the robot uses has to be made again after moving walls or bins.
 
 ```bash
-srf_simulator_editor configs/worlds/recycling-facility.yaml --package srf_recycling_ws_description=engine/description/srf_recycling_ws_description
+srf_simulator_editor configs/simulator/worlds/recycling-facility.yaml --package srf_recycling_ws_description=configs/robots/srf_recycling_ws_description
 ```
 
 Layout (`RecyclingFacilityLayout` of srf-simulator, `srf_simulator/worlds/recycling_facility_world.hpp`; origin = lower-left corner of the outer tape line):

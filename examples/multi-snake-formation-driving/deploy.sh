@@ -11,7 +11,7 @@ program="$here/build-aarch64/snake_formation_robot.stripped"
 [ "$#" -ge 1 ] || { echo "usage: ./deploy.sh <user@robot> [...]" >&2; exit 2; }
 for host in "$@"; do
   name="$(ssh "$host" "mkdir -p $to/bin $to/configs $to/logs && hostname")"
-  rsync -az --delete --mkpath "$here/engine/description/" "$host:$to/engine/description/"
+  rsync -az --delete --mkpath "$here/configs/robots/" "$host:$to/configs/robots/"
   rsync -az --mkpath "$here/artifacts/viz/maps/lab/" "$host:$to/artifacts/$name/maps/lab/"
   if [ -d "$here/firmware/$name" ]; then rsync -az --mkpath --exclude build --exclude 'README*' "$here/firmware/$name/" "$host:$to/firmware/$name/"; fi
   rsync -az "$here/configs/robot.yaml" "$host:$to/configs/app.yaml"

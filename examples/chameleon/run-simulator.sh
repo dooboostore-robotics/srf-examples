@@ -3,4 +3,4 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 "$here/build.sh" simulator
-exec "$here/build/chameleon_simulator" --config "$here/configs/app.yaml" --world "${WORLD:-$here/configs/worlds/room.yaml}" --artifacts "$here/artifacts" --port "${PORT:-9000}" "$@"
+exec "$here/build/chameleon_simulator" --config "$here/configs/app.yaml" --world "${WORLD:-$here/configs/simulator/worlds/room.yaml}" --artifacts "$here/artifacts" --port "${PORT:-9000}" "$@"

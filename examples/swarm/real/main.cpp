@@ -9,7 +9,7 @@
 
 #include "engine/engine.hpp"
 #include "real/drone_config.hpp"
-#include "real/mavlink/mavlink_flight_hardware.hpp"
+#include "real/hardware/mavlink/mavlink_flight_hardware.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/util/args.hpp"

@@ -1,5 +1,5 @@
 #pragma once
-// 이 ws 의 월드: 월드 파일 (configs/worlds: srf-simulator 가 주는 월드 + 로봇들) + 렌더 장면 (render::SceneSource).
+// 이 ws 의 월드: 월드 파일 (configs/simulator/worlds: srf-simulator 가 주는 월드 + 로봇들) + 렌더 장면 (render::SceneSource).
 //   장면 = 월드의 물체들 (add_basic_world_instances: 물체마다 visuals) + 올린 로봇들 (URDF 메시, 지금 관절값 · 높이).
 //   카메라 시뮬 (realsense-srf/simulator) 과 진실 화면이 이 같은 장면을 그린다 — 로봇끼리 서로의 카메라에 보인다.
 #include <functional>

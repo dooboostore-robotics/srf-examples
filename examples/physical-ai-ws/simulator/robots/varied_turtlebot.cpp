@@ -37,7 +37,7 @@ void VariedTurtleBot::prepare_body(mjSpec* robot) {
     body->pos[1] = side * p[kWheelGap] / 2.0;
     if (mjsGeom* g = mjs_asGeom(mjs_firstChild(body, mjOBJ_GEOM, false))) {
       body->pos[2] += radius - g->size[0];  // 바닥 높이는 그대로: 안 그러면 0.03 mm 차이로 바퀴와 뒤 볼의 무게 나눔이 바뀌어 미끄러짐이 튄다 (딱딱한 바닥의 산물)
-      g->size[0] = radius;  // 둥근 바퀴면 (shape: ellipsoid) 은 configs/robots/turtlebot.yaml 이 이 뒤에 만든다
+      g->size[0] = radius;  // 둥근 바퀴면 (shape: ellipsoid) 은 configs/simulator/robots/turtlebot.yaml 이 이 뒤에 만든다
       g->friction[0] = p[kFloorFriction];
       g->priority = 1;  // MuJoCo 는 두 형상의 큰 마찰을 쓴다 — 바퀴 값이 그대로 서게
     }

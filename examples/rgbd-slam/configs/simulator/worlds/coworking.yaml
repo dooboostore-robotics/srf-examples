@@ -1,0 +1,164 @@
+# 코워킹 22 × 14 m, 그리고 걷는 몸
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/simulator/worlds/coworking.yaml. 걷는 길은 simulator/routes.hpp 에 있다: 출발 자리나 벽을 옮기면 길도 맞춘다
+# 길이 m, 각도 rad
+seed: 1
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}   # 보통 값의 0.6 배: 보통 값은 어두운 제품 사진에 맞춘 것이라 칠한 면이 하얗게 난다
+objects:
+  parquet_floor: {extends: package://srf_simulator/worlds/coworking/parquet_floor.yaml, pose: {x: 11, y: 7}}
+  acoustic_ceiling: {extends: package://srf_simulator/worlds/coworking/acoustic_ceiling.yaml, pose: {x: 11, y: 7}}
+  ceiling_light_1: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 3, y: 3}}
+  ceiling_light_2: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 3, y: 7}}
+  ceiling_light_3: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 3, y: 11}}
+  ceiling_light_4: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 7, y: 3}}
+  ceiling_light_5: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 7, y: 7}}
+  ceiling_light_6: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 7, y: 11}}
+  ceiling_light_7: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 11, y: 3}}
+  ceiling_light_8: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 11, y: 7}}
+  ceiling_light_9: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 11, y: 11}}
+  ceiling_light_10: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 15, y: 3}}
+  ceiling_light_11: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 15, y: 7}}
+  ceiling_light_12: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 15, y: 11}}
+  ceiling_light_13: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 19, y: 3}}
+  ceiling_light_14: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 19, y: 7}}
+  ceiling_light_15: {extends: package://srf_simulator/objects/ceiling_light.yaml, pose: {x: 19, y: 11}}
+  ceiling_diffuser_1: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 5, y: 5}}
+  ceiling_diffuser_2: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 5, y: 9}}
+  ceiling_diffuser_3: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 9, y: 5}}
+  ceiling_diffuser_4: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 9, y: 9}}
+  ceiling_diffuser_5: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 13, y: 5}}
+  ceiling_diffuser_6: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 13, y: 9}}
+  ceiling_diffuser_7: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 17, y: 5}}
+  ceiling_diffuser_8: {extends: package://srf_simulator/objects/ceiling_diffuser.yaml, pose: {x: 17, y: 9}}
+  ceiling_grid: {extends: package://srf_simulator/worlds/coworking/ceiling_grid.yaml, pose: {x: 11, y: 7}}
+  sprinkler_1: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 2.042, y: 2.469}}
+  sprinkler_2: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 1.958, y: 6.073}}
+  sprinkler_3: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 1.873, y: 9.496}}
+  sprinkler_4: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 5.642, y: 2.404}}
+  sprinkler_5: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 5.661, y: 6.037}}
+  sprinkler_6: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 5.728, y: 9.641}}
+  sprinkler_7: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 9.063, y: 2.456}}
+  sprinkler_8: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 9.158, y: 5.923}}
+  sprinkler_9: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 9.109, y: 9.531}}
+  sprinkler_10: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 12.827, y: 2.395}}
+  sprinkler_11: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 12.817, y: 6.15}}
+  sprinkler_12: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 12.819, y: 9.6}}
+  sprinkler_13: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 16.368, y: 2.479}}
+  sprinkler_14: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 16.314, y: 6.043}}
+  sprinkler_15: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 16.273, y: 9.483}}
+  sprinkler_16: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 19.975, y: 2.295}}
+  sprinkler_17: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 20.062, y: 6.015}}
+  sprinkler_18: {extends: package://srf_simulator/objects/sprinkler.yaml, pose: {x: 19.952, y: 9.739}}
+  smoke_detector_1: {extends: package://srf_simulator/objects/smoke_detector.yaml, pose: {x: 3.933, y: 6.268}}
+  smoke_detector_2: {extends: package://srf_simulator/objects/smoke_detector.yaml, pose: {x: 10.686, y: 6.441}}
+  smoke_detector_3: {extends: package://srf_simulator/objects/smoke_detector.yaml, pose: {x: 16.603, y: 6.676}}
+  ceiling_speaker_1: {extends: package://srf_simulator/objects/ceiling_speaker.yaml, pose: {x: 2.252, y: 11.036}}
+  ceiling_speaker_2: {extends: package://srf_simulator/objects/ceiling_speaker.yaml, pose: {x: 8.507, y: 10.764}}
+  ceiling_speaker_3: {extends: package://srf_simulator/objects/ceiling_speaker.yaml, pose: {x: 14.742, y: 10.9}}
+  ceiling_speaker_4: {extends: package://srf_simulator/objects/ceiling_speaker.yaml, pose: {x: 19.806, y: 11.121}}
+  exit_sign_1: {extends: package://srf_simulator/objects/exit_sign.yaml, pose: {x: 1.2, y: 6, z: 0.2, yaw: 1.5708}}
+  exit_sign_2: {extends: package://srf_simulator/objects/exit_sign.yaml, pose: {x: 20.5, y: 12.8, z: 0.2}}
+  pendant_light_1: {extends: package://srf_simulator/objects/pendant_light.yaml, pose: {x: 3.5, y: 7.2}}
+  pendant_light_2: {extends: package://srf_simulator/objects/pendant_light.yaml, pose: {x: 7.5, y: 7.2}}
+  pendant_light_3: {extends: package://srf_simulator/objects/pendant_light.yaml, pose: {x: 14.5, y: 7.2}}
+  pendant_light_4: {extends: package://srf_simulator/objects/pendant_light.yaml, pose: {x: 18.5, y: 7.2}}
+  wall_segment_1: {extends: package://srf_simulator/worlds/coworking/wall_segment_1.yaml, pose: {x: 1.708}}
+  wall_segment_2: {extends: package://srf_simulator/worlds/coworking/wall_segment_2.yaml, pose: {x: 13.293}}
+  lintel: {body_type: static, pose: {x: 4}, parts: {part_1: {shape: box, size: [1.07, 0.12, 0.75], color: [0.93, 0.93, 0.91], texture: package://srf_simulator/textures/plaster_1.jpg, texture_size: 2, gloss: 0.08, pose: {z: 2.15}}}}
+  door: {extends: package://srf_simulator/objects/door.yaml, pose: {x: 4}, objects: {leaf: {joint: {position: 0.8}}}}
+  wall_segment_3: {extends: package://srf_simulator/worlds/coworking/wall_segment_3.yaml, pose: {x: 14, y: 14}}
+  wall_segment_4: {extends: package://srf_simulator/worlds/coworking/wall_segment_4.yaml, pose: {x: 3, y: 14}}
+  mural_wall: {extends: package://srf_simulator/worlds/coworking/mural_wall.yaml, pose: {y: 10, yaw: 1.5708}}
+  glass_partition: {extends: package://srf_simulator/worlds/coworking/glass_partition.yaml, pose: {y: 3, yaw: 1.5708}}
+  window_wall: {extends: package://srf_simulator/worlds/coworking/window_wall.yaml, pose: {x: 22, y: 7, yaw: -1.5708}}
+  white_column_1: {extends: package://srf_simulator/objects/white_column.yaml, pose: {x: 6, y: 5.5}}
+  white_column_2: {extends: package://srf_simulator/objects/white_column.yaml, pose: {x: 6, y: 9}}
+  white_column_3: {extends: package://srf_simulator/objects/white_column.yaml, pose: {x: 11, y: 5.5}}
+  white_column_4: {extends: package://srf_simulator/objects/white_column.yaml, pose: {x: 11, y: 9}}
+  white_column_5: {extends: package://srf_simulator/objects/white_column.yaml, pose: {x: 16, y: 5.5}}
+  white_column_6: {extends: package://srf_simulator/objects/white_column.yaml, pose: {x: 16, y: 9}}
+  arc_desk: {extends: package://srf_simulator/objects/arc_desk.yaml, seed: 0, pose: {x: 10.987, y: -0.491, yaw: -0.0169}}
+  office_chair_1: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 14.19, y: 2.168, yaw: 0.3301}}
+  pedestal_1: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 15.158, y: 2.213, yaw: -2.555}}
+  monitor_1: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 14.764, y: 2.64, z: 0.75, yaw: -2.4685}}
+  desk_lamp_1: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 14.52, y: 3.281, z: 0.75, yaw: -2.4405}}
+  office_chair_2: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 13.426, y: 2.933, yaw: 0.826}}
+  pedestal_2: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 13.807, y: 3.554, yaw: -2.1774}}
+  laptop_1: {extends: package://srf_simulator/objects/laptop.yaml, pose: {x: 13.705, y: 3.3, z: 0.75, yaw: -2.1723}}
+  office_chair_3: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 12.378, y: 3.546, yaw: 1.5672}}
+  pedestal_3: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 12.965, y: 4.063, yaw: -1.9832}}
+  monitor_2: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 12.657, y: 4.107, z: 0.75, yaw: -1.8805}}
+  desk_lamp_2: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 12.129, y: 4.505, z: 0.75, yaw: -1.9605}}
+  office_chair_4: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 11.343, y: 3.746, yaw: 1.2658}}
+  pedestal_4: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 11.941, y: 4.382, yaw: -1.7652}}
+  laptop_2: {extends: package://srf_simulator/objects/laptop.yaml, pose: {x: 11.402, y: 4.13, z: 0.75, yaw: -1.705}}
+  office_chair_5: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 10.281, y: 3.598, yaw: 1.5434}}
+  pedestal_5: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 10.047, y: 4.368, yaw: -1.3779}}
+  monitor_3: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 10.166, y: 4.252, z: 0.75, yaw: -1.3876}}
+  desk_lamp_3: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 9.447, y: 4.527, z: 0.75, yaw: -1.3504}}
+  office_chair_6: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 9.18, y: 3.385, yaw: 1.5325}}
+  pedestal_6: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 9.048, y: 4.023, yaw: -1.152}}
+  laptop_3: {extends: package://srf_simulator/objects/laptop.yaml, pose: {x: 9.044, y: 3.714, z: 0.75, yaw: -1.1352}}
+  office_chair_7: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 8.238, y: 2.7, yaw: 1.7999}}
+  pedestal_7: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 8.157, y: 3.573, yaw: -0.9664}}
+  monitor_4: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 7.934, y: 3.194, z: 0.75, yaw: -0.9129}}
+  desk_lamp_4: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 7.24, y: 3.066, z: 0.75, yaw: -0.8327}}
+  desk_1: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 3.504, y: 7.248, yaw: 0.0043}}
+  office_chair_8: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 3.115, y: 6.334, yaw: 1.6881}}
+  office_chair_9: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 3.827, y: 6.202, yaw: 1.4526}}
+  pedestal_8: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 4.017, y: 7.188, yaw: -1.6047}}
+  monitor_5: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 2.887, y: 7.339, z: 0.75, yaw: -1.6167}}
+  monitor_6: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 4.097, y: 7.327, z: 0.75, yaw: -1.5351}}
+  desk_lamp_5: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 3.477, y: 7.539, z: 0.75, yaw: -1.6115}}
+  desk_2: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 7.475, y: 7.163, yaw: 0.005}}
+  office_chair_10: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 7.027, y: 6.237, yaw: 1.3289}}
+  office_chair_11: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 7.93, y: 6.288, yaw: 1.9068}}
+  pedestal_9: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 8.067, y: 7.17, yaw: -1.5917}}
+  monitor_7: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 6.855, y: 7.352, z: 0.75, yaw: -1.6049}}
+  monitor_8: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 8.091, y: 7.318, z: 0.75, yaw: -1.5698}}
+  desk_lamp_6: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 7.467, y: 7.491, z: 0.75, yaw: -1.5431}}
+  desk_3: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 14.45, y: 7.171, yaw: -0.0219}}
+  office_chair_12: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 14.058, y: 6.242, yaw: 1.2627}}
+  office_chair_13: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 14.933, y: 6.249, yaw: 1.9035}}
+  pedestal_10: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 15.018, y: 7.175, yaw: -1.5392}}
+  monitor_9: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 13.847, y: 7.344, z: 0.75, yaw: -1.5567}}
+  monitor_10: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 15.061, y: 7.389, z: 0.75, yaw: -1.5744}}
+  desk_lamp_7: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 14.493, y: 7.497, z: 0.75, yaw: -1.5957}}
+  desk_4: {extends: package://srf_simulator/objects/desk.yaml, pose: {x: 18.551, y: 7.251, yaw: -0.0486}}
+  office_chair_14: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 18.043, y: 6.293, yaw: 1.376}}
+  office_chair_15: {extends: package://srf_simulator/objects/office_chair.yaml, articulated: false, pose: {x: 18.821, y: 6.253, yaw: 1.9864}}
+  pedestal_11: {extends: package://srf_simulator/objects/pedestal.yaml, pose: {x: 19.092, y: 7.16, yaw: -1.5749}}
+  monitor_11: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 17.848, y: 7.352, z: 0.75, yaw: -1.5373}}
+  monitor_12: {extends: package://srf_simulator/objects/monitor.yaml, pose: {x: 19.08, y: 7.364, z: 0.75, yaw: -1.5416}}
+  desk_lamp_8: {extends: package://srf_simulator/objects/desk_lamp.yaml, pose: {x: 18.481, y: 7.501, z: 0.75, yaw: -1.5976}}
+  step_platform: {extends: package://srf_simulator/worlds/coworking/step_platform.yaml, pose: {x: 11, y: 12.3}}
+  reception_counter: {extends: package://srf_simulator/objects/reception_counter.yaml, pose: {x: 19.01, y: 11.501, yaw: -0.0227}}
+  gabion: {extends: package://srf_simulator/objects/gabion.yaml, pose: {x: 19.811, y: 3.783, yaw: 0.011}}
+  olive_tree: {extends: package://srf_simulator/objects/olive_tree.yaml, pose: {x: 19.739, y: 4.642, yaw: -1.7299}}
+  potted_plant_1: {extends: package://srf_simulator/objects/potted_plant.yaml, pose: {x: 1.017, y: 0.996, yaw: 0.8836}}
+  potted_plant_2: {extends: package://srf_simulator/objects/potted_plant.yaml, pose: {x: 20.906, y: 13.09, yaw: 2.0581}}
+  potted_plant_3: {extends: package://srf_simulator/objects/potted_plant.yaml, pose: {x: 4.985, y: 12.881, yaw: 0.5043}}
+  potted_plant_4: {extends: package://srf_simulator/objects/potted_plant.yaml, pose: {x: 16.412, y: 7.626, yaw: -2.9102}}
+  potted_plant_5: {extends: package://srf_simulator/objects/potted_plant.yaml, pose: {x: 20.93, y: 7.937, yaw: -0.256}}
+  floor_outlet_1: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 3.904, y: 6.818, yaw: 2.8827}}
+  floor_outlet_2: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 7.951, y: 6.785, yaw: 2.8636}}
+  floor_outlet_3: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 14.705, y: 6.808, yaw: 2.89}}
+  floor_outlet_4: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 18.832, y: 6.795, yaw: 2.8726}}
+  floor_outlet_5: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 13.742, y: 2.615, yaw: 0.7854}}
+  floor_outlet_6: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 11.817, y: 3.569, yaw: 1.309}}
+  floor_outlet_7: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 9.673, y: 3.433, yaw: 1.8326}}
+  floor_outlet_8: {extends: package://srf_simulator/objects/floor_outlet.yaml, pose: {x: 7.885, y: 2.242, yaw: 2.3562}}
+  floor_damage_1: {extends: package://srf_simulator/objects/floor_damage.yaml, pose: {x: 10.252, y: 5.488}}
+  floor_damage_2: {extends: package://srf_simulator/objects/floor_damage.yaml, pose: {x: 2.066, y: 1.769}}
+  floor_damage_3: {extends: package://srf_simulator/objects/floor_damage.yaml, pose: {x: 2.798, y: 8.738}}
+  litter_1: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 20.465, y: 7.95}}
+  litter_2: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 12.873, y: 3.612}}
+  litter_3: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 13.346, y: 5.183}}
+  litter_4: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 16.303, y: 5.31}}
+  litter_5: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 7.828, y: 5.025}}
+  litter_6: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 20.803, y: 2.909}}
+  litter_7: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 2.88, y: 3.875}}
+  litter_8: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 10.135, y: 3.586}}
+  litter_9: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 6.03, y: 8.353}}
+  litter_10: {extends: package://srf_simulator/objects/litter.yaml, pose: {x: 10.523, y: 3.963}}
+robots:
+  body: {extends: ../robots/handheld.yaml, pose: {x: 2.5, y: 2.5}}

@@ -140,9 +140,9 @@ SRF_DEFAULT_WS_VIZ_WEB_BIND=0.0.0.0 ./run-viz-web.sh   # other devices too: ente
 ./stop-simulator.sh
 ```
 
-- Options: `--world FILE.yaml` (default `configs/worlds/maze.yaml`), `--pucks`, `--seed`, `--no-noise`, `--slam`, `--arm` (on by default), `--config`, `--duration`.
-- The robot (its URDF and how it moves) is in `configs/robots/turtlebot.yaml`.
-- Edit the world by hand, or in the world editor: `srf_simulator_editor configs/worlds/maze.yaml --package default_ws_description=engine/description/default_ws_description`.
+- Options: `--world FILE.yaml` (default `configs/simulator/worlds/maze.yaml`), `--pucks`, `--seed`, `--no-noise`, `--slam`, `--arm` (on by default), `--config`, `--duration`.
+- The robot (its URDF and how it moves) is in `configs/simulator/robots/turtlebot.yaml`.
+- Edit the world by hand, or in the world editor: `srf_simulator_editor configs/simulator/worlds/maze.yaml --package default_ws_description=configs/robots/default_ws_description`.
 - The simulator has no `--record` option. Record from the robot, or use [srf bag](../../libs/srf/docs/bag.md).
 
 ## Other parts

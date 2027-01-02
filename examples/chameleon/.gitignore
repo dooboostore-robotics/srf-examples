@@ -1,8 +1,9 @@
 build/
 # what the app makes: maps, the address of this computer
 artifacts/*
-!/artifacts/lang/
 !/artifacts/viz/
+# what ml/ has learned
+!/artifacts/ml/
 firmware/*/build/
 # secret keys (srf key new secrets/app.key)
 secrets/

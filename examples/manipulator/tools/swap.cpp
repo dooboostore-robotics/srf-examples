@@ -1,4 +1,4 @@
-// 제어기를 도는 중에 바꿔 끼우며 같은 목표들을 보낸다: MoveIt (궤적 제어기) → 배운 정책 하나 → 다른 정책 → 다시 MoveIt
+// 팔을 움직이는 것을 도는 중에 바꿔 가며 같은 목표들을 보낸다: MoveIt (궤적 제어기) → 배운 정책 하나 → 다른 정책 → 다시 MoveIt
 //   swap --config configs/app.yaml --policies DIR[,DIR…] [--targets 20] [--seconds 6] [--speed 4] [--seed 1] [--physics FILE]     (물건 없는 작업대: 정책은 물건을 모른다)
 //   한 줄 = 목표 하나. 끝에 정책마다의 합계
 #include <cstdio>
@@ -29,13 +29,9 @@ int run(const srf_engine::Args& args) {
   for (std::string folder; std::getline(list, folder, ',');) names.push_back(folder);
   names.push_back("moveit");
 
-  std::string on = tools::kTrajectory;
   std::vector<std::string> totals;
   for (const auto& name : names) {
-    const std::string wanted = name == "moveit" ? tools::kTrajectory : tools::kPolicy;
     if (name != "moveit") bench.use_policy(std::filesystem::absolute(name));  // 켜진 채로 정책만 바뀐다
-    if (wanted != on && !bench.switch_to(wanted, on)) throw std::runtime_error("제어기를 못 바꿨다: " + on + " → " + wanted);
-    on = wanted;
     const std::string label = name == "moveit" ? name : std::filesystem::path(name).filename().string();
     int arrived = 0;
     double time = 0.0, off = 0.0, deg = 0.0, fastest = 0.0;

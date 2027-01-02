@@ -32,7 +32,7 @@ No ROS node runs here, but ROS 2 has to be installed: `make-config.sh` finds the
 | `./run-move.sh` | Moves some joints from the command line. `SERVER=127.0.0.1:9000` |
 | `./run-tests.sh` | The collision check with the shape of the real robot, the arm commands of the page, steering by phone, and the IK of the page (needs `node`). No arms |
 
-`configs/arms.yaml`: body, CAN interfaces, controllers, speed limits, tips. `configs/arms_simulator.yaml`, `teleop_simulator.yaml`: what differs in the simulator (faster; a push of the phone moves the hand). `configs/robots/openarm_v1.yaml`: motors of the simulator. `configs/worlds/stand.yaml`: what stands around it. `configs/phones.yaml`, `sensor_stream.yaml`, `teleop.yaml`: [the iPhones](#iphones).
+`configs/arms.yaml`: body, CAN interfaces, controllers, speed limits, tips. `configs/arms_simulator.yaml`, `teleop_simulator.yaml`: what differs in the simulator (faster; a push of the phone moves the hand). `configs/simulator/robots/openarm_v1.yaml`: motors of the simulator. `configs/simulator/worlds/stand.yaml`: what stands around it. `configs/phones.yaml`, `sensor_stream.yaml`, `teleop.yaml`: [the iPhones](#iphones).
 
 ## Run it in the simulator
 

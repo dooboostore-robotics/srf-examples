@@ -307,7 +307,6 @@ export function init(host) {
   });
 
   const armStages = {
-    switching: t('default-ws.arm.switching'),
     planning: t('default-ws.arm.planning'),
     replanning: t('default-ws.arm.replanning'),
     executing: t('default-ws.arm.executing'),

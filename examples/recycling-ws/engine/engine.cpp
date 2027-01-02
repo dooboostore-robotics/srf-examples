@@ -18,7 +18,10 @@
 
 #include "srf_engine/util/env.hpp"
 #include "nodes/artifacts.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/diff_drive_controller_node.hpp"
+#include "srf_control/nodes/forward_command_controller_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
+#include "srf_control/nodes/joint_trajectory_controller_node.hpp"
 #include "srf_cartographer/nodes/cartographer_node.hpp"
 #include "srf_point_cloud_reconstruction/nodes/point_cloud_reconstruction_node.hpp"
 #include "srf_nav/nodes/collision_monitor_node.hpp"
@@ -47,11 +50,11 @@
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/urdf.hpp"
 
-#include "opencr_srf/opencr_control.hpp"
+#include "opencr_srf/devices/control/opencr_control.hpp"
 #include "opencr_srf/nodes/e_stop_node.hpp"
 #include "opencr_srf/nodes/opencr_node.hpp"
-#include "lds03_srf/lds_base_hardware.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "cartographer_parameters.hpp"
 #include "nodes/status/robot_status_node.hpp"
 #include "nodes/mission/mission_manager_node.hpp"
@@ -64,7 +67,7 @@
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "realsense_srf/nodes/realsense_node.hpp"
 
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 
 namespace srf_recycling_ws {
 
@@ -195,49 +198,17 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
   mission_manager_ = std::make_unique<MissionManagerNode>(context_, options_.aim_offset,
                                                      options_.camera_color_hfov_deg);  // 분리수거 미션 (docs/mission.md)
 
-  std::vector<std::string> controller_plugins{"joint_state_broadcaster", "diff_drive_controller"};
+  using Parameters = std::map<std::string, srf_engine::ParamValue>;
+  auto& base = opencr_node_->control();
+  const double rate = 1.0 / options_.control_period;
+  controllers_.push_back(std::make_unique<srf_control::JointStateBroadcasterNode>(context_, base, "joint_state_broadcaster", Parameters{{"update_rate", rate}}));
+  controllers_.push_back(std::make_unique<srf_control::DiffDriveControllerNode>(context_, base, "diff_drive_controller",  // odom → base_footprint 는 EKF 가 낸다
+      Parameters{{"update_rate", rate}, {"wheel_separation", options_.wheel_separation}, {"wheel_radius", options_.wheel_radius}, {"odom_publish_rate", 50.0}}));
+  // 팔: 관절에 쓰는 것은 arm_command_controller 하나. 누가 움직일지는 joint_state_mux 의 우선순위 (MoveIt 10 · servo 40 · 미션 50 · 손 조작 100)
   if (options_.enable_arm) {
-    controller_plugins.push_back("joint_trajectory_controller");
-    controller_plugins.push_back("arm_command_controller");
-  }
-  std::map<std::string, srf_engine::ParamValue> controller_params{
-      {"update_rate", 100.0},
-      {"controller_plugins", controller_plugins},
-      {"joint_state_broadcaster.type",
-       std::string("joint_state_broadcaster/JointStateBroadcaster")},
-      {"joint_trajectory_controller.type",
-       std::string("joint_trajectory_controller/JointTrajectoryController")},
-      {"joint_trajectory_controller.joints",
-       std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}},
-      {"joint_trajectory_controller.goal_time_tolerance", 0.5},
-      {"joint_trajectory_controller.command_topic", std::string("arm_joint_command_moveit")},  // → joint_state_mux → arm_command_controller
-      {"diff_drive_controller.type", std::string("diff_drive_controller/DiffDriveController")},
-      {"diff_drive_controller.wheel_separation", options_.wheel_separation},
-      {"diff_drive_controller.wheel_radius", options_.wheel_radius},
-      {"diff_drive_controller.left_wheel", std::string("wheel_left_joint")},
-      {"diff_drive_controller.right_wheel", std::string("wheel_right_joint")},
-      {"diff_drive_controller.cmd_vel_topic", std::string("cmd_vel")},
-      {"diff_drive_controller.odom_topic", std::string("odom")},
-      {"diff_drive_controller.odom_frame", std::string("odom")},
-      {"diff_drive_controller.base_frame", std::string("base_footprint")},
-      {"diff_drive_controller.publish_tf", false},
-      {"diff_drive_controller.command_timeout", 0.5},
-      {"diff_drive_controller.odom_publish_rate", 50.0},
-      {"arm_command_controller.type",
-       std::string("forward_command_controller/ForwardCommandController")},
-      {"arm_command_controller.joints",
-       std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}},
-      {"arm_command_controller.command_topic", std::string("arm_joint_command")},
-      {"arm_command_controller.auto_activate", true}};  // 늘 켠다 — 누가 팔을 움직일지는 joint_state_mux 우선순위 (MoveIt 10 · 손 조작 100)
-  if (!options_.enable_arm) {
-    controller_params.erase("joint_trajectory_controller.type");
-    controller_params.erase("joint_trajectory_controller.joints");
-    controller_params.erase("joint_trajectory_controller.goal_time_tolerance");
-    controller_params.erase("joint_trajectory_controller.command_topic");
-    controller_params.erase("arm_command_controller.type");
-    controller_params.erase("arm_command_controller.joints");
-    controller_params.erase("arm_command_controller.command_topic");
-    controller_params.erase("arm_command_controller.auto_activate");
+    const std::vector<std::string> joints{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"};
+    controllers_.push_back(std::make_unique<srf_control::JointTrajectoryControllerNode>(context_, base, "joint_trajectory_controller", Parameters{{"update_rate", rate}, {"joints", joints}, {"command_topic", std::string("arm_joint_command_moveit")}}));
+    controllers_.push_back(std::make_unique<srf_control::ForwardCommandControllerNode>(context_, base, "arm_command_controller", Parameters{{"update_rate", rate}, {"joints", joints}}));
   }
   // 팔 관절 한계 (MoveIt 과 arm_servo 가 같이 쓴다)
   const std::vector<double> arm_lower_limits(kArmLower.begin(), kArmLower.end());  // 네 관절 모두 ±180° (mission_policy.hpp — ROBOTIS ±0.57π 등 → 사용자 2026-12-10 "다 풀어봐")
@@ -248,8 +219,6 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
         context_, "arm_servo",
         std::map<std::string, srf_engine::ParamValue>{{"lower_limits", arm_lower_limits}, {"upper_limits", arm_upper_limits}});
   }
-  controller_manager_ = std::make_unique<srf_control::ControllerManagerNode>(
-      context_, "controller_manager", controller_params, opencr_node_->control());
 
   ekf_ = std::make_unique<srf_localization::EkfNode>(
       context_, "ekf_filter_node",
@@ -287,8 +256,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
         {"planner.plugin", std::string("srf_moveit/CartesianPlanner")},
         {"controller_manager.plugin", std::string("srf_moveit/SimpleControllerManager")},
         {"controller_manager.action",
-         std::string("joint_trajectory_controller/follow_joint_trajectory")},
-        {"controller_manager.manual_controller", std::string("")}};  // 손 조작 컨트롤러를 끄지 않는다 (joint_state_mux 가 고른다)
+         std::string("joint_trajectory_controller/follow_joint_trajectory")}};
     {  // 이름 붙은 팔 자세 (stow · cruise …) — artifacts/srf_recycling_ws/configs/poses/manipulator.json 을 moveit_planner 에 (preset 이름으로 찾는다)
       std::string error;
       std::vector<std::string> names;
@@ -530,10 +498,6 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
           {"ignore_topics", std::vector<std::string>{"cmd_vel_recycle"}}});
   }
 
-  // 센서 · 제어는 드라이버 노드가 context 의 매니저에 이미 붙였다. 컨트롤러 갱신만 제어 루프에 건다
-  context_.devices().set_control_hook(
-      [this](double time, double period) { controller_manager_->update(time, period); },
-      options_.control_period);
 }
 
 Engine::~Engine() {

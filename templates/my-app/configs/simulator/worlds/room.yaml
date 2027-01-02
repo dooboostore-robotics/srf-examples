@@ -1,0 +1,12 @@
+# A room of 6 x 4 m with a box and a barrel, and the app's robot. Edit by hand, or: srf_simulator_editor configs/simulator/worlds/room.yaml --package my_app_description=configs/robots/my_app_description
+# Lengths m, angles rad
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}
+objects:
+  north: {extends: package://srf_simulator/objects/wall.yaml, size: [6.2, 0.1, 1.0], pose: {y: 2.05}}
+  south: {extends: package://srf_simulator/objects/wall.yaml, size: [6.2, 0.1, 1.0], pose: {y: -2.05}}
+  east: {extends: package://srf_simulator/objects/wall.yaml, size: [4.0, 0.1, 1.0], pose: {x: 3.05, yaw: 1.570796}}
+  west: {extends: package://srf_simulator/objects/wall.yaml, size: [4.0, 0.1, 1.0], pose: {x: -3.05, yaw: 1.570796}}
+  box: {extends: package://srf_simulator/objects/box.yaml, size: [0.4, 0.3, 0.3], pose: {x: 1.4, y: 0.7}}
+  barrel: {extends: package://srf_simulator/objects/barrel.yaml, pose: {x: -1.5, y: -1.0}}
+robots:   # name = the app's name
+  my_app: {extends: ../robots/turtlebot.yaml, pose: {x: 0.02, y: 0.02}}

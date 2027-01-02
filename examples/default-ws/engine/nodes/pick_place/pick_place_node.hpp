@@ -43,7 +43,6 @@ class PickPlaceNode final : public srf_engine::Node {
   srf_engine::msgs::String handle_command(const srf_engine::msgs::String& request);
   void worker_loop();
   void publish_status(std::uint64_t id, const std::string& stage, srf_engine::Json extra = srf_engine::Json::object());
-  bool switch_arm(std::string& error);
   bool move_to(std::uint64_t id, const std::string& stage, double x, double y,
                double z, double pitch_deg, double grip_m, std::string& error);
   bool pick(std::uint64_t id, const std::string& color, std::string& error);

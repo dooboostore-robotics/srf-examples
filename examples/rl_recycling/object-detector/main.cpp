@@ -45,7 +45,7 @@
 #include "srf_simulator/scene/gpu_scene_view.hpp"
 
 #ifndef RL_RECYCLING_URDF_PATH
-#define RL_RECYCLING_URDF_PATH "engine/description/rl_recycling_description/urdf/turtlebot3_manipulation.urdf"
+#define RL_RECYCLING_URDF_PATH "configs/robots/rl_recycling_description/urdf/turtlebot3_manipulation.urdf"
 #endif
 #ifndef RL_RECYCLING_CALIBRATION_DIR
 #define RL_RECYCLING_CALIBRATION_DIR "artifacts/rl_recycling/configs"

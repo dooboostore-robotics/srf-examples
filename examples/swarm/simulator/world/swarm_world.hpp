@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "simulator/hardwares/simulated_light_hardware.hpp"
+#include "simulator/hardware/simulated_light_hardware.hpp"
 #include "srf_simulator/render/scene_renderer.hpp"
 #include "srf_simulator/render/scene_source.hpp"
 #include "srf_simulator/world.hpp"

@@ -29,7 +29,7 @@ set_source_files_properties(dataset.cpp PROPERTIES
 target_include_directories(data_make PRIVATE ${app}/simulator ${app}/engine)
 target_compile_definitions(data_make PRIVATE
   RL_RECYCLING_APP_CONFIG="${app}/configs/app.yaml"
-  RL_RECYCLING_URDF_PATH="${app}/engine/description/rl_recycling_description/urdf/turtlebot3_manipulation.urdf"
+  RL_RECYCLING_URDF_PATH="${app}/configs/robots/rl_recycling_description/urdf/turtlebot3_manipulation.urdf"
   DATA_MAKE_TEXTURES="${libs}/srf-simulator/data/textures")
 target_compile_options(data_make PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(data_make PRIVATE srf_map::srf_map srf_nav::srf_nav srf_simulator::srf_simulator srf_simulator::robots srf_simulator::assets srf_simulator::render

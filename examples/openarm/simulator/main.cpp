@@ -13,7 +13,7 @@
 #include "engine/robot.hpp"
 #include "engine/teleop/phone_teleop.hpp"
 #include "openarm_srf/arms/arms_config.hpp"
-#include "openarm_srf/simulator/simulated_openarm_hardware.hpp"
+#include "openarm_srf/simulator/hardware/simulated_openarm_hardware.hpp"
 #include "simulator/truth_window.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
@@ -82,7 +82,7 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless"});
   if (args.help() || !args.value("--config") || !args.value("--world")) {
-    std::fprintf(stderr, "usage: simulator --config configs/app.yaml --world configs/worlds/stand.yaml [--name openarm] [--port 9000] [--bind 127.0.0.1] [--headless]\n");
+    std::fprintf(stderr, "usage: simulator --config configs/app.yaml --world configs/simulator/worlds/stand.yaml [--name openarm] [--port 9000] [--bind 127.0.0.1] [--headless]\n");
     return args.help() ? 0 : 2;
   }
   try {

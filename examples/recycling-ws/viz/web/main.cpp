@@ -338,6 +338,7 @@ int main(int argc, char** argv) {
   app_options.network = std::move(network);
   const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
   app_options.packages = config.packages();     // --config: /package/… 로봇 메시
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, options.peer_port != 0, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_engine::App app(nullptr, app_options);
   srf_manipulation::register_codecs();  // moveit/* · arm/reset RPC 가 로봇으로 보낸다

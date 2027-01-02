@@ -34,7 +34,7 @@
 #include "floor_pose.hpp"
 #include "phone_align_collector.hpp"
 #include "iphone_srf/nodes/sensor_stream/sensor_stream_node.hpp"
-#include "realsense_srf/realsense_base_hardware.hpp"
+#include "realsense_srf/hardware/realsense_base_hardware.hpp"
 #include "srf/bag/mcap.hpp"
 #include "srf/bag/recorder.hpp"
 #include "srf_engine/app.hpp"

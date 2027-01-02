@@ -1,5 +1,5 @@
 #pragma once
-// 분리수거 시설 월드 (2.4 × 2.0 m 미로, MuJoCo 물리): 월드 파일 configs/worlds/recycling-facility.yaml (srf-simulator 의 시설: 카펫 · 테이프 · 아크릴 벽판 · 기둥 · 수거함 3개. 그리고 로봇) + 골판지 상자 (장애물).
+// 분리수거 시설 월드 (2.4 × 2.0 m 미로, MuJoCo 물리): 월드 파일 configs/simulator/worlds/recycling-facility.yaml (srf-simulator 의 시설: 카펫 · 테이프 · 아크릴 벽판 · 기둥 · 수거함 3개. 그리고 로봇) + 골판지 상자 (장애물).
 //   미션 (물품 · 분류 · 채점 · 장면) 은 이 월드를 상속한 RecyclingWorld 가 채운다.
 //   진실 판정: 로봇 몸이 박스 · 벽에 닿은 횟수 (감점), 벽 · 설비의 점유 지도.
 #include <algorithm>
@@ -110,7 +110,7 @@ struct RecyclingFacilityLayout {
 
 class RecyclingFacilityWorld : public srf_simulator::World, public srf_simulator::render::SceneSource {
  public:
-  // file: 월드 파일 (비면 configs/worlds/recycling-facility.yaml), app_config: package:// 를 푸는 app.yaml (비면 configs/app.yaml)
+  // file: 월드 파일 (비면 configs/simulator/worlds/recycling-facility.yaml), app_config: package:// 를 푸는 app.yaml (비면 configs/app.yaml)
   explicit RecyclingFacilityWorld(const std::string& file = {}, const std::string& app_config = {});
 
   // 월드 파일의 로봇. 월드에는 부르는 쪽이 넣는다 (장면을 흩뿌린 뒤에: 씨마다의 배치와 물리 번호가 그대로이게)

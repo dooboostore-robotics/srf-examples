@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "openarm_srf/openarm_base_hardware.hpp"
+#include "openarm_srf/hardware/openarm_base_hardware.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/urdf.hpp"

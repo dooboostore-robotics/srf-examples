@@ -1,8 +1,10 @@
 import { t } from 'srf-viz/i18n';
-import defineLegs, { type Ask, type Body, type Legs, type Pose, type Walk } from './Legs.ts';
+import { DeviceStatus } from 'srf-viz/device_status';
+import { BOARDS, type Board, type State } from './Joints.ts';
+import defineLegs, { type Ask, type Body, type Legs, type Limits, type Pose, type Walk } from './Legs.ts';
 
 const POSE = 12;  // geometry_msgs/PoseStamped on the wire
-const NODE = 'controller_manager', FEET = 'walk_controller.feet', SHAPE = 'walk_controller.shape', SPEED = 'walk_controller.speed', STEP = { 1: 'walk_controller.step_length', 2: 'walk_controller.pairs.step_length' };
+const NODE = 'walk_controller', POLICY = 'policy', FEET = 'feet', SHAPE = 'shape', SPEED = 'speed', STEP = { 1: 'step_length', 2: 'pairs.step_length' };
 const DEGREES = 180 / Math.PI;
 type Answer = { success: boolean; message: string };
 type PoseStamped = { pose: { position: { z: number }; orientation: { x: number; y: number; z: number; w: number } } };
@@ -14,7 +16,9 @@ export type LegsHost = {
   callService(name: 'legs/pose', params: { name: Pose }): Promise<Answer>;
   getParameters(node: string, names: string[]): Promise<{ values?: Record<string, number | string> }>;
   setParameters(node: string, parameters: Record<string, number | string>): Promise<{ results?: SrfViz.ParameterResult[] }>;
+  subscribe(name: 'diagnostics', callback: (message: SrfViz.Messages[10]) => void): () => void;
   subscribe(name: 'pick_status', callback: (message: { data: string }) => void): () => void;
+  subscribe(name: 'joint_states', callback: (message: State) => void): () => void;
   subscribe(name: 'body_pose_state', callback: (message: PoseStamped) => void): () => void;
 } & SrfViz.Host;
 
@@ -22,23 +26,34 @@ export type LegsHost = {
 export class LegsPlugin implements SrfViz.PluginDefinition {
   readonly menu: SrfViz.PluginMenu<Legs>;
 
-  constructor(private readonly host: LegsHost) {
+  constructor(private readonly host: LegsHost, limits: Limits) {
     const panel = host.window.document.createElement(defineLegs(host.window)) as Legs;
+    panel.limits = limits;
     const why = (answer: Promise<Answer>) => answer.then(({ success, message }) => success ? '' : message, (error: Error) => error.message);
     panel.ask = (what) => why(host.callService(`legs/${what}`));
     panel.pose = (name) => why(host.callService('legs/pose', { name }));
     panel.hold = (body) => this.hold(body);
     let feet: Walk['feet'] = 2;  // each way to walk has its own step
-    const readWalk = () => host.getParameters(NODE, [FEET, SHAPE, SPEED, STEP[1], STEP[2]]).then(({ values }) => {
+    let asked = 0, known = false;  // an App that has just started does not answer yet: asked again while it tells how it stands
+    const readWalk = () => (asked = Date.now(), host.getParameters(NODE, [POLICY, FEET, SHAPE, SPEED, STEP[1], STEP[2]])).then(({ values }) => {
+      known = Boolean(values?.[FEET]);
       if (!values?.[FEET]) return panel.showWalk(null);
       feet = values[FEET] as Walk['feet'];
-      panel.showWalk({ feet, shape: values[SHAPE] as Walk['shape'], step: Number(values[STEP[feet]]), speed: Number(values[SPEED]) });
-    }, () => panel.showWalk(null));
-    panel.walk = (walk) => host.setParameters(NODE, walk.feet ? { [FEET]: walk.feet } : walk.step ? { [STEP[feet]]: walk.step } : walk.speed ? { [SPEED]: walk.speed } : { [SHAPE]: walk.shape! })
+      panel.showWalk({ policy: values[POLICY] as Walk['policy'], feet, shape: values[SHAPE] as Walk['shape'], step: Number(values[STEP[feet]]), speed: Number(values[SPEED]) });
+    }, () => { known = false; panel.showWalk(null); });
+    panel.walk = (walk) => host.setParameters(NODE, walk.policy ? { [POLICY]: walk.policy } : walk.feet ? { [FEET]: walk.feet } : walk.step ? { [STEP[feet]]: walk.step } : walk.speed ? { [SPEED]: walk.speed } : { [SHAPE]: walk.shape! })
       .then(({ results }) => results?.[0]?.successful ? '' : results?.[0]?.reason || '?', (error: Error) => error.message).finally(readWalk);
-    host.subscribe('body_pose_state', ({ pose }) => panel.show(read(pose)));
+    host.subscribe('body_pose_state', ({ pose }) => {
+      panel.show(read(pose));
+      if (!known && Date.now() - asked > 2000) readWalk();
+    });
+    host.subscribe('joint_states', (state) => panel.showJoints(state));
+    for (const board of Object.keys(BOARDS) as Board[]) {
+      const status = new DeviceStatus(host, `OpenCR ${board}`, () => panel.showBoard(board, { current: Number(status.value('supply_current')), limit: Number(status.value('supply_limit')) }));
+    }
+    const walking = new DeviceStatus(host, 'Walk', () => panel.showWalking({ step: Number(walking.value('step_length')), speed: Number(walking.value('speed')), shape: String(walking.value('shape')), blocked: String(walking.value('blocked') ?? ''), height: Number(walking.value('step')), learned: walking.value('learned') === 'ready' }));
     host.subscribe('pick_status', ({ data }) => panel.showPick(String(data || '')));
-    host.references.subscribe(() => { panel.show(null); panel.showPick(''); readWalk(); });
+    host.references.subscribe(() => { panel.show(null); panel.showWalking(null); panel.showJoints(null); for (const board of Object.keys(BOARDS) as Board[]) panel.showBoard(board, null); panel.showPick(''); readWalk(); });
     this.menu = { title: t('chameleon.legs.title'), factory: panel };
   }
 

@@ -83,7 +83,7 @@ SRF does not add a namespace to service names. The name you give is the name tha
 | Kind | Examples |
 |---|---|
 | Subsystem API | `llm/command`, `pick/command`, `nav/hide`, `vla/command`, `vlm/query` |
-| Node internal | `controller_manager/switch_controller`, `move_group/scrub` |
+| Node internal | `move_group/scrub` |
 | Older flat names | `buzzer`, `buzzer/melody`, `arm/stop` (in `robot_status`) |
 
 ## 6. How the arm picks up an object
@@ -91,9 +91,8 @@ SRF does not add a namespace to service names. The name you give is the name tha
 1. `pick` goes to `pick/command`, and the `pick_place` worker takes it.
 2. If the object is more than 0.80 m away, nav2 drives to a standoff in front of it.
 3. Within 0.80 m, the robot moves in with local steps.
-4. The worker switches to `joint_trajectory_controller` (`controller_manager/switch_controller`).
-5. MoveIt runs the joint-space steps (`move_action`): approach, descend, close, lift.
-6. The result's `error_code` is checked. An error is sent on `pick/status`.
+4. MoveIt runs the joint-space steps (`move_action`): approach, descend, close, lift.
+5. The result's `error_code` is checked. An error is sent on `pick/status`.
 
 Details: [manipulator.md](manipulator.md).
 

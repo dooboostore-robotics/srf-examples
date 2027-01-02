@@ -1,6 +1,5 @@
 build/
 artifacts/*
-!artifacts/lang/
 !artifacts/viz/
 # 열쇠와, 열쇠를 채운 설정 (make-keys.sh)
 secrets/

@@ -7,7 +7,7 @@
 namespace manipulator::twin {
 
 namespace {
-constexpr const char *kRobot = "arm";  // configs/robots 의 파일 이름
+constexpr const char *kRobot = "arm";  // configs/simulator/robots 의 파일 이름
 constexpr std::array<const char*, 4> kMoved{"link2", "link3", "link4", "link5"};  // joint1 … joint4 가 움직이는 link
 constexpr std::array<const char*, 2> kArmLinks{"link3", "link4"};
 constexpr std::array<const char*, 5> kGripperLinks{"link5", "wrist_bracket", "camera_link", "gripper_left_link", "gripper_right_link"};

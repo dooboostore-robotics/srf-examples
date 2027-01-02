@@ -25,7 +25,7 @@ srf_default_ws_simulator [--port 9000] [--duration SEC] [--world FILE.yaml] [--p
                          [--seed N] [--no-noise] [--slam] [--arm] [--config APP_YAML]
 ```
 
-- `--world FILE`: the world file. Default is `configs/worlds/maze.yaml`.
+- `--world FILE`: the world file. Default is `configs/simulator/worlds/maze.yaml`.
 - `--pucks N`: keep only `puck_1` … `puck_N` from the world. Without it, the file is used as is (`maze.yaml` has `puck_1` … `puck_10`).
   `yellow_puck` stays in every case. `--pucks 0` leaves only the yellow puck.
 - `--seed N`: random seed. Default 42.

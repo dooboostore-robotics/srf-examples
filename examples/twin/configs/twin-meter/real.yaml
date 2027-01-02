@@ -4,6 +4,6 @@ configs:
   world: ./world.yaml
   slam: ./slam.yaml
 packages:
-  twin_description: ../../engine/description/twin_description
+  twin_description: ../../configs/robots/twin_description
 network:
   security: false

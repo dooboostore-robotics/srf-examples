@@ -232,8 +232,7 @@ It is **time-based**, not based on an odom target.
 | `show` | 8 s | drive dance + `party` melody + 5-joint wave |
 | `wave` | 3 s | in place + 5-joint wave |
 
-- `show` and `wave` switch to `arm_command_controller` and send `arm_joint_command` at 5 Hz.
-  When they end, the controller goes back to `joint_trajectory_controller`.
+- `show` and `wave` send `arm_joint_command_mission` at 5 Hz. `joint_state_mux` lets it win over MoveIt until 0.5 s after the last one.
 - `정지` / `stop` → `emergency_stop()` → `dance_cancel_=true` → zero at once.
 - The worker is busy during a dance, so the next command waits until it ends.
 - collision_monitor can stop the robot first if it sees a wall.
@@ -241,8 +240,6 @@ It is **time-based**, not based on an odom target.
 ## 9. arm_preset
 
 - Sends a goal with `preset=home|stow` to MoveIt's `move_action` (`srf_manipulation::MOVE_ACTION`).
-- Before the move, it switches on `joint_trajectory_controller` with `controller_manager/switch_controller`.
-  Strictness is 0 (best effort). An earlier strictness of 1 failed the switch when `arm_command_controller` was off, and the arm did not move.
 - The result goes to `llm/status` as feedback (`moveit`) and a final done or error.
 
 ## 10. Status and errors

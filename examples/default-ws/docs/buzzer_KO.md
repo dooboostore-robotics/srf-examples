@@ -12,7 +12,7 @@
 | [robot_status_node.cpp](../engine/nodes/robot_status/robot_status_node.cpp) | `buzzer`, `buzzer/melody` 서비스, 멜로디 표, 멜로디 타이머 |
 | [command_rules.cpp](../engine/nodes/llm_input/command_rules.cpp) | 자연어 키워드 → `buzzer` intent 와 melody |
 | [buzzer.hpp](../../../libs/opencr-srf/include/opencr_srf/buzzer.hpp) | `buzzer` 서비스의 요청 · 응답 타입 (`opencr_srf/srv/Buzzer`) |
-| [opencr_hardware.cpp](../../../libs/opencr-srf/src/opencr_hardware.cpp) | `B,<Hz>,<ms>` 전송 |
+| [opencr_hardware.cpp](../../../libs/opencr-srf/src/hardware/opencr_hardware.cpp) | `B,<Hz>,<ms>` 전송 |
 | [turtlebot_opencr.ino](../firmware/pak/turtlebot_opencr/turtlebot_opencr.ino) | `tone(BDPIN_BUZZER, hz, ms)` |
 | [simulated_buzzer.cpp](../../../libs/opencr-srf/simulator/src/simulated_buzzer.cpp) | 시뮬레이터 소리 (Qt `QAudioSink`) |
 | [ai.js](../viz/web/www/plugins/ai.js) | AI 패널의 Mario, 성공음 버튼 |

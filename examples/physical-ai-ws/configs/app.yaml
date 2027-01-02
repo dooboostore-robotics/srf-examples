@@ -1,4 +1,4 @@
 # 월드 파일의 package://<패키지>/<경로> 를 푸는 표 (시뮬레이터 · 도구가 읽는다). ./ · ../ 는 이 파일 기준, 앞에 없으면 base: 칸 (안 적으면 configs/ 를 가진 폴더) 기준
 #   로봇의 몸 (URDF · SRDF · 메시) 은 이 ws 의 복사본이다: 이 로봇에 맞게 고친다
 packages:
-  physical_ai_description: ../engine/description/physical_ai_description
+  physical_ai_description: ./robots/physical_ai_description

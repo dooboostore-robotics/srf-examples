@@ -4,5 +4,6 @@ configs:
   phones: ./phones.yaml        # 와이파이로 붙는 아이폰
   sensor_stream: ./sensor_stream.yaml  # 모든 폰에 똑같은 값
   teleop: ./teleop.yaml        # 폰 → 팔
+lang: ./lang  # 화면의 글, 언어마다 파일 하나
 network:
   security: false  # 개발 중: 누구나 붙는다. 그래서 문은 기본으로 이 컴퓨터 안에만 연다 (--bind). robot 은 이대로 밖에 열면 켜지지 않는다

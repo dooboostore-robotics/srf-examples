@@ -19,9 +19,9 @@ add_subdirectory(${_libs}/srf-tf/viz srf_tf_viz_build)  # 2D · 3D 지도에 드
 add_library(swarm_engine INTERFACE)
 target_include_directories(swarm_engine INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(swarm_engine INTERFACE srf_drone_swarm::srf_drone_swarm srf_tf::srf_tf)
-target_compile_definitions(swarm_engine INTERFACE SWARM_URDF="${CMAKE_CURRENT_SOURCE_DIR}/engine/description/swarm_description/urdf/drone.urdf")
+target_compile_definitions(swarm_engine INTERFACE SWARM_URDF="${CMAKE_CURRENT_SOURCE_DIR}/configs/robots/swarm_description/urdf/drone.urdf")
 
-add_library(swarm_mavlink STATIC real/mavlink/link.cpp real/mavlink/mavlink_flight_hardware.cpp)  # PX4 비행 컨트롤러의 드라이버
+add_library(swarm_mavlink STATIC real/hardware/mavlink/link.cpp real/hardware/mavlink/mavlink_flight_hardware.cpp)  # PX4 비행 컨트롤러의 드라이버
 target_link_libraries(swarm_mavlink PUBLIC swarm_engine)
 target_compile_options(swarm_mavlink PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -53,7 +53,6 @@ add_executable(swarm_viz_web viz/web/main.cpp)
 target_link_libraries(swarm_viz_web PRIVATE srf_viz::web srf_tf::viz_web)
 target_compile_definitions(swarm_viz_web PRIVATE SWARM_VIZ_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/artifacts/viz/web")
 target_compile_options(swarm_viz_web PRIVATE -Wall -Wextra -Wpedantic)
-srf_engine_translations(swarm_viz_web)  # artifacts/lang
 srf_viz_web_library(swarm_viz_web "${CMAKE_CURRENT_SOURCE_DIR}")  # viz/web/front/*.ts → artifacts/viz/web/swarm.js
 
 enable_testing()

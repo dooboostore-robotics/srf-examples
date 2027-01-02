@@ -31,7 +31,7 @@ The sets have different seeds, and `make.py` stops if they overlap or if an item
 | `config/data.yaml` | The numbers of this folder: how many, dropping, surfaces, light, arm poses, how far the cameras are off, sensor, JPEG |
 | [`../configs`](../configs) `items.yaml` · `line.yaml` | Items, height of the belt, lenses and links of the cameras: the same files as the simulator |
 | [`../simulator`](../simulator) | Items, prints, loading the world, how an item is put down, the robot as drawn, a camera on a link. The same classes (`belt_world`) the simulator of the belt line uses |
-| `src/scene` | `SceneMaker` chooses a scene: takes the world of the belt line (`../configs/worlds/line.yaml`), changes how wide the belt is, where the robots stand (`Stance`) and its surfaces, puts a wall and things on the far side and drops the items on the belt with physics. `BeltScene` is the one moment a camera sees |
+| `src/scene` | `SceneMaker` chooses a scene: takes the world of the belt line (`../configs/simulator/worlds/line.yaml`), changes how wide the belt is, where the robots stand (`Stance`) and its surfaces, puts a wall and things on the far side and drops the items on the belt with physics. `BeltScene` is the one moment a camera sees |
 | `src/robot` · `src/camera` | Poses the two arms · aims one of the three cameras and draws |
 | `src/output` | Writes the picture and its line in `labels.jsonl` |
 | `belt_pictures.py` · `label_check.py` · `sheet.py` | Calls the generator for each piece · checks every label · draws the sample sheet. Splitting the work and the camera look are in `srf_gym.synthetic` |

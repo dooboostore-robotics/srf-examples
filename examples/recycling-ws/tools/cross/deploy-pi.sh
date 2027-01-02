@@ -2,7 +2,7 @@
 # build-pi.sh 로 만든 바이너리와 실행에 필요한 것만 Pi 에 놓는다 (소스 · git 없이).
 #   PI_HOST:PI_ROOT/examples/recycling-ws/
 #     build/srf_recycling_ws_real   로봇 엔진 (strip)        bin: srf (bag · topic 명령)
-#     engine/description/           URDF (+ meshes)
+#     configs/robots/           URDF (+ meshes)
 #     artifacts/models/             Pi 에 있던 것 — PC 의 models 는 학습용 GB 단위라 보내지 않는다
 #     artifacts/<App>/              로봇 App 의 파일 (App 이름 = SRF_ROBOT_NAME, 없으면 srf_recycling_ws — 엔진이 artifacts/<App 이름>/ 을 쓴다)
 #       maps/                       지도 — 로봇에서 만든 지도가 있으니 이미 있는 파일은 덮지 않는다
@@ -22,8 +22,8 @@ bin="$ws/build-aarch64"
 [ -f "$bin/srf_recycling_ws_real.stripped" ] || { echo "먼저 ./tools/cross/build-pi.sh" >&2; exit 1; }
 app="${SRF_ROBOT_NAME:-srf_recycling_ws}"  # Pi 엔진의 App 이름 = 파일 폴더 이름
 src="$ws/artifacts/srf_recycling_ws"       # PC 의 로봇 App 폴더 (시뮬 로봇도 같은 이름)
-ssh "$pi_host" "mkdir -p '$dst/build' '$dst/bin' '$dst/artifacts/models' '$dst/engine' '$dst/artifacts/$app' && cd '$dst/artifacts' && for d in maps configs schedule; do if [ -d \$d ] && [ ! -e '$app'/\$d ]; then mv \$d '$app'/\$d && echo \"[deploy] artifacts/\$d → artifacts/$app/\$d\"; fi; done; mkdir -p '$app/maps' '$app/configs' '$app/schedule'"
-rsync -az --delete "$ws/engine/description" "$pi_host:$dst/engine/"
+ssh "$pi_host" "mkdir -p '$dst/build' '$dst/bin' '$dst/artifacts/models' '$dst/configs' '$dst/artifacts/$app' && cd '$dst/artifacts' && for d in maps configs schedule; do if [ -d \$d ] && [ ! -e '$app'/\$d ]; then mv \$d '$app'/\$d && echo \"[deploy] artifacts/\$d → artifacts/$app/\$d\"; fi; done; mkdir -p '$app/maps' '$app/configs' '$app/schedule'"
+rsync -az --delete "$ws/configs/robots" "$pi_host:$dst/configs/"
 rsync -az --ignore-existing "$src/maps/" "$pi_host:$dst/artifacts/$app/maps/"
 rsync -azu "$src/configs/" "$pi_host:$dst/artifacts/$app/configs/"  # policy · detector · offset · ml/model.json — Pi 에서 고친 것 (더 새 파일) 은 덮지 않는다
 rsync -az "$bin/srf_recycling_ws_real.stripped" "$pi_host:$dst/build/.srf_recycling_ws_real.new"

@@ -1,0 +1,2 @@
+# What the walk takes besides its own numbers (ros2 parameters of the node walk_controller, seen and changed on the page)
+policy: ../artifacts/ml/rl_walk  # the walk that ml/rl_walk has learned (policy.yaml, policy.onnx). Nothing there: only the algorithm can be chosen

@@ -1,5 +1,5 @@
 #pragma once
-// 시뮬레이터 하나를 열고 앱에 말로 시킨다: 둘러보기 · MoveIt 으로 가기 · 배운 정책으로 가기 · 제어기 바꾸기. 결과는 참값으로 잰다. tools/ 와 tests/ 가 같이 쓴다
+// 시뮬레이터 하나를 열고 앱에 말로 시킨다: 둘러보기 · MoveIt 으로 가기 · 배운 정책으로 가기. 결과는 참값으로 잰다. tools/ 와 tests/ 가 같이 쓴다
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -13,12 +13,11 @@
 #include <utility>
 
 #include "engine/app.hpp"
-#include "engine/controllers/rl_reach_controller.hpp"
+#include "engine/nodes/rl_reach/rl_reach_controller_node.hpp"
 #include "simulator/simulation.hpp"
 #include "srf_engine/action/action_client.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/msgs.hpp"
-#include "srf_engine/msgs/controller_manager_msgs.hpp"
 #include "srf_engine/urdf.hpp"
 #include "srf_manipulation/arm_chain.hpp"
 #include "srf_manipulation/msgs.hpp"
@@ -26,7 +25,7 @@
 
 namespace manipulator::tools {
 
-inline constexpr const char *kTrajectory = "joint_trajectory_controller", *kPolicy = "rl_reach_controller";
+inline constexpr const char* kPolicy = "rl_reach_controller";
 
 class Bench {
  public:
@@ -85,17 +84,10 @@ class Bench {
   }
   void see(bool on) { node_.context().parameters().set("moveit_planner", "read_esdf_world", on); }
 
-  // 제어기 바꾸기: 끄고 켜는 것이 한 번에 된다
-  bool switch_to(const std::string& on, const std::string& off) {
-    using namespace srf_engine::msgs::controller_manager_msgs;
-    SwitchControllerRequest request;
-    request.start_controllers = {on}, request.stop_controllers = {off}, request.strictness = 1;
-    return node_.call_service<SwitchControllerRequest, SwitchControllerResponse>("controller_manager/switch_controller", request).ok;
-  }
   // 못 읽는 폴더면 던진다 (ParameterRejectedError). 쓰던 정책은 그대로다
-  void use_policy(const std::string& folder) { node_.context().parameters().set("controller_manager", std::string(kPolicy) + ".policy", folder); }
+  void use_policy(const std::string& folder) { node_.context().parameters().set(kPolicy, "policy", folder); }
 
-  // 배운 정책으로 (kPolicy 가 켜져 있어야 한다): 시뮬 시간 seconds 동안 보고 끝을 잰다
+  // 배운 정책으로: 목표를 계속 보내며 시뮬 시간 seconds 동안 보고 끝을 잰다. 그만 보내면 정책은 팔을 놓는다
   Reached reach(const Joints& to, double seconds) {
     const auto tip = chain_.tcp(to);
     srf_engine::msgs::PoseStamped message;
@@ -103,8 +95,8 @@ class Bench {
     message.pose.position = {tip.x, tip.y, tip.z};
     message.pose.orientation = srf_engine::math::from_rpy(0.0, pitch(to), to[0]);
     begin(to);
-    target_.publish(message);
-    while (now() < began_ + seconds) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    for (double next = 0.0; now() < began_ + seconds; std::this_thread::sleep_for(std::chrono::milliseconds(5)))
+      if (now() >= next) target_.publish(message), next = now() + 0.05;
     return end();
   }
   // 같은 자로 MoveIt 을

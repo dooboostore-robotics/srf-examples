@@ -157,7 +157,7 @@ Fields of one `frames.jsonl` line: `index` · `phase` · `phase_title` · `phase
 ### What maker expects from the robot
 
 - Topics: `camera/color/image_raw` · `camera/depth/image_rect_raw` (16UC1) · `odom` · `joint_states`. Commands: `cmd_vel_teleop` (wheels) · `arm_joint_command` (arm).
-- Services: `controller_manager/switch_controller` (required — on start it enables `arm_command_controller` and disables `joint_trajectory_controller`, and reverts when done) · `arm/set_torque` (ignored if missing) · `arm/reset` (reset button).
+- Services: `arm/set_torque` (ignored if missing) · `arm/reset` (reset button).
 
 ---
 

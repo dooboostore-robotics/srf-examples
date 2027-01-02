@@ -80,6 +80,7 @@ int main(int argc, char** argv) {
   app_options.artifacts_directory = artifacts;  // → <artifacts>/viz (없으면 만든다)
   const auto config = options.config.empty() ? srf_engine::AppConfig() : srf_engine::AppConfig::load(options.config);
   app_options.packages = config.packages();     // --config: 로봇 URDF 메시 (/package/…)
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, options.peer_port != 0, options.security);  // network 절: 보안 · 열쇠 · 받는 App 의 목록 · 붙을 서버 (명령줄이 이긴다)
   srf_nav::register_codecs();  // 교통 관제가 로봇의 navigate_to_pose 를 부른다
   srf_map::register_codecs();  // 배차가 로봇의 map_catalog 를 부른다

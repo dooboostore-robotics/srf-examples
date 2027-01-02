@@ -18,7 +18,7 @@ namespace manipulator::sim {
 Simulation::Simulation(SimulationOptions o) {
   const auto config = srf_engine::AppConfig::load(o.config);
   const auto paths = srf_simulator::with_simulator_package(config.paths());
-  if (o.world.empty()) o.world = (std::filesystem::path(o.config).parent_path() / "worlds/bench.yaml").string();
+  if (o.world.empty()) o.world = (std::filesystem::path(o.config).parent_path() / "simulator/worlds/bench.yaml").string();
   auto world = srf_simulator::WorldConfig::load(o.world, paths);
   if (world.robots.size() != 1 || !world.robots.front().arm) throw std::runtime_error(o.world + ": robots 에 팔이 하나 있어야 한다");
   if (o.world_seed) world.seed = srf_simulator::Seed{*o.world_seed};

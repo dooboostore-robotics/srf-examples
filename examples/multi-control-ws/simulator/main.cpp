@@ -1,7 +1,7 @@
 // multi-control ws 의 시뮬레이터: 월드 하나에 로봇 여러 대 (진실 화면 창이 뜬다, --headless 면 창 없이).
 //   로봇 하나 = App 하나 (실기 플릿처럼 — 앱 이름 = 로봇 이름, 포트도 따로). viz 는 앱 이름으로 로봇을 가린다 (net::app_named).
 //   srf-simulator 가 로봇 ↔ App 을 묶는다 (Simulator::add_robot): 모든 App 이 한 시뮬레이션 시계를 따르고, 로봇끼리 부딪히고 서로의 센서에 보인다.
-//   world/      월드 = 월드 파일 (configs/worlds: srf-simulator 의 brick-room · town · arena + 로봇들) → MultiControlWorld (물리 + 렌더 장면 = 물체 + 열기구 + 로봇들)
+//   world/      월드 = 월드 파일 (configs/simulator/worlds: srf-simulator 의 brick-room · town · arena + 로봇들) → MultiControlWorld (물리 + 렌더 장면 = 물체 + 열기구 + 로봇들)
 //   robots/     로봇마다 파일 하나 (robots/robot.hpp 의 SimRobot — 몸 · 하드웨어 시뮬 장치 · engine 설정 · 화면 탭):
 //                 turtlebot (기본)       TurtleBot3: 2D 라이다 (scan) + 카메라. cartographer 는 scan + points
 //                 turtlebot-camera       TurtleBot3 에서 2D 라이다를 뺀 것: 카메라만. cartographer 는 points 만 (collision_monitor 없음)
@@ -9,7 +9,7 @@
 //                 drone                  드론: 카메라만. cartographer 는 points 만
 //                 drone-lidar            드론: 3D 라이다 (lidar/points) + 카메라. cartographer 는 라이다 클라우드를 points 입력으로 받는다
 //   하드웨어 시뮬: 각 하드웨어 레포의 sim/ (opencr-srf · lds03-srf · realsense-srf) 이 로봇의 장착 자리에 붙고, engine 에 실기와 같은 장치로 들어간다.
-//               hardwares/lidar3d 는 드라이버 레포가 없어 클라우드를 바로 낸다
+//               hardware/lidar3d 는 드라이버 레포가 없어 클라우드를 바로 낸다
 //   진실 화면: srf-simulator SceneWindow — 위쪽 메뉴에서 로봇을 고르면 따라가기 · WASD 가 그 로봇으로. 오른쪽 탭 = 로봇마다의 카메라 · 팔
 //   토픽 (로봇마다 자기 App 에서): cmd_vel_teleop (Viz 텔레옵 · 창의 키보드 → twist_mux → cmd_vel) · sim/truth (진실 자세 JSON — sim_check 가 본다)
 #include <QApplication>
@@ -38,11 +38,11 @@
 
 #include "android_srf/simulator/simulated_sensor_server.hpp"
 #include "engine/robot_name.hpp"
-#include "hardwares/lidar3d/simulator_lidar3d.hpp"
+#include "hardware/lidar3d/simulator_lidar3d.hpp"
 #include "iphone_srf/simulator/simulated_sensor_stream.hpp"
-#include "picam_srf/simulator/simulated_picam_hardware.hpp"
+#include "picam_srf/simulator/hardware/simulated_picam_hardware.hpp"
 #include "realsense_simulator_panel.hpp"
-#include "realsense_srf/simulator/simulated_realsense_hardware.hpp"
+#include "realsense_srf/simulator/hardware/simulated_realsense_hardware.hpp"
 #include "robots/robot.hpp"
 #include "srf_engine/app.hpp"
 #include "srf_engine/app_config.hpp"
@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
   if (args.help()) {
     std::printf("usage: multi_control_simulator [--robots 이름:종류[@x;y;yaw],...] [--world room|town|arena|FILE.yaml] [--port 9000] [--artifacts DIR] [--altitude M] [--config FILE] [--security on|off]\n"
                 "         [--points-topic NAME|\"\"] [--points-min-height 0.05] [--points-max-height 0.5] [--seed 42] [--speed 1] [--no-noise] [--headless] [--screenshot PATH]\n"
-                "  월드와 로봇: configs/worlds/<이름>.yaml (안 주면 room). --robots 를 주면 파일의 로봇 대신 그 로봇들\n"
+                "  월드와 로봇: configs/simulator/worlds/<이름>.yaml (안 주면 room). --robots 를 주면 파일의 로봇 대신 그 로봇들\n"
                 "  종류: %s.  예: --robots t1:turtlebot,t2:turtlebot@1.5;0;3.14,d1:drone@0;1.5\n"
                 "  로봇 하나 (예전 옵션): [--robot 종류] [--name 이름] — 둘 다 없으면 월드 파일의 로봇\n"
                 "  포트: 첫 로봇 --port, 다음 로봇은 +1 씩. 로봇마다 App 의 파일 폴더 = --artifacts/<이름> (지도 = 그 아래 maps — 로봇마다 자기 디스크처럼 겹치지 않게)\n"
@@ -225,9 +225,9 @@ int main(int argc, char** argv) {
     specs.push_back(one);
   }
   const bool all_fly = !specs.empty() && std::all_of(specs.begin(), specs.end(), [](const RobotSpec& spec) { return spec.kind.starts_with("drone"); });
-  // 월드 파일: 이름 (room · town · arena) 이면 configs/worlds/<이름>.yaml. 드론만이면 지붕 · 빌딩이 있는 마을, 아니면 방
+  // 월드 파일: 이름 (room · town · arena) 이면 configs/simulator/worlds/<이름>.yaml. 드론만이면 지붕 · 빌딩이 있는 마을, 아니면 방
   std::string world_file = args.get("--world", std::string(all_fly ? "town" : "room"));
-  if (world_file.find_first_of("./") == std::string::npos) world_file = std::string(MULTI_CONTROL_CONFIGS_DIR) + "/worlds/" + world_file + ".yaml";
+  if (world_file.find_first_of("./") == std::string::npos) world_file = std::string(MULTI_CONTROL_CONFIGS_DIR) + "/simulator/worlds/" + world_file + ".yaml";
   const auto profile = multi_control::sim::world_profile(std::filesystem::path(world_file).stem().string());
   Json devices = Json::object();  // 로봇 이름 → 장치
   const auto config_path = args.value("--config");
@@ -254,7 +254,7 @@ int main(int argc, char** argv) {
   }
 
   // 선언 차례 = 수명: 월드 > 로봇들 (App · 장치 플러그인) > 시뮬레이터. 시뮬레이터가 먼저 멈추고 플러그인을 정리한 뒤 로봇들이 사라진다
-  // 월드 파일의 로봇을 쓴다. 명령줄에 로봇이 있으면 파일의 로봇 대신 그 로봇들 (configs/robots 의 그 종류)
+  // 월드 파일의 로봇을 쓴다. 명령줄에 로봇이 있으면 파일의 로봇 대신 그 로봇들 (configs/simulator/robots 의 그 종류)
   std::map<std::string, std::string> packages = config.packages();
   packages.insert({"multi_control_description", std::string(MULTI_CONTROL_DESCRIPTION_DIR) + "/multi_control_description"});
   srf_simulator::WorldConfig world_config;
@@ -266,7 +266,7 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < specs.size(); ++i) {
       const auto& spec = specs[i];
       const std::string kind = spec.kind == "turtlebot-camera" ? "turtlebot" : spec.kind == "drone-lidar" ? "drone" : spec.kind;
-      const std::string file = std::string(MULTI_CONTROL_CONFIGS_DIR) + "/robots/" + kind + ".yaml";
+      const std::string file = std::string(MULTI_CONTROL_CONFIGS_DIR) + "/simulator/robots/" + kind + ".yaml";
       auto robot = srf_simulator::RobotConfig::load(file, known);
       // 출발 자리 = 지도 원점: 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비키고, 로봇끼리 0.8 m 씩 띄운다
       const msgs::Pose2D start = spec.start.value_or(msgs::Pose2D{0.02 + 0.8 * static_cast<double>(i), 0.02, 0.0});

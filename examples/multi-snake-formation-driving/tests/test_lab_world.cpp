@@ -15,7 +15,7 @@ using srf_simulator::GodInput;
 
 namespace {
 struct Lab {
-  snake_formation::LabWorld world{srf_simulator::WorldConfig::load(SNAKE_FORMATION_ROOT "/configs/worlds/lab.yaml", {{{"srf_simulator", SNAKE_FORMATION_ROOT "/../../libs/srf-simulator/data"}, {"snake_formation_description", SNAKE_FORMATION_ROOT "/engine/description/snake_formation_description"}}, SNAKE_FORMATION_ROOT "/configs"}), false};
+  snake_formation::LabWorld world{srf_simulator::WorldConfig::load(SNAKE_FORMATION_ROOT "/configs/simulator/worlds/lab.yaml", {{{"srf_simulator", SNAKE_FORMATION_ROOT "/../../libs/srf-simulator/data"}, {"snake_formation_description", SNAKE_FORMATION_ROOT "/configs/robots/snake_formation_description"}}, SNAKE_FORMATION_ROOT "/configs"}), false};
   std::shared_ptr<srf_simulator::GodLink> link = std::make_shared<srf_simulator::GodLink>();
 
   void run(double seconds) {

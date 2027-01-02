@@ -89,7 +89,7 @@ flowchart LR
 - 명령 하나는 장면의 목록이고, 장면은 드론마다 점 하나다: 이동 · 순찰 · 대형 · 쇼가 모두 같은 것이다 ([flight.hpp](https://github.com/dooboostore-robotics/srf-drone-swarm/blob/main/include/srf_drone_swarm/flight.hpp)).
 - 누가 어느 점으로 갈지는 간 거리의 제곱을 더한 것이 가장 작게 고른다. 그러면 점들이 넉넉히 떨어져 있을 때, 함께 곧게 가는 길은 만나지 않는다 (CAPT: Turpin, Michael, Kumar).
 - 계획은 두 조장이 모두 갖는다. 같은 계획에서 같은 자리를 셈하므로 다른 조장이 바로 이어 간다.
-- 드론마다 장치가 셋이고 저마다 인터페이스가 따로다: 비행 컨트롤러, LED 모듈, 배터리 ([srf-drone-swarm](https://github.com/dooboostore-robotics/srf-drone-swarm)). 같은 [Engine](engine/engine.hpp) 이 시뮬 장치 ([simulator/hardwares/](simulator/hardwares)) 위에서도, 실물 장치 ([real/](real)) 위에서도 돈다.
+- 드론마다 장치가 셋이고 저마다 인터페이스가 따로다: 비행 컨트롤러, LED 모듈, 배터리 ([srf-drone-swarm](https://github.com/dooboostore-robotics/srf-drone-swarm)). 같은 [Engine](engine/engine.hpp) 이 시뮬 장치 ([simulator/hardware/](simulator/hardware)) 위에서도, 실물 장치 ([real/](real)) 위에서도 돈다.
 - 관제 화면은 장치가 말한 것을 보인다. 관제 화면의 색은 시킨 색이 아니라 드론이 LED 모듈에서 읽은 색이다. 빈 동그라미는 꺼진 LED, 점선 동그라미는 색을 모르는 것이다. 고장을 보려면 [simulator_devices.yaml](configs/simulator_devices.yaml) 의 `broken_lights` 에 드론을 적는다.
 - 배터리가 5 % 아래면 드론은 조장이 무어라 하든 그 자리에 내려앉는다.
 - 2D · 3D 지도에는 맨 위 `대상` 에서 고른 드론이 나온다.

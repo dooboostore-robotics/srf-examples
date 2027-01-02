@@ -5,7 +5,7 @@ from srf_gym.envs.base_env_cfg import BaseEnvCfg, SceneCfg
 
 @configclass
 class ArmCfg:
-    motor = [1.4388, 7.4901]    # configs/robots/arm.yaml 의 profile_speed · profile_acceleration
+    motor = [1.4388, 7.4901]    # configs/simulator/robots/arm.yaml 의 profile_speed · profile_acceleration
 
 
 @configclass

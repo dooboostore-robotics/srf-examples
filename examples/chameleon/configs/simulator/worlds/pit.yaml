@@ -1,0 +1,90 @@
+# The square pit that ml/rl_walk is trained in: sills on its bottom, and on every side ten steps, a landing and ten more up to the rim. No step is like the one before (8 to 10 cm high, 29 to 36 cm deep)
+# Each step is four boxes around the pit that reach out to the rim. Lengths m, angles rad
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}
+objects:
+  floor: {extends: package://srf_simulator/objects/floor.yaml, size: [20.62, 20.62, 0.003], texture: package://srf_simulator/textures/carpet_floor.jpg, color: [0.45, 0.46, 0.48]}
+  step_1_east: {extends: package://srf_simulator/objects/wall.yaml, size: [8.561, 3.500, 0.086], color: [0.70, 0.66, 0.58], pose: {x: 6.030, y: 0.000}}
+  step_1_west: {extends: package://srf_simulator/objects/wall.yaml, size: [8.561, 3.500, 0.086], color: [0.70, 0.66, 0.58], pose: {x: -6.030, y: 0.000}}
+  step_1_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 8.561, 0.086], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 6.030}}
+  step_1_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 8.561, 0.086], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -6.030}}
+  step_2_east: {extends: package://srf_simulator/objects/wall.yaml, size: [8.262, 4.098, 0.179], color: [0.55, 0.60, 0.66], pose: {x: 6.180, y: 0.000}}
+  step_2_west: {extends: package://srf_simulator/objects/wall.yaml, size: [8.262, 4.098, 0.179], color: [0.55, 0.60, 0.66], pose: {x: -6.180, y: 0.000}}
+  step_2_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 8.262, 0.179], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 6.180}}
+  step_2_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 8.262, 0.179], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -6.180}}
+  step_3_east: {extends: package://srf_simulator/objects/wall.yaml, size: [7.969, 4.684, 0.270], color: [0.70, 0.66, 0.58], pose: {x: 6.327, y: 0.000}}
+  step_3_west: {extends: package://srf_simulator/objects/wall.yaml, size: [7.969, 4.684, 0.270], color: [0.70, 0.66, 0.58], pose: {x: -6.327, y: 0.000}}
+  step_3_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.969, 0.270], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 6.327}}
+  step_3_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.969, 0.270], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -6.327}}
+  step_4_east: {extends: package://srf_simulator/objects/wall.yaml, size: [7.655, 5.313, 0.351], color: [0.55, 0.60, 0.66], pose: {x: 6.484, y: 0.000}}
+  step_4_west: {extends: package://srf_simulator/objects/wall.yaml, size: [7.655, 5.313, 0.351], color: [0.55, 0.60, 0.66], pose: {x: -6.484, y: 0.000}}
+  step_4_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.655, 0.351], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 6.484}}
+  step_4_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.655, 0.351], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -6.484}}
+  step_5_east: {extends: package://srf_simulator/objects/wall.yaml, size: [7.330, 5.962, 0.432], color: [0.70, 0.66, 0.58], pose: {x: 6.646, y: 0.000}}
+  step_5_west: {extends: package://srf_simulator/objects/wall.yaml, size: [7.330, 5.962, 0.432], color: [0.70, 0.66, 0.58], pose: {x: -6.646, y: 0.000}}
+  step_5_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.330, 0.432], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 6.646}}
+  step_5_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.330, 0.432], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -6.646}}
+  step_6_east: {extends: package://srf_simulator/objects/wall.yaml, size: [7.011, 6.600, 0.514], color: [0.55, 0.60, 0.66], pose: {x: 6.806, y: 0.000}}
+  step_6_west: {extends: package://srf_simulator/objects/wall.yaml, size: [7.011, 6.600, 0.514], color: [0.55, 0.60, 0.66], pose: {x: -6.806, y: 0.000}}
+  step_6_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.011, 0.514], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 6.806}}
+  step_6_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 7.011, 0.514], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -6.806}}
+  step_7_east: {extends: package://srf_simulator/objects/wall.yaml, size: [6.716, 7.189, 0.602], color: [0.70, 0.66, 0.58], pose: {x: 6.953, y: 0.000}}
+  step_7_west: {extends: package://srf_simulator/objects/wall.yaml, size: [6.716, 7.189, 0.602], color: [0.70, 0.66, 0.58], pose: {x: -6.953, y: 0.000}}
+  step_7_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 6.716, 0.602], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 6.953}}
+  step_7_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 6.716, 0.602], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -6.953}}
+  step_8_east: {extends: package://srf_simulator/objects/wall.yaml, size: [6.369, 7.884, 0.684], color: [0.55, 0.60, 0.66], pose: {x: 7.127, y: 0.000}}
+  step_8_west: {extends: package://srf_simulator/objects/wall.yaml, size: [6.369, 7.884, 0.684], color: [0.55, 0.60, 0.66], pose: {x: -7.127, y: 0.000}}
+  step_8_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 6.369, 0.684], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 7.127}}
+  step_8_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 6.369, 0.684], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -7.127}}
+  step_9_east: {extends: package://srf_simulator/objects/wall.yaml, size: [6.065, 8.493, 0.777], color: [0.70, 0.66, 0.58], pose: {x: 7.279, y: 0.000}}
+  step_9_west: {extends: package://srf_simulator/objects/wall.yaml, size: [6.065, 8.493, 0.777], color: [0.70, 0.66, 0.58], pose: {x: -7.279, y: 0.000}}
+  step_9_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 6.065, 0.777], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 7.279}}
+  step_9_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 6.065, 0.777], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -7.279}}
+  step_10_east: {extends: package://srf_simulator/objects/wall.yaml, size: [5.708, 9.205, 0.869], color: [0.48, 0.58, 0.50], pose: {x: 7.457, y: 0.000}}
+  step_10_west: {extends: package://srf_simulator/objects/wall.yaml, size: [5.708, 9.205, 0.869], color: [0.48, 0.58, 0.50], pose: {x: -7.457, y: 0.000}}
+  step_10_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 5.708, 0.869], color: [0.48, 0.58, 0.50], pose: {x: 0.000, y: 7.457}}
+  step_10_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 5.708, 0.869], color: [0.48, 0.58, 0.50], pose: {x: 0.000, y: -7.457}}
+  step_11_east: {extends: package://srf_simulator/objects/wall.yaml, size: [4.508, 11.605, 0.957], color: [0.70, 0.66, 0.58], pose: {x: 8.057, y: 0.000}}
+  step_11_west: {extends: package://srf_simulator/objects/wall.yaml, size: [4.508, 11.605, 0.957], color: [0.70, 0.66, 0.58], pose: {x: -8.057, y: 0.000}}
+  step_11_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 4.508, 0.957], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 8.057}}
+  step_11_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 4.508, 0.957], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -8.057}}
+  step_12_east: {extends: package://srf_simulator/objects/wall.yaml, size: [4.150, 12.322, 1.037], color: [0.55, 0.60, 0.66], pose: {x: 8.236, y: 0.000}}
+  step_12_west: {extends: package://srf_simulator/objects/wall.yaml, size: [4.150, 12.322, 1.037], color: [0.55, 0.60, 0.66], pose: {x: -8.236, y: 0.000}}
+  step_12_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 4.150, 1.037], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 8.236}}
+  step_12_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 4.150, 1.037], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -8.236}}
+  step_13_east: {extends: package://srf_simulator/objects/wall.yaml, size: [3.800, 13.021, 1.123], color: [0.70, 0.66, 0.58], pose: {x: 8.411, y: 0.000}}
+  step_13_west: {extends: package://srf_simulator/objects/wall.yaml, size: [3.800, 13.021, 1.123], color: [0.70, 0.66, 0.58], pose: {x: -8.411, y: 0.000}}
+  step_13_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 3.800, 1.123], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 8.411}}
+  step_13_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 3.800, 1.123], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -8.411}}
+  step_14_east: {extends: package://srf_simulator/objects/wall.yaml, size: [3.502, 13.618, 1.206], color: [0.55, 0.60, 0.66], pose: {x: 8.560, y: 0.000}}
+  step_14_west: {extends: package://srf_simulator/objects/wall.yaml, size: [3.502, 13.618, 1.206], color: [0.55, 0.60, 0.66], pose: {x: -8.560, y: 0.000}}
+  step_14_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 3.502, 1.206], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 8.560}}
+  step_14_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 3.502, 1.206], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -8.560}}
+  step_15_east: {extends: package://srf_simulator/objects/wall.yaml, size: [3.192, 14.238, 1.302], color: [0.70, 0.66, 0.58], pose: {x: 8.715, y: 0.000}}
+  step_15_west: {extends: package://srf_simulator/objects/wall.yaml, size: [3.192, 14.238, 1.302], color: [0.70, 0.66, 0.58], pose: {x: -8.715, y: 0.000}}
+  step_15_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 3.192, 1.302], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 8.715}}
+  step_15_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 3.192, 1.302], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -8.715}}
+  step_16_east: {extends: package://srf_simulator/objects/wall.yaml, size: [2.891, 14.840, 1.394], color: [0.55, 0.60, 0.66], pose: {x: 8.866, y: 0.000}}
+  step_16_west: {extends: package://srf_simulator/objects/wall.yaml, size: [2.891, 14.840, 1.394], color: [0.55, 0.60, 0.66], pose: {x: -8.866, y: 0.000}}
+  step_16_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 2.891, 1.394], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 8.866}}
+  step_16_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 2.891, 1.394], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -8.866}}
+  step_17_east: {extends: package://srf_simulator/objects/wall.yaml, size: [2.557, 15.508, 1.481], color: [0.70, 0.66, 0.58], pose: {x: 9.033, y: 0.000}}
+  step_17_west: {extends: package://srf_simulator/objects/wall.yaml, size: [2.557, 15.508, 1.481], color: [0.70, 0.66, 0.58], pose: {x: -9.033, y: 0.000}}
+  step_17_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 2.557, 1.481], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 9.033}}
+  step_17_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 2.557, 1.481], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -9.033}}
+  step_18_east: {extends: package://srf_simulator/objects/wall.yaml, size: [2.229, 16.163, 1.562], color: [0.55, 0.60, 0.66], pose: {x: 9.196, y: 0.000}}
+  step_18_west: {extends: package://srf_simulator/objects/wall.yaml, size: [2.229, 16.163, 1.562], color: [0.55, 0.60, 0.66], pose: {x: -9.196, y: 0.000}}
+  step_18_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 2.229, 1.562], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 9.196}}
+  step_18_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 2.229, 1.562], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -9.196}}
+  step_19_east: {extends: package://srf_simulator/objects/wall.yaml, size: [1.937, 16.748, 1.646], color: [0.70, 0.66, 0.58], pose: {x: 9.342, y: 0.000}}
+  step_19_west: {extends: package://srf_simulator/objects/wall.yaml, size: [1.937, 16.748, 1.646], color: [0.70, 0.66, 0.58], pose: {x: -9.342, y: 0.000}}
+  step_19_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 1.937, 1.646], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: 9.342}}
+  step_19_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 1.937, 1.646], color: [0.70, 0.66, 0.58], pose: {x: 0.000, y: -9.342}}
+  step_20_east: {extends: package://srf_simulator/objects/wall.yaml, size: [1.600, 17.422, 1.735], color: [0.55, 0.60, 0.66], pose: {x: 9.511, y: 0.000}}
+  step_20_west: {extends: package://srf_simulator/objects/wall.yaml, size: [1.600, 17.422, 1.735], color: [0.55, 0.60, 0.66], pose: {x: -9.511, y: 0.000}}
+  step_20_north: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 1.600, 1.735], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: 9.511}}
+  step_20_south: {extends: package://srf_simulator/objects/wall.yaml, size: [20.622, 1.600, 1.735], color: [0.55, 0.60, 0.66], pose: {x: 0.000, y: -9.511}}
+  sill_1: {extends: package://srf_simulator/objects/wall.yaml, size: [0.06, 1.1, 0.04], color: [0.75, 0.55, 0.15], pose: {x: -0.25, y: 0.15, yaw: 0.2}}
+  sill_2: {extends: package://srf_simulator/objects/wall.yaml, size: [0.05, 1.2, 0.07], color: [0.75, 0.55, 0.15], pose: {x: 0.35, y: -0.2, yaw: -0.25}}
+  sill_3: {extends: package://srf_simulator/objects/wall.yaml, size: [0.08, 1.3, 0.05], color: [0.75, 0.55, 0.15], pose: {x: 0.95, y: 0.1, yaw: 0.1}}
+robots:   # name = the app's name
+  chameleon: {extends: ../robots/chameleon.yaml, pose: {x: -1.25, y: 0.02}}

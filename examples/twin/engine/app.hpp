@@ -30,7 +30,7 @@ inline std::string read_file(const std::string& path) {
   return text.str();
 }
 
-// configs/robots/turtlebot.yaml 이 가리키는 URDF 본문
+// configs/simulator/robots/turtlebot.yaml 이 가리키는 URDF 본문
 inline std::string read_robot_urdf(const srf_engine::AppConfig& config) {
   const auto robot = config.config("robot");
   const auto path = srf_engine::resolve_package_uri(config.packages(), robot ? (*robot)["urdf"].as_string() : std::string());

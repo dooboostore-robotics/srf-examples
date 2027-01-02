@@ -7,9 +7,9 @@
 #include <utility>
 #include <vector>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "opencr_srf/buzzer.hpp"
-#include "opencr_srf/opencr_base_hardware.hpp"
+#include "opencr_srf/hardware/opencr_base_hardware.hpp"
 #include "srf_engine/util/strings.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/qos.hpp"

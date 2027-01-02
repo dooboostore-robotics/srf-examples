@@ -14,7 +14,7 @@ Arm control is done by [srf-manipulation](../../../libs/srf-manipulation/README.
 | `engine/nodes/grasp_detector/grasp_detector_node.cpp` | Real robot: find objects in the D435 → `sim_graspable`, `grasp_info` |
 | `simulator/main.cpp` | Simulator: publishes `sim_graspable`, serves `sim/deck_free` |
 | `simulator/robots/waffle_pi_arm.hpp` | Simulator robot (inherits `srf_simulator::robots::ArmRobot`) |
-| `configs/worlds/maze.yaml` | World: the yellow puck (`yellow_puck`) |
+| `configs/simulator/worlds/maze.yaml` | World: the yellow puck (`yellow_puck`) |
 | `../../../libs/srf-simulator/src/robots/arm.cpp` | Simulator grip check (finger contact), deck contact |
 | `../../../libs/srf-manipulation/src/arm_chain.cpp` | IK failure messages |
 
@@ -28,7 +28,7 @@ Arm control is done by [srf-manipulation](../../../libs/srf-manipulation/README.
 | Close command (when the width is known) | `clamp((width − 0.002 − 0.0244) / 2, 0.006, 0.0175)` (when width > 0.030 m) |
 | Max object width | pick is refused if the object is wider than 0.072 m |
 
-The world `configs/worlds/maze.yaml` has a yellow puck: radius 0.02, height 0.12, at `(0.28, 0)`.
+The world `configs/simulator/worlds/maze.yaml` has a yellow puck: radius 0.02, height 0.12, at `(0.28, 0)`.
 
 ```yaml
 yellow_puck: {extends: package://srf_simulator/objects/puck.yaml, color: [0.95, 0.85, 0.15], radius: 0.02, height: 0.12, mass: 0.03, friction: 0.5, pose: {x: 0.28}}
@@ -49,18 +49,17 @@ if (const auto* object = world->find("puck_3") /* yellow puck */; object != null
 
 `llm_input` → `pick/command` → `PickPlaceNode::worker_loop` → `pick()`.
 
-1. `switch_arm`: calls `controller_manager/switch_controller` to start `joint_trajectory_controller` and stop `arm_command_controller` (`strictness 0`). If this fails, the pick ends with an `error`.
-2. `approach()`:
+1. `approach()`:
    - Object more than 0.80 m away → `navigate_to_puck()`: sends a nav2 `NavigateToPose` goal to a point 0.34 m in front of the puck. Needs a map and localization. The failure message is `nav2 접근 실패 (지도/SLAM 확인)`.
    - Otherwise, local forward and turn motion. It stops 0.25 m in front of the arm base. If the distance does not shrink for 3 s, it fails with `approach stalled`. After 20 s it fails with `approach timeout`.
-3. Convert the object position to `base_link`.
-4. Workspace check: `0.12 < x < 0.40`, `|y| < 0.22`. Outside this, the pick fails.
-5. `move_to()` (MoveIt, joint space, `goal.cartesian = false`):
+2. Convert the object position to `base_link`.
+3. Workspace check: `0.12 < x < 0.40`, `|y| < 0.22`. Outside this, the pick fails.
+4. `move_to()` (MoveIt, joint space, `goal.cartesian = false`):
    - `approach`: `x, y, center + 0.07`, pitch 35°, grip 0.019
    - `descend`: `x, y, center + 0.015`, pitch 45°, grip 0.019
    - `close`: same pose, grip = close value
    - `lift`: `x, y, center + 0.12`, pitch 20°, grip = close value
-6. `move_to()` does not only check the action state. If `MoveGroupResult.error_code` is not `NONE`, it fails. It waits up to 45 s for the result.
+5. `move_to()` does not only check the action state. If `MoveGroupResult.error_code` is not `NONE`, it fails. It waits up to 45 s for the result.
    On a `controller` error, it starts the controller again and sends the goal once more.
 
 ## 4. Place flow
@@ -83,7 +82,7 @@ if (const auto* object = world->find("puck_3") /* yellow puck */; object != null
 `pick/status` is a JSON string. The stage names are:
 
 ```text
-pick:   switching → executing → approach | navigating → descend → close → lift → done
+pick:   executing → approach | navigating → descend → close → lift → done
 place:  executing → body_approach → body_lower → body_open → body_retreat → done
         executing → lower → open → retreat → done
 failure: stage "error", with the reason in the "error" field
@@ -114,7 +113,7 @@ Chosen:     the first free spot (starting at x = 0.05, y = 0)
 
 ## 7. Showing the arm in the simulated D435
 
-The simulated D435 draws the robot URDF mesh (`../../../libs/realsense-srf/simulator/src/simulated_realsense_hardware.cpp:94-116`). The arm and gripper appear in color and depth. The VLA/VLM need this to see the arm state through the camera.
+The simulated D435 draws the robot URDF mesh (`../../../libs/realsense-srf/simulator/src/hardware/simulated_realsense_hardware.cpp:94-116`). The arm and gripper appear in color and depth. The VLA/VLM need this to see the arm state through the camera.
 
 ## 8. Real-robot object detection (grasp detector)
 
@@ -139,7 +138,7 @@ camera/depth/...       ─┼→ HSV red / yellow / blue masks → largest conto
 
 - Read `pick/status` in the `action` line of the AI panel.
 - `IK 도달 불가 (pos err ...)` → the target is outside the workspace or below the minimum reach (`arm_chain.cpp`). For body, `x = 0.05`; for pick, `x ≈ 0.28` (older measurements).
-- If the arm does not move, check the `controller_manager/switch_controller` response and `MoveGroupResult.error_code`.
+- If the arm does not move, check `MoveGroupResult.error_code`, and whether something with a higher priority in `joint_state_mux` is holding the arm.
 - **Open issue**: the simulator's `sim_graspable` sends `puck_3` (at `(−1.987, 1.414)`), not the yellow puck `yellow_puck` (at `(0.28, 0)`). It is not decided which puck should be sent.
 
 ## 10. Examples (the 20 commands are in commands.md)

@@ -1,6 +1,7 @@
 # default-ws 의 viz 설정 — run-viz*.sh · run-simulator-viz*.sh 가 --config 로 넘긴다 (몰래 찾지 않는다)
 #   packages: URDF 의 package://<패키지>/<경로> → <경로 값>/<경로>. ./ · ../ 는 이 파일 기준, 앞에 없으면 base: 칸 (안 적으면 configs/ 를 가진 폴더) 기준
 packages:
-  default_ws_description: ../engine/description/default_ws_description  # 이 로봇의 URDF · 메시
+  default_ws_description: ./robots/default_ws_description  # 이 로봇의 URDF · 메시
+lang: ./lang  # 화면의 글, 언어마다 파일 하나
 network:
   security: false  # 개발 중: 누구나 붙는다. 켜려면 true 와 secret_key_file · clients (srf-engine 의 docs/peer-network.md §5)

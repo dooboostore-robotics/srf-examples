@@ -1,0 +1,27 @@
+# 벽돌 방 5 × 4 m 과 로봇. --world 를 안 주면 이 파일
+#   고치기: 이 파일을 손으로, 또는 srf_simulator_editor configs/simulator/worlds/room.yaml --package multi_control_description=configs/robots/multi_control_description
+#   로봇의 종류: ../robots/ 의 turtlebot · turtlebot-manipulator · drone. 출발 자리는 벽면이 지도 칸의 경계에 걸리지 않게 2 cm 비켰다
+# 길이 m, 각도 rad
+seed: 0
+lighting: {key: 0.52, fill: 0.15, sky: [0.63, 0.64, 0.65], ground: [0.5, 0.5, 0.49]}   # 보통 값의 0.6 배: 보통 값은 어두운 제품 사진에 맞춘 것이라 칠한 면이 하얗게 난다
+objects:
+  wavy_floor_1: {extends: package://srf_simulator/worlds/brick-room/wavy_floor_1.yaml, pose: {x: 0.25, y: 0.5}}
+  wavy_floor_2: {extends: package://srf_simulator/worlds/brick-room/wavy_floor_2.yaml, pose: {x: 2.75, y: 0.5}}
+  brick_wall_1: {extends: package://srf_simulator/worlds/brick-room/brick_wall_1.yaml, pose: {x: 1.5, y: -1.525}}
+  brick_wall_2: {extends: package://srf_simulator/worlds/brick-room/brick_wall_1.yaml, pose: {x: 1.5, y: 2.525}}
+  brick_wall_3: {extends: package://srf_simulator/worlds/brick-room/brick_wall_2.yaml, pose: {x: -1.025, y: 0.5, yaw: 1.5708}}
+  brick_wall_4: {extends: package://srf_simulator/worlds/brick-room/brick_wall_2.yaml, pose: {x: 4.025, y: 0.5, yaw: 1.5708}}
+  poster_partition: {extends: package://srf_simulator/worlds/brick-room/poster_partition.yaml, pose: {x: 1.5, y: 1.65, yaw: 1.5708}}
+  slat_partition: {extends: package://srf_simulator/worlds/brick-room/slat_partition.yaml, pose: {x: 2.8, y: -0.75, yaw: 1.5708}}
+  bookshelf: {extends: package://srf_simulator/worlds/brick-room/bookshelf.yaml, pose: {y: 2.35}}
+  crate_1: {extends: package://srf_simulator/worlds/brick-room/crate_1.yaml, pose: {x: 3.6, y: 2}}
+  crate_2: {extends: package://srf_simulator/worlds/brick-room/crate_2.yaml, pose: {x: 1.2, y: -0.7}}
+  striped_pillar: {extends: package://srf_simulator/objects/striped_pillar.yaml, pose: {x: 2.2, y: 0.9}}
+  barrel: {extends: package://srf_simulator/worlds/brick-room/barrel.yaml, pose: {x: 3.5, y: -0.9}}
+  stool: {extends: package://srf_simulator/worlds/brick-room/stool.yaml, pose: {x: 0.6, y: -1}}
+  grass_hill: {extends: package://srf_simulator/objects/grass_hill.yaml, pose: {x: 2.1, y: -0.9}}
+  ramp: {extends: package://srf_simulator/objects/ramp.yaml, pose: {x: 0.3, y: 1.6}}
+  rug: {extends: package://srf_simulator/worlds/brick-room/rug.yaml, pose: {x: 1, y: 0.3}}
+robots:                                  # 이름 = App 이름. 적은 차례로 포트가 하나씩 (--port 부터)
+  robot1: {extends: ../robots/turtlebot.yaml, pose: {x: 0.02, y: 0.02}}
+  robot2: {extends: ../robots/turtlebot.yaml, pose: {x: 0.82, y: 0.02}}

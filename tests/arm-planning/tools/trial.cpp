@@ -40,7 +40,9 @@
 #include <QImage>
 
 #include "arm_view.hpp"
-#include "srf_control/nodes/controller_manager_node.hpp"
+#include "srf_control/nodes/joint_state_broadcaster_node.hpp"
+#include "srf_control/nodes/joint_trajectory_controller_node.hpp"
+#include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/action/action_client.hpp"
 #include "srf_engine/app_config.hpp"
 #include "srf_engine/context.hpp"
@@ -90,7 +92,7 @@ std::unique_ptr<Solid> make_can(bool crushed, unsigned seed) { return make_objec
 std::unique_ptr<Solid> make_carton_box(const std::array<double, 3>& half) {
   return std::make_unique<Solid>(std::vector{srf_simulator::box(0, 0, half[0], half[1], 0, 2 * half[2], {1.0, 1.0, 1.0}).with({"cardboard_plain", 0.12, 0.05})}, 0.15);
 }
-// 방 · 책상 · 로봇 (configs/worlds/desk.yaml). 책상 높이와 로봇의 URDF · SRDF 는 부르는 쪽의 것으로 바꾼다. desk_top 0 = 책상 없이
+// 방 · 책상 · 로봇 (configs/simulator/worlds/desk.yaml). 책상 높이와 로봇의 URDF · SRDF 는 부르는 쪽의 것으로 바꾼다. desk_top 0 = 책상 없이
 srf_simulator::WorldConfig desk_world(double desk_top, const std::string& urdf, const std::string& srdf) {
   auto config = srf_simulator::WorldConfig::load(ARM_PLANNING_WORLD, srf_simulator::with_simulator_package({}));
   const auto of = [&](const std::string& name) {
@@ -1156,14 +1158,11 @@ bool Trial::run_nodes(unsigned seed, int goals, const std::string& config) {
   double base_x = -1.2;
   std::atomic<bool> stop{false};
   const auto before = self_pairs(joints_of(*s));
-  srf_engine::device::ControlRegistry hardware;
-  hardware.add("trial/World", [&] {
-    return std::make_unique<WorldControl>([&] { std::lock_guard<std::mutex> lock(mutex); return s->robot->joint_positions(); },
-        [&](const Joints& q, double) { std::lock_guard<std::mutex> lock(mutex); command(*s, q); }, joints_of(*s));
-  });
-  srf_control::ControllerManagerNode manager(context, "controller_manager", Params{{"update_rate", 50.0}, {"hardware.plugin", std::string("trial/World")},
-      {"controller_plugins", std::vector<std::string>{"joint_state_broadcaster", "joint_trajectory_controller"}}, {"joint_state_broadcaster.type", std::string("joint_state_broadcaster/JointStateBroadcaster")},
-      {"joint_trajectory_controller.type", std::string("joint_trajectory_controller/JointTrajectoryController")}, {"joint_trajectory_controller.joints", std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}}}, hardware);
+  WorldControl hardware([&] { std::lock_guard<std::mutex> lock(mutex); return s->robot->joint_positions(); },
+      [&](const Joints& q, double) { std::lock_guard<std::mutex> lock(mutex); command(*s, q); }, joints_of(*s));
+  if (!context.devices().add(hardware, "arm", 0.02, 0.02)) throw std::runtime_error("팔을 붙이지 못했다");
+  srf_control::JointStateBroadcasterNode states(context, hardware);
+  srf_control::JointTrajectoryControllerNode trajectories(context, hardware, "joint_trajectory_controller", Params{{"joints", std::vector<std::string>{"joint1", "joint2", "joint3", "joint4", "gripper_left_joint"}}});
   srf_tf::RobotStatePublisherNode state_publisher(context, "robot_state_publisher", Params{{"robot_description", read_file(urdf_)}});
   world.publish("robot_description", msgs::String{read_file(urdf_)}, srf_engine::QOS_LATCHED);
   recon::EsdfNode esdf(context, "esdf", srf_engine::to_parameters(settings["esdf"]));
@@ -1172,6 +1171,8 @@ bool Trial::run_nodes(unsigned seed, int goals, const std::string& config) {
   manip::MoveItPlannerNode planner(context, "moveit_planner", planner_params);
   manip::MoveItExecutorNode executor(context, "moveit_executor", Params{{"controller_manager.plugin", std::string("srf_moveit/SimpleControllerManager")}, {"controller_manager.action", std::string("joint_trajectory_controller/follow_joint_trajectory")}});
   manip::MoveGroupNode group(context, "move_group", srf_engine::to_parameters(settings["move_group"]));
+
+  if (!context.devices().start()) throw std::runtime_error("팔을 켜지 못했다");
 
   std::thread physics([&] {
     srf_tf::TransformBroadcaster tf(world);
@@ -1272,6 +1273,7 @@ bool Trial::run_nodes(unsigned seed, int goals, const std::string& config) {
     else ++refused;
     std::printf("[노드] 목표 %d: %s (남은 각 %.3f rad)\n", made, result.error_code == manip::MoveGroupResult::NONE ? "갔다" : result.error_msg.c_str(), off);
   }
+  context.devices().stop();
   stop.store(true), physics.join(), camera.join();
   std::string by;
   for (const auto& c : motion.touched) by += c + ";";

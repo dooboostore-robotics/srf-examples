@@ -79,7 +79,7 @@ int run(int argc, char** argv, const srf_engine::Args& args) {
 int main(int argc, char** argv) {
   const srf_engine::Args args(argc, argv, {"--headless", "--no-noise", "--no-camera"});
   if (args.help() || !args.value("--config")) {
-    std::fprintf(stderr, "usage: simulator --config configs/app.yaml [--world configs/worlds/bench.yaml] [--physics FILE] [--seed N] [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--no-noise] [--no-camera] [--headless]\n");
+    std::fprintf(stderr, "usage: simulator --config configs/app.yaml [--world configs/simulator/worlds/bench.yaml] [--physics FILE] [--seed N] [--name NAME] [--port 9000] [--bind 127.0.0.1] [--artifacts artifacts] [--no-noise] [--no-camera] [--headless]\n");
     return args.help() ? 0 : 2;
   }
   try {

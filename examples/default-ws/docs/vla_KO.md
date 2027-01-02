@@ -58,8 +58,8 @@ LLM intent=vla_pick target="red block"
 
 - 관절 리밋 (`vla_node.cpp` 의 `kJointLimits`, `actions.py` 와 같은 값): j1 ±2.827, j2 [-1.791, 1.571], j3 [-0.942, 1.382], j4 [-1.791, 2.042], gripper [-0.010, 0.019]. 명령 전에 자른다.
 - base: `|v| ≤ 0.26`, `|w| ≤ 1.82`. 명령 전에 자른다.
-- 시작할 때 `controller_manager/switch_controller` 로 `arm_command_controller` 를 켠다 (strictness 0). 실패하면 `error`.
-- `vla/stop` 서비스: 큐를 비우고, base 를 0 으로 하고, 팔 제어를 `joint_trajectory_controller` 로 되돌린다. MoveIt 이나 nav 목표는 건드리지 않는다.
+- 팔에는 `arm_joint_command_mission` 을 보낸다. `joint_state_mux` 에서 MoveIt 을 이기고 (50 대 10), 화면의 슬라이더 (100) 에는 진다.
+- `vla/stop` 서비스: 큐를 비우고 base 를 0 으로 한다. 팔은 마지막 명령 뒤 0.5 초에 놓인다. MoveIt 이나 nav 목표는 건드리지 않는다.
 - sidecar 응답이 `timeout_s` (기본 180 s) 를 넘으면 `error`. 응답에 `actions_flat` 이 없거나 7 의 배수가 아니어도 `error`.
 
 ## 5. 모델

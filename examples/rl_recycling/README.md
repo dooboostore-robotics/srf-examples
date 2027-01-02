@@ -53,7 +53,7 @@ examples/rl_recycling/build/rl_recycling --port 9700 --relay          # the app 
 examples/rl_recycling/run-viz-web.sh                                   # web page http://localhost:8080/
 ```
 
-World files: `configs/worlds/recycling-facility.yaml` holds the facility, the bins and the robot with its start (`--world FILE.yaml` for another). Items and boxes are scattered by `--seed`. Edit it by hand or with `srf_simulator_editor FILE.yaml --package rl_recycling_description=engine/description/rl_recycling_description`.
+World files: `configs/simulator/worlds/recycling-facility.yaml` holds the facility, the bins and the robot with its start (`--world FILE.yaml` for another). Items and boxes are scattered by `--seed`. Edit it by hand or with `srf_simulator_editor FILE.yaml --package rl_recycling_description=configs/robots/rl_recycling_description`.
 
 ![Web page: the robot on the saved map, search points and bins](docs/images/viz-2d.png)
 

@@ -24,7 +24,7 @@ flowchart LR
 
 사람이 리더 로봇을 손으로 움직이면 팔로워 로봇이 따라 하고, 그것을 녹화하는 ws. 녹화는 나중에 모방학습에 쓴다. 짜임은 [multi-control-ws](../multi-control-ws) 와 같다 (`engine/` · `simulator/` · `viz/web` · 실행 스크립트).
 
-- 로봇 = [recycling-ws](../recycling-ws) 의 로봇: OpenMANIPULATOR-X 가 달린 터틀봇, 손목 (link5) 에 RealSense D435. 몸 설명 (`engine/description/`), 로봇 설정 (`configs/robots/`), 그리퍼 가림 (`configs/`), 펌웨어는 이 ws 의 복사본이다: 고치려면 여기서 고친다.
+- 로봇 = [recycling-ws](../recycling-ws) 의 로봇: OpenMANIPULATOR-X 가 달린 터틀봇, 손목 (link5) 에 RealSense D435. 몸 설명 (`configs/robots/`), 로봇 설정 (`configs/simulator/robots/`), 그리퍼 가림 (`configs/`), 펌웨어는 이 ws 의 복사본이다: 고치려면 여기서 고친다.
 - **리더** = 그 로봇. 팔과 바퀴의 토크를 끄고 사람이 움직이고 민다. **팔로워** = 같은 로봇 하나.
 - 로봇 이름 = App 이름 (`leader` · `follower`). 실기와 시뮬이 같은 엔진 코드로 돈다 (OpenCR · LDS-03 · RealSense 장치만 바꿔 끼운다).
 - 지금은 시뮬에서만 확인했고, 실물 로봇에서는 아직 돌리지 않았다.
@@ -100,10 +100,10 @@ $set --server 127.0.0.1:9001 leader_follower/enable_base true         # 팔로�
 
 ### 월드 파일
 
-월드는 `configs/worlds/` 에 있다: 시뮬레이터는 `desk.yaml` (다른 파일은 `--world 파일.yaml`), 진짜 역할과 복제는 `room.yaml` · `desk-room.yaml` (이음매가 있는 `…-seams.yaml`). 모두 `configs/worlds/parts/` 의 조각 (바닥 · 벽 · 이음매 · 책상 · 로봇) 을 모은 것이다. 이 파일을 고쳐 저장하고 다시 켜면 그대로 나온다: 손으로, 또는 화면에서 끌어 옮기는 편집기로 (`srf-simulator` 를 지으면 나온다). 가짜 손 (`--hand`) 은 책상 자리를 알고 로봇을 스스로 그 앞에 놓는다: 책상을 옮기면 `simulator/operator.cpp` 도 맞춘다.
+월드는 `configs/simulator/worlds/` 에 있다: 시뮬레이터는 `desk.yaml` (다른 파일은 `--world 파일.yaml`), 진짜 역할과 복제는 `room.yaml` · `desk-room.yaml` (이음매가 있는 `…-seams.yaml`). 모두 `configs/simulator/worlds/parts/` 의 조각 (바닥 · 벽 · 이음매 · 책상 · 로봇) 을 모은 것이다. 이 파일을 고쳐 저장하고 다시 켜면 그대로 나온다: 손으로, 또는 화면에서 끌어 옮기는 편집기로 (`srf-simulator` 를 지으면 나온다). 가짜 손 (`--hand`) 은 책상 자리를 알고 로봇을 스스로 그 앞에 놓는다: 책상을 옮기면 `simulator/operator.cpp` 도 맞춘다.
 
 ```bash
-srf_simulator_editor configs/worlds/desk.yaml --package physical_ai_description=engine/description/physical_ai_description
+srf_simulator_editor configs/simulator/worlds/desk.yaml --package physical_ai_description=configs/robots/physical_ai_description
 ```
 
 ## 진짜 ↔ 복제

@@ -38,10 +38,11 @@ int main(int argc, char** argv) {
   if (help) return 0;
 
   iphone_srf::viz::Iphones phones;  // --config 의 phones 에 적은 것
+  srf_engine::AppConfig config;
   try {
-    if (!options.config.empty())
-      if (const auto listed = srf_engine::AppConfig::load(options.config).config("phones"))
-        for (const auto& [prefix, own] : listed->as_object()) phones.push_back({.prefix = prefix});
+    if (!options.config.empty()) config = srf_engine::AppConfig::load(options.config);
+    if (const auto listed = config.config("phones"))
+      for (const auto& [prefix, own] : listed->as_object()) phones.push_back({.prefix = prefix});
   } catch (const std::exception& problem) {
     std::fprintf(stderr, "[viz-web] %s\n", problem.what());
     return 1;
@@ -66,6 +67,7 @@ int main(int argc, char** argv) {
   srf_engine::Context::Options app_options;
   app_options.network.name = "iphone_slam_viz_web";
   app_options.network.trust_known_apps = true;
+  app_options.lang = config.lang();
   if (!options.robot_host.empty()) app_options.network.add_server(options.robot_host, options.robot_port, options.server_public_key);
   srf_engine::App app(nullptr, app_options);
   srf_viz::web::VizWeb web(std::move(options), std::move(registry), app.context());

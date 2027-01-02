@@ -1,6 +1,7 @@
 #pragma once
 // Opening the app: the same for real and simulator. The app listens, viewers and the srf command attach to it
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -25,15 +26,22 @@ inline srf_engine::Context::Options app_options(const srf_engine::AppConfig& con
   return options;
 }
 
-// The URDF named by configs/robots/chameleon.yaml
+// The shape of the body, configs/robots/chameleon_description: real, simulator and the viewers have the same
 inline std::string read_urdf(const srf_engine::AppConfig& config) {
-  const auto body = config.config("robot");
-  const auto path = srf_engine::resolve_package_uri(config.packages(), body ? (*body)["urdf"].as_string() : std::string());
-  if (!path) throw std::runtime_error("the urdf of configs.robot was not found (check packages in app.yaml)");
+  const auto path = srf_engine::resolve_package_uri(config.packages(), "package://chameleon_description/urdf/chameleon.urdf");
+  if (!path) throw std::runtime_error("chameleon_description was not found (packages in app.yaml)");
   std::stringstream text;
   text << std::ifstream(*path).rdbuf();
   if (text.str().empty()) throw std::runtime_error("cannot read " + *path);
   return text.str();
+}
+
+// The folder of the learned walk (configs/walk.yaml). Empty: there is none yet
+inline std::string policy_folder(const srf_engine::AppConfig& config, const std::string& config_file) {
+  const auto walk = config.config("walk");
+  if (!walk || (*walk)["policy"].as_string().empty()) return {};
+  const auto folder = (std::filesystem::absolute(config_file).parent_path() / (*walk)["policy"].as_string()).lexically_normal().string();
+  return std::filesystem::exists(folder + "/policy.yaml") ? folder : std::string();
 }
 
 }  // namespace chameleon

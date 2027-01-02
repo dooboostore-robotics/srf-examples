@@ -37,6 +37,7 @@ int main(int argc, char** argv) {
   app_options.executor_threads = 2;             // ArmTeleop 의 콜백은 팔의 답을 기다린다: 답을 읽는 스레드에서 돌면 안 된다
   if (!options.robot_host.empty()) app_options.network.add_server(options.robot_host, options.robot_port, options.server_public_key);
   app_options.packages = config.packages();  // URDF 메시 (/package/…)
+  app_options.lang = config.lang();
   config.add_tool_network(app_options.network, false, options.security);
   const auto arms = config.config("arms") ? openarm_srf::ArmsConfig::load(config) : openarm_srf::ArmsConfig();
   app_options.remappings = openarm_srf::viz::ArmTeleop::remappings(arms);

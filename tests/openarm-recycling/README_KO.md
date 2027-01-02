@@ -50,13 +50,13 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 ./make-config.sh --urdf arm.urdf --package openarm_description=DIR --package openarm_bimanual_moveit_config=DIR --package realsense2_description=DIR
 
 # 실시간으로 Ctrl-C 까지. 로봇의 문은 9000 · 9001. 이 컴퓨터에서만 붙는다: --bind 0.0.0.0 으로 밖에 열면 보안이 꺼진 채라 그 네트워크의 누구나 팔을 움직일 수 있다
-./build/simulator --config artifacts/app.yaml --world configs/worlds/line.yaml
+./build/simulator --config artifacts/app.yaml --world configs/simulator/worlds/line.yaml
 
 # 300 초를 되는 대로 빠르게, 끝에 센 것과 그림: `line.yaml` 의 자리들과 로봇마다 카메라 셋. 화면이 없어도 된다
-./build/simulator --config artifacts/app.yaml --world configs/worlds/line.yaml --seed 1 --seconds 300 --pictures out
+./build/simulator --config artifacts/app.yaml --world configs/simulator/worlds/line.yaml --seed 1 --seconds 300 --pictures out
 
 # 손이 벨트의 어디에 닿나: 숫자와 벨트 위의 색. --layout one_side: 로봇 두 대가 한쪽에
-./build/reach --config artifacts/app.yaml --world configs/worlds/line.yaml --pictures out
+./build/reach --config artifacts/app.yaml --world configs/simulator/worlds/line.yaml --pictures out
 
 ctest --test-dir build  # e_stop 은 줄 전체를 2 분 돌린다. artifacts/app.yaml 이 있는 데서만
 ```

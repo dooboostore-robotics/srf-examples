@@ -41,7 +41,6 @@ QString stage_text(const QString& stage) {
 }
 
 QString pick_stage_text(const QString& stage) {
-  if (stage == "switching") return QObject::tr("default-ws.arm.switching");
   if (stage == "planning") return QObject::tr("default-ws.arm.planning");
   if (stage == "replanning") return QObject::tr("default-ws.arm.replanning");
   if (stage == "executing") return QObject::tr("default-ws.arm.executing");

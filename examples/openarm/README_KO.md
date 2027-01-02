@@ -32,7 +32,7 @@ flowchart LR
 | `./run-move.sh` | 명령줄에서 관절 몇 개를 옮긴다. `SERVER=127.0.0.1:9000` |
 | `./run-tests.sh` | 진짜 로봇의 모양으로 하는 충돌 검사, 화면의 팔 명령, 폰으로 움직이기, 화면의 IK 시험 (`node` 가 있어야 한다). 팔은 필요 없다 |
 
-`configs/arms.yaml`: 로봇의 몸 · CAN 인터페이스 · 제어기 · 빠르기 한계 · 손끝. `configs/arms_simulator.yaml` · `teleop_simulator.yaml`: 시뮬레이터에서만 다른 것 (더 빠르고, 폰을 밀면 손이 간다). `configs/robots/openarm_v1.yaml`: 시뮬레이터의 모터. `configs/worlds/stand.yaml`: 둘레에 있는 것. `configs/phones.yaml` · `sensor_stream.yaml` · `teleop.yaml`: [아이폰](#아이폰).
+`configs/arms.yaml`: 로봇의 몸 · CAN 인터페이스 · 제어기 · 빠르기 한계 · 손끝. `configs/arms_simulator.yaml` · `teleop_simulator.yaml`: 시뮬레이터에서만 다른 것 (더 빠르고, 폰을 밀면 손이 간다). `configs/simulator/robots/openarm_v1.yaml`: 시뮬레이터의 모터. `configs/simulator/worlds/stand.yaml`: 둘레에 있는 것. `configs/phones.yaml` · `sensor_stream.yaml` · `teleop.yaml`: [아이폰](#아이폰).
 
 ## 시뮬레이터에서 돌리기
 

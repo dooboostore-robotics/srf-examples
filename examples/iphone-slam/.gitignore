@@ -1,4 +1,3 @@
 build/
 artifacts/*
-!artifacts/lang/
 !artifacts/viz/
