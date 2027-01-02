@@ -23,15 +23,6 @@
 #include "srf_viz/web/viz_web_plugins.hpp"
 
 int main(int argc, char** argv) {
-  // --drone: 바퀴 로봇용 teleop 대신 드론용 teleop_drone (옆 · 위아래) 을 붙인다. 나머지 인자는 srf-viz 가 읽는다
-  bool drone = false;
-  std::vector<char*> rest{argv[0]};
-  for (int i = 1; i < argc; ++i) {
-    if (std::string(argv[i]) == "--drone") drone = true;
-    else rest.push_back(argv[i]);
-  }
-  argc = static_cast<int>(rest.size());
-  argv = rest.data();
   srf_viz::web::VizWebOptions options;
   bool help = false;
   std::string error;
@@ -48,7 +39,7 @@ int main(int argc, char** argv) {
   srf_nav::viz::register_web_plugins(registry, {"slam"});
   srf_map::viz::register_web_plugins(registry, {"maps"});
   srf_nav::viz::register_web_plugins(registry, {"navigation"});  // Navigation 탭: 지도 클릭으로 목표 · 경로 (plan · local_plan) · global / local costmap 표시
-  srf_teleop::viz::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop"});
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"}, {.max_linear = 1.0});  // 드론까지. 바퀴 로봇은 제 한계 (0.26 m/s) 까지만 낸다
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);  // 하드웨어 드라이버 패널 (recycling-ws 와 같다)
   lds03_srf::viz::register_web_plugin(registry);

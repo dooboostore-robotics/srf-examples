@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
   srf_localization::viz::register_web_plugins(registry, {"odometry"});
   srf_nav::viz::register_web_plugins(registry, {"slam"});  // SLAM 패널: 모드 (mapping · localization). 지도 저장 · 불러오기는 "maps"
   srf_map::viz::register_web_plugins(registry, {"maps"});
-  srf_teleop::viz::register_web_plugins(registry, {"teleop_drone"});
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"}, {.max_linear = 1.0});
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   realsense_srf::viz::register_web_plugin(registry);  // RealSense Camera 탭: 컬러 영상 · 지금 보는 포인트 클라우드
 

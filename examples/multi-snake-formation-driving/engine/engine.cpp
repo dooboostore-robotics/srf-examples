@@ -94,7 +94,7 @@ void Engine::add_hardware(const EngineOptions& options) {
   context_.devices().set_control_hook([&manager](double time, double period) { manager.update(time, period); }, 0.01);
   nodes_.push_back(std::move(opencr));
   add<opencr_srf::EStopNode>(opencr_);
-  add<lds03_srf::Lds03Node>(lidar_, "lds03", Params{{"topic", std::string("scan")}, {"frame_id", std::string("base_scan")}, {"body_filter", false}});
+  add<lds03_srf::Lds03Node>(lidar_, "lds03", Params{{"topic", std::string("scan")}, {"frame_id", std::string("base_scan")}});
 }
 
 void Engine::add_velocity() {

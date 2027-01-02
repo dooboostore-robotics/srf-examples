@@ -111,7 +111,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware* ope
                {"frequency", 50.0}, {"publish_tf", true}}));
   }
   if (lidar_ != nullptr) {
-    add(std::make_unique<lds03_srf::Lds03Node>(context, *lidar_, "lds03", Params{{"topic", o.scan_topic}, {"frame_id", o.scan_frame}, {"body_filter", false}}));
+    add(std::make_unique<lds03_srf::Lds03Node>(context, *lidar_, "lds03", Params{{"topic", o.scan_topic}, {"frame_id", o.scan_frame}}));
   }
   if (camera_ != nullptr) {
     auto realsense = std::make_unique<realsense_srf::RealSenseNode>(

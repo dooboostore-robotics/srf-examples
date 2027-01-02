@@ -27,9 +27,7 @@ sim_pid=$!
 for _ in $(seq 1 150); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.2; done  # 로봇 포트가 열릴 때까지
 
 echo "[run-simulator-vizweb] http://localhost:$web_port/  (simulator 127.0.0.1:$port)"
-viz_args=()
-[[ " $* " == *" drone"* ]] && viz_args+=(--drone)  # --robot drone · drone-lidar 면 드론용 teleop
-"$build/multi_control_viz_web" --config "$here/artifacts/viz/configs/app.yaml" --server "127.0.0.1:$port" --port "$web_port" --bind "${BIND:-127.0.0.1}" ${viz_args[@]+"${viz_args[@]}"} > /tmp/multi_control_viz_web.log 2>&1 &
+"$build/multi_control_viz_web" --config "$here/artifacts/viz/configs/app.yaml" --server "127.0.0.1:$port" --port "$web_port" --bind "${BIND:-127.0.0.1}" > /tmp/multi_control_viz_web.log 2>&1 &
 viz_pid=$!
 
 status=0

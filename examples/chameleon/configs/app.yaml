@@ -1,0 +1,7 @@
+# Settings of this app: real, simulator and the web viewer read this one file (--config). ./ and ../ start at this file, a bare path at `base:` (left out: the folder that holds configs/)
+configs:
+  robot: ./robots/chameleon.yaml
+packages:  # where package://<name>/... of the URDF and the world files is found
+  chameleon_description: ../engine/description/chameleon_description
+network:
+  security: false  # during development: anyone may attach. true needs secret_key_file and clients (srf-engine docs/peer-network.md, section 5)

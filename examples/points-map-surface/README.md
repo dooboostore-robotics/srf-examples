@@ -24,10 +24,10 @@ flowchart LR
 ## Running
 ```bash
 ./run-simulator-vizweb.sh                         # simulator window + web → http://localhost:8080/
-./run-simulator-vizweb.sh --robot drone-lidar     # with a drone the web controls are for drones too
+./run-simulator-vizweb.sh --robot drone-lidar
 ./run-simulator.sh --world arena                  # simulator only (port 9000)
 ./run-simulator.sh --robots "t1:turtlebot,t2:turtlebot@1.5;0;3.14,d1:drone@0;1.5"   # name:kind@x;y;yaw. Ports 9000, 9001, …
-./run-viz-web.sh                                  # web only. SERVER=host:port WEB_PORT=8080, --drone for a drone
+./run-viz-web.sh                                  # web only. SERVER=host:port WEB_PORT=8080
 ./tests/sim.sh                                          # automatic check without a window (below)
 ./stop-simulator.sh ; ./stop-viz-web.sh
 ./run-tests.sh                                   # ctest

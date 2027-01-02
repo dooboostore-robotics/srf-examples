@@ -36,14 +36,12 @@
 #include "srf_viz/web/viz_web_plugins.hpp"
 
 int main(int argc, char** argv) {
-  // --drone: 바퀴 로봇용 teleop 대신 드론용 teleop_drone (옆 · 위아래) 을 붙인다. 나머지 인자는 srf-viz 가 읽는다
+  // 나머지 인자는 srf-viz 가 읽는다
   //   --artifacts DIR: App 파일의 뿌리 (기본 artifacts — 로봇 App 들과 나란히) — 이 App 의 폴더 = DIR/viz (공유 지도 · 그래프 · 미션 · 기록)
-  bool drone = false;
   std::string artifacts = MULTI_CONTROL_VIZ_ARTIFACTS_DIR;
   std::vector<char*> rest{argv[0]};
   for (int i = 1; i < argc; ++i) {
-    if (std::string(argv[i]) == "--drone") drone = true;
-    else if (std::string(argv[i]) == "--artifacts" && i + 1 < argc) artifacts = argv[++i];
+    if (std::string(argv[i]) == "--artifacts" && i + 1 < argc) artifacts = argv[++i];
     else rest.push_back(argv[i]);
   }
   argc = static_cast<int>(rest.size());
@@ -114,7 +112,7 @@ int main(int argc, char** argv) {
   srf_nav::viz::register_web_plugins(registry, {"slam"});
   srf_map::viz::register_web_plugins(registry, {"maps"});
   srf_nav::viz::register_web_plugins(registry, {"navigation"});  // teleop: 오른쪽 패널 (뷰를 보며 몬다) — 다른 패널처럼 맨 위 "App" 에서 고른 로봇에게 보낸다
-  srf_teleop::viz::register_web_plugins(registry, {drone ? "teleop_drone" : "teleop"});
+  srf_teleop::viz::register_web_plugins(registry, {"teleop"}, {.max_linear = 1.0});  // 드론까지. 바퀴 로봇은 제 한계 (0.26 m/s) 까지만 낸다
   srf_viz::web::register_web_plugins(registry, {"diagnostics"});
   opencr_srf::viz::register_web_plugin(registry);
   lds03_srf::viz::register_web_plugin(registry);

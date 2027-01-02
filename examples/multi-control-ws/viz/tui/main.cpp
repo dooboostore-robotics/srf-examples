@@ -3,8 +3,6 @@
 #include <cstdio>
 #include <memory>
 
-#include "core/drone_profile.hpp"
-#include "core/ground_profile.hpp"
 #include "srf_viz/tui/plugins/default_tui_plugins.hpp"
 #include "tui/android_plugin.hpp"
 #include "tui/frames_plugin.hpp"
@@ -36,8 +34,7 @@ int main(int argc, char** argv) {
   }
   srf_viz::tui::PluginRegistry registry;
   srf_viz::features::DefaultTuiPlugins::add_to(registry);
-  registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::GroundProfile>(), "d"); });
-  registry.add("teleop_drone", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::DroneProfile>(), "u"); }, false);
+  registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(srf_teleop::viz::TeleopLimits{.max_linear = 1.0}); });
   registry.add("slam", [] { return std::make_unique<srf_nav::viz::SlamTuiPlugin>(); });
   registry.add("maps", [] { return std::make_unique<srf_map::viz::MapsTuiPlugin>(); });
   registry.add("navigation", [] { return std::make_unique<srf_nav::viz::NavigationTuiPlugin>(); });
@@ -52,10 +49,6 @@ int main(int argc, char** argv) {
   registry.add("iphone", [] { return std::make_unique<iphone_srf::viz::IphoneTuiPlugin>(); });
   registry.add("android", [] { return std::make_unique<android_srf::viz::AndroidTuiPlugin>(); });
   registry.add("picam", [] { return std::make_unique<picam_srf::viz::PicamTuiPlugin>(); });
-  if (parsed.options.plugins.empty()) {  // 이 ws 엔 드론도 있다 — 기본 목록에 드론 조종 (u) 을 더한다
-    parsed.options.plugins = registry.default_ids();
-    parsed.options.plugins.push_back("teleop_drone");
-  }
   if (parsed.options.title.empty()) parsed.options.title = "multi-control viz";
   return srf_viz::tui::Launcher(parsed.options, std::move(registry)).run();
 }

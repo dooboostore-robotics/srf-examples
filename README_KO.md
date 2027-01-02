@@ -31,6 +31,7 @@ ROS 2식 C++ 로봇 framework인 [srf](https://github.com/dooboostore-robotics/s
 | [twin](examples/twin/README_KO.md) | 디지털 트윈: 로봇과 그 세상을 재고 시뮬레이터에서 돌린다. |
 | [rl_recycling](examples/rl_recycling/README_KO.md) | 분리수거 로봇에 배운 주행을 꽂아 원래 제어기와 견준다. 시뮬레이터에서만 돈다. |
 | [points-map-surface](examples/points-map-surface/README_KO.md) | 라이다 스캔과 점구름으로 2D, 3D 지도를 만들고 그 위에서 주행한다. 시뮬레이터에서만 돈다. |
+| [chameleon](examples/chameleon/README_KO.md) | 터틀봇3 플레이트에 오픈매니퓰레이터-X 네 개를 다리로 단 로봇: 그리퍼로 걷고, 여러 자세를 하고, 지도를 만들어 목표까지 가고, 앞다리로 물건을 집어 등에 싣는다. 시뮬레이터에서만 돌렸고 실물은 아직 없다. |
 
 ## 흐름
 
@@ -91,6 +92,7 @@ examples/multi-control-ws/  예제: 로봇 여러 대, 웹 뷰어 하나
 examples/multi-snake-formation-driving/  예제: 한 줄로 달리는 로봇들
 examples/physical-ai-ws/    예제: 리더와 팔로워 로봇, 디지털 트윈
 examples/swarm/             예제: 함께 나는 드론 48대
+examples/chameleon/         예제: 걷는 팔 네 개
 examples/rgbd-slam/         예제: 손에 든 깊이 카메라로 SLAM
 examples/iphone-slam/       예제: 아이폰으로 SLAM
 examples/openarm/           예제: OpenArm의 두 팔

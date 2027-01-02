@@ -1,0 +1,5 @@
+# The two OpenCR of the chameleon get fixed names: /dev/opencr_front and /dev/opencr_rear. Both look the same, so the USB socket of the Raspberry Pi tells them apart:
+# always put the front board into the same socket. Which one: plug in one board and run   udevadm info -q property -n /dev/ttyACM0 | grep ID_PATH=
+# Put what it says into the two lines below, then: sudo cp 99-chameleon.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ENV{ID_PATH}=="FRONT_ID_PATH", SYMLINK+="opencr_front", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ENV{ID_PATH}=="REAR_ID_PATH", SYMLINK+="opencr_rear", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"

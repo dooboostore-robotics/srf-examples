@@ -1,0 +1,1 @@
+{ "extends": "../../../../../libs/srf-viz/src/web/front/tsconfig.json", "include": [".", "../../../../../libs/srf-viz/src/web/front/src/types"] }

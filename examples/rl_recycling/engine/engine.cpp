@@ -133,8 +133,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
                                                {"period", options_.scan_period},
                                                // 제 몸이 찍힌 점만 거른다. 자리 · 모양은 로봇 모델에서: 손으로 적은 값 (자리 0.060, 옆 ±0.17) 은 모델 (-0.024, ±0.153) 과 달라
                                                //   몸 옆 2 cm · 뒤 10 cm 의 상자까지 지웠고, costmap 이 그 광선을 빈 것으로 보고 상자를 잊어 닿았다 (2026-12-24)
-                                               {"body_filter", true},
-                                               {"body_box", body_box(robot_footprint_, 0.01)},
+                                               {"scan_filter.boxes", body_box(robot_footprint_, 0.01)},
                                                {"mount_x", link_poses(srf_engine::parse_urdf(urdf_), {}).at(options_.scan_frame).translation.x}});
   }
   if (camera_ != nullptr && options_.enable_camera) {

@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
   srf_viz::qt::VizPluginRegistry registry;
   srf_viz::qt::register_qt_plugins(registry, options.plugins);
   registry.add("fleet", [] { return std::make_unique<multi_control::FleetPlugin>(); });
-  srf_teleop::viz::register_qt_plugins(registry, options.plugins);
+  srf_teleop::viz::register_qt_plugins(registry, options.plugins, {.max_linear = 1.0});  // 드론까지 (웹과 같다)
   srf_system_agent::viz::register_qt_plugins(registry, options.plugins);
   srf_nav::viz::register_qt_plugins(registry, options.plugins);
   srf_map::viz::register_qt_plugins(registry, options.plugins);

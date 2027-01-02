@@ -31,6 +31,7 @@ Complete robot applications built on [srf](https://github.com/dooboostore-roboti
 | [twin](examples/twin/README.md) | Digital twin: measures a robot and its world, then runs them in the simulator. |
 | [rl_recycling](examples/rl_recycling/README.md) | The recycling robot with driving it learned, compared with the original controller. Simulator only. |
 | [points-map-surface](examples/points-map-surface/README.md) | 2D and 3D maps from lidar scans and point clouds, and driving on them. Simulator only. |
+| [chameleon](examples/chameleon/README.md) | Four OpenMANIPULATOR-X as legs on TurtleBot3 plates: walks on its grippers, takes poses, maps and navigates, picks a thing up with a front leg and puts it on its back. Simulator only, no real one has been built. |
 
 ## Flow
 
@@ -91,6 +92,7 @@ examples/multi-control-ws/  example: several robots, one web viewer
 examples/multi-snake-formation-driving/  example: robots driving in one line
 examples/physical-ai-ws/    example: leader and follower robot, digital twin
 examples/swarm/             example: 48 drones flying together
+examples/chameleon/         example: four arms that walk
 examples/rgbd-slam/         example: SLAM with a depth camera in the hand
 examples/iphone-slam/       example: SLAM with an iPhone
 examples/openarm/           example: the two arms of OpenArm

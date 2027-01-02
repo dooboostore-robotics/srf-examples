@@ -70,7 +70,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
   add(std::make_unique<srf_localization::EkfNode>(  // 바퀴는 직진 · 회전 속도, IMU 는 회전 속도
       context, "ekf_filter_node",
       Params{{"odom0", std::string("odom")}, {"odom0_config", ekf_config({6, 11})}, {"imu0", std::string("imu")}, {"imu0_config", ekf_config({11})}, {"frequency", 50.0}, {"publish_tf", true}}));
-  add(std::make_unique<lds03_srf::Lds03Node>(context, lidar, "lds03", Params{{"topic", std::string("scan")}, {"frame_id", std::string("base_scan")}, {"body_filter", false}}));
+  add(std::make_unique<lds03_srf::Lds03Node>(context, lidar, "lds03", Params{{"topic", std::string("scan")}, {"frame_id", std::string("base_scan")}}));
   if (camera != nullptr)
     add(std::make_unique<realsense_srf::RealSenseNode>(context, *camera, "realsense", Params{{"color_frame", std::string("camera_rgb_optical_frame")}, {"depth_frame", std::string("camera_rgb_optical_frame")}, {"depth_period", 0.1}, {"pointcloud", true}}));
   if (camera != nullptr)  // 뎁스를 3D 지도 (map_surface) 로 쌓는다: 전역 costmap 과 화면의 "실시간 3D"

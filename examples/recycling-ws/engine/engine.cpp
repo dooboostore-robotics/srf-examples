@@ -127,8 +127,7 @@ Engine::Engine(srf_engine::Context& context, opencr_srf::OpenCrBaseHardware& ope
         std::map<std::string, srf_engine::ParamValue>{{"topic", options_.scan_topic},
                                                {"frame_id", options_.scan_frame},
                                                {"period", options_.scan_period},
-                                               {"body_filter", !options_.lidar_body_box.empty()},
-                                               {"body_box", options_.lidar_body_box},
+                                               {"scan_filter.boxes", options_.lidar_body_box},
                                                {"mount_x", options_.lidar_mount_x}});
   }
   if (camera_ != nullptr && options_.enable_camera) {
